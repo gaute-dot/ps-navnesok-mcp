@@ -1,0 +1,196 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import {
+  errorMessage,
+  fetchWithTimeout,
+  HttpError,
+  TtlCache,
+  type SourceResult,
+  type TrademarkHit,
+} from "@navnesok/core";
+import { toolResult } from "./util";
+
+/**
+ * Patentstyrets åpne API (developer.patentstyret.no, produkt «OpenData-external»).
+ * Data følger WIPO ST.97 (JSON). Nøkkel hentes selvbetjent: Sign up → Products → Profile.
+ */
+const API_URL =
+  process.env.PATENTSTYRET_API_URL ??
+  "https://api.patentstyret.no/external/opendata/register/Trademark/v1/search/json";
+
+const cache = new TtlCache<SourceResult<TrademarkHit>>(10 * 60_000);
+
+/** Statuser som betyr at merket ikke lenger gir (eller aldri fikk) enerett. */
+const INACTIVE_STATUS = /expired|ceased|lapsed|refused|rejected|withdrawn|cancel|shelved|opphørt|utløpt|henlagt|avslått|trukket|slettet/i;
+
+// ---- Hjelpere for ST.97-strukturen ------------------------------------------------
+
+type Json = Record<string, unknown>;
+
+function get(obj: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((o, k) => {
+    if (o == null) return undefined;
+    if (Array.isArray(o)) o = o[0];
+    return (o as Json)[k];
+  }, obj);
+}
+
+function text(v: unknown): string | undefined {
+  if (v == null) return undefined;
+  if (Array.isArray(v)) return text(v[0]);
+  if (typeof v === "object" && "$" in (v as Json)) return String((v as Json).$);
+  if (typeof v === "string" || typeof v === "number") return String(v);
+  return undefined;
+}
+
+function partyName(party: unknown): string | undefined {
+  const name = get(party, "contact.contactTypeChoiceSequence.name");
+  return (
+    text(get(name, "entityName.transliterationName")) ??
+    text(get(name, "entityName.phraseType")) ??
+    text(get(name, "personName.personFullName"))
+  );
+}
+
+function markType(tm: Json): TrademarkHit["markType"] {
+  const k = String(text(tm.markFeatureDescription) ?? text(tm.markFeatureCategory) ?? "");
+  if (/combin|kombin|composite/i.test(k)) return "kombinert";
+  if (/figur|device|image|logo|stylized|three/i.test(k)) return "figur";
+  if (/word|ord/i.test(k)) return "ord";
+  return "";
+}
+
+function isActive(status: string | undefined): boolean {
+  if (!status) return true; // ukjent status: anta aktiv, så risikoen ikke undervurderes
+  return !INACTIVE_STATUS.test(status);
+}
+
+/** Finner sakene i et svar, uansett om det er én sak, en liste eller en liste i et felt. */
+export function extractCases(data: unknown): Json[] {
+  if (!data) return [];
+  if (Array.isArray(data)) return data as Json[];
+  const obj = data as Json;
+  if (obj.trademarkApplication) return [obj];
+  for (const v of Object.values(obj)) {
+    if (Array.isArray(v) && v.length && typeof v[0] === "object") return v as Json[];
+  }
+  return [];
+}
+
+export function mapTrademark(caseObj: Json): TrademarkHit | null {
+  const app = (caseObj.trademarkApplication as Json | undefined) ?? caseObj;
+  const tmRaw = get(app, "trademarkBag.trademark");
+  const tm = ((Array.isArray(tmRaw) ? tmRaw[0] : tmRaw) as Json | undefined) ?? {};
+  const appNo = text(get(tm, "trademarkTypeChoice1.applicationNumber.applicationNumberText"));
+  const regNo = text(get(tm, "trademarkTypeChoice1.registrationNumber"));
+  const name =
+    text(get(tm, "markRepresentation.markReproduction.wordMarkSpecification.markVerbalElementText")) ??
+    text(get(tm, "markRepresentation.markDescriptionBag.markDescriptionBagTypeChoiceSequence.markDescriptionText"));
+  if (!appNo && !regNo) return null;
+
+  const goods = (get(tm, "goodsServicesBag") as Json | undefined)?.goodsServices;
+  const classes = (Array.isArray(goods) ? goods : [])
+    .flatMap((g) => {
+      const descs = (get(g, "classDescriptionBag") as Json | undefined)?.classDescription;
+      return (Array.isArray(descs) ? descs : []).map((d) => Number((d as Json).classNumber));
+    })
+    .filter((n) => Number.isFinite(n) && n > 0);
+
+  const holders = (get(app, "holderBag") as Json | undefined)?.holder;
+  const applicants = (get(tm, "applicantBag") as Json | undefined)?.applicant;
+  const owner = partyName(Array.isArray(holders) ? holders[0] : undefined) ?? partyName(Array.isArray(applicants) ? applicants[0] : undefined);
+
+  const images = (get(tm, "markRepresentation.markReproduction.markImageBag") as Json | undefined)?.markImage;
+  const imageUrl = (Array.isArray(images) ? images : [])
+    .map((i) => text((i as Json).fileName))
+    .find((u) => !!u && /^https:\/\/[^/]*patentstyret\.no\//i.test(u));
+
+  const status = text(tm.markCurrentStatusCode);
+  return {
+    source: "patentstyret",
+    id: `patentstyret:${appNo ?? regNo}`,
+    name: name ?? "(figurmerke uten tekst)",
+    applicationNumber: appNo,
+    registrationNumber: regNo,
+    status,
+    active: isActive(status),
+    classes: [...new Set(classes)].sort((a, b) => a - b),
+    owner,
+    markType: markType(tm),
+    imageUrl,
+    url: text(app.caseUrl) ?? "https://search.patentstyret.no/",
+    applicationDate: text(get(tm, "trademarkTypeChoice2.applicationDate")),
+  };
+}
+
+export async function searchTrademarks(
+  query: string,
+  opts: { pageSize?: number; niceClasses?: number[]; apiKey?: string } = {},
+): Promise<SourceResult<TrademarkHit>> {
+  const apiKey = opts.apiKey ?? process.env.PATENTSTYRET_API_KEY;
+  if (!apiKey) {
+    return {
+      source: "patentstyret",
+      query,
+      ok: false,
+      error: "PATENTSTYRET_API_KEY er ikke satt. Hent nøkkel på developer.patentstyret.no (Products → OpenData-external).",
+      hits: [],
+    };
+  }
+  const pageSize = Math.min(Math.max(opts.pageSize ?? 25, 1), 100);
+  const key = `${query.toLowerCase()}|${pageSize}|${(opts.niceClasses ?? []).join(",")}`;
+  return cache.wrap(key, async () => {
+    try {
+      const res = await fetchWithTimeout(API_URL, {
+        method: "POST",
+        timeoutMs: 12_000,
+        headers: { "Ocp-Apim-Subscription-Key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ trademarkText: query, pageSize, pageNumber: 0 }),
+      });
+      if (res.status === 404) return { source: "patentstyret" as const, query, ok: true, total: 0, hits: [] };
+      if (!res.ok) throw new HttpError(res.status, `Patentstyret svarte ${res.status}`);
+      const data = (await res.json()) as unknown;
+      let hits = extractCases(data)
+        .map(mapTrademark)
+        .filter((h): h is TrademarkHit => h !== null);
+      if (opts.niceClasses?.length) {
+        const wanted = new Set(opts.niceClasses);
+        // Behold merker uten klasseinformasjon, de kan fortsatt være relevante.
+        hits = hits.filter((h) => !h.classes.length || h.classes.some((c) => wanted.has(c)));
+      }
+      return { source: "patentstyret" as const, query, ok: true, total: hits.length, hits };
+    } catch (e) {
+      return { source: "patentstyret" as const, query, ok: false, error: errorMessage(e), hits: [] };
+    }
+  });
+}
+
+export function createPatentstyretServer(): McpServer {
+  const server = new McpServer({ name: "navnesok-patentstyret", version: "0.1.0" });
+  registerPatentstyretTools(server);
+  return server;
+}
+
+export function registerPatentstyretTools(server: McpServer): void {
+  server.registerTool(
+    "search_trademarks",
+    {
+      title: "Søk i varemerkeregisteret",
+      description:
+        "Søker i Patentstyrets register over norske varemerker og internasjonale registreringer med virkning i Norge. " +
+        "Returnerer merketekst, søknads- og registreringsnummer, status, Nice-klasser, innehaver og merketype (ord/kombinert/figur). " +
+        "Registerets tekstsøk er ikke fonetisk: søk derfor også på stavevarianter, lydlike former og deler av sammensatte navn.",
+      inputSchema: {
+        text: z.string().min(1).describe("Merketeksten det skal søkes etter"),
+        pageSize: z.number().int().min(1).max(100).optional().describe("Maks antall treff (standard 25)"),
+        niceClasses: z
+          .array(z.number().int().min(1).max(45))
+          .optional()
+          .describe("Begrens til Nice-klasser (1–45) som er relevante for virksomheten"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ text: q, pageSize, niceClasses }) => toolResult(await searchTrademarks(q, { pageSize, niceClasses })),
+  );
+
+}

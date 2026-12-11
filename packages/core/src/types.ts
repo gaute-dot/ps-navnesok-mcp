@@ -1,0 +1,91 @@
+/** Kildene navnesøket henter data fra. */
+export type SourceId = "patentstyret" | "brreg" | "norid" | "domains";
+
+export const SOURCE_LABELS: Record<SourceId, string> = {
+  patentstyret: "Varemerker (Patentstyret)",
+  brreg: "Foretak (Enhetsregisteret)",
+  norid: ".no-domener (Norid)",
+  domains: "Domener (andre toppdomener)",
+};
+
+/** Hvor likt et treff er det søkte navnet. Sortert fra mest til minst likt. */
+export type MatchKind = "identical" | "phonetic" | "similar" | "contains" | "different";
+
+export interface Similarity {
+  kind: MatchKind;
+  /** 0–1, der 1 er identisk. */
+  score: number;
+  /** Kort, menneskelesbar begrunnelse på norsk. */
+  reason: string;
+}
+
+export type RiskLevel = "high" | "medium" | "low" | "none";
+
+export interface TrademarkHit {
+  source: "patentstyret";
+  id: string;
+  name: string;
+  applicationNumber?: string;
+  registrationNumber?: string;
+  status?: string;
+  active: boolean;
+  /** Nice-klasser (varer og tjenester). */
+  classes: number[];
+  owner?: string;
+  markType?: "ord" | "kombinert" | "figur" | "";
+  imageUrl?: string;
+  url?: string;
+  applicationDate?: string;
+}
+
+export interface CompanyHit {
+  source: "brreg";
+  id: string;
+  name: string;
+  orgnr: string;
+  orgForm?: string;
+  municipality?: string;
+  industry?: string;
+  industryCode?: string;
+  registered?: string;
+  active: boolean;
+  status: "aktiv" | "konkurs" | "under avvikling" | "slettet";
+  subunit: boolean;
+  url: string;
+}
+
+export type DomainStatus = "available" | "taken" | "unknown";
+
+export interface DomainHit {
+  source: "norid" | "domains";
+  id: string;
+  domain: string;
+  tld: string;
+  status: DomainStatus;
+  /** Hvordan statusen ble avgjort. */
+  method: "rdap" | "dns" | "none";
+  registrar?: string;
+  registered?: string;
+  note?: string;
+}
+
+export type Hit = TrademarkHit | CompanyHit | DomainHit;
+
+/** Resultat fra ett kall mot én kilde, slik MCP-serverne returnerer det. */
+export interface SourceResult<T extends Hit = Hit> {
+  source: SourceId;
+  query: string;
+  ok: boolean;
+  /** Satt når kilden ikke kunne svare (manglende nøkkel, nettverksfeil, rate limit). */
+  error?: string;
+  total?: number;
+  hits: T[];
+}
+
+/** Et treff beriket med likhet og risiko mot det opprinnelige søket. */
+export type ScoredHit = Hit & {
+  similarity: Similarity;
+  risk: RiskLevel;
+  /** Søkeordet (eventuelt en variant) som ga treffet. */
+  matchedQuery: string;
+};

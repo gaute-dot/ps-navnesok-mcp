@@ -1,0 +1,591 @@
+{
+	"trademarkApplication": {
+		"st96Version": "V5_0",
+		"ipoVersion": "NO_V5_1",
+		"trademarkBag": {
+			"trademark": [
+				{
+					"trademarkTypeChoice1": {
+						"applicationNumber": [
+							{
+								"ipOfficeCode": "NO",
+								"applicationNumberText": "202400356"
+							}
+						],
+						"registrationNumber": "1771018"
+					},
+					"trademarkTypeChoice2": {
+						"applicationDate": "2024-01-11"
+					},
+					"registrationDate": "2023-07-11",
+					"expiryDate": "2033-07-11",
+					"markCurrentStatusCode": "Pending",
+					"markCurrentStatusDate": "2024-01-11",
+					"markCategory": [
+						"Trademark"
+					],
+					"markRepresentation": {
+						"markReproduction": {
+							"wordMarkSpecification": {
+								"markVerbalElementText": {
+									"$": "AERCAP"
+								},
+								"markSignificantVerbalElementText": {
+									"$": "AERCAP"
+								}
+							},
+							"markImageBag": {
+								"markImage": [
+									{
+										"fileName": "https://search.patentstyret.no/api/Search/Trademark/Image/T25saW5lZGJfZmlsZXNfdG0vUGljdHVyZXMvMjAwNTQ0LzA5MDE2NzA4ODFlYzY4MDQuanBn",
+										"markImageClassification": {
+											"figurativeElementClassificationBag": {
+												"viennaClassificationBag": [
+													{
+														"viennaClassification": [
+															{
+																"viennaCategory": "04.05.05"
+															},
+															{
+																"viennaCategory": "02.01.23"
+															},
+															{
+																"viennaCategory": "01.15.15"
+															},
+															{
+																"viennaCategory": "04.05.02"
+															}
+														]
+													}
+												]
+											}
+										},
+										"colourModeCategory": "Colour"
+									}
+								]
+							}
+						},
+						"markDescriptionBag": {
+							"markDescriptionBagTypeChoiceSequence": {
+								"markDescriptionText": [
+									{
+										"$": "Safemate"
+									}
+								]
+							}
+						}
+					},
+					"markDisclaimerBag": {
+						"markDisclaimerText": [
+							{
+								"localizedTextType": {
+									"$": "Ved registrering oppnås ikke enerett for bokstav R og tallet 6."
+								}
+							}
+						]
+					},
+					"tradeDistinctivenessIndicator": false,
+					"tradeDistinctivenessText": {
+						"$": "Beslutningen om å registrere eller gi rettsvern i Norge er basert på tidligere bruk og/eller innarbeidelse av merket."
+					},
+					"goodsServicesBag": {
+						"goodsServices": [
+							{
+								"goodsServicesClassificationBag": {
+									"goodsServicesClassification": [
+										{
+											"classificationKindCode": "NO"
+										}
+									]
+								},
+								"classDescriptionBag": {
+									"classDescription": [
+										{
+											"classNumber": 7,
+											"goodsServicesDescriptionText": [
+												{
+													"localizedTextType": {
+														"$": "Airplane motors; airplane engines; airplane engine parts; helicopter motors; helicopter engines; helicopter engine parts."
+													}
+												}
+											]
+										}
+									]
+								}
+							},
+							{
+								"goodsServicesClassificationBag": {
+									"goodsServicesClassification": [
+										{
+											"classificationKindCode": "NO"
+										}
+									]
+								},
+								"classDescriptionBag": {
+									"classDescription": [
+										{
+											"classNumber": 12,
+											"goodsServicesDescriptionText": [
+												{
+													"localizedTextType": {
+														"$": "Airplanes; helicopters."
+													}
+												}
+											]
+										}
+									]
+								}
+							},
+							{
+								"goodsServicesClassificationBag": {
+									"goodsServicesClassification": [
+										{
+											"classificationKindCode": "NO"
+										}
+									]
+								},
+								"classDescriptionBag": {
+									"classDescription": [
+										{
+											"classNumber": 35,
+											"goodsServicesDescriptionText": [
+												{
+													"localizedTextType": {
+														"$": "Business management of transportation fleet for others; wholesale services relating to aircraft; wholesale services relating to aircraft engines and aircraft parts; business intermediary services concerning the purchase of aircraft, aircraft engines and parts of aircraft for others; business intermediary services in relation to the sales of aircrafts and parts of aircrafts; office functions for the benefit of portfolio management in relation to leasing of aircrafts and parts of aircrafts; business management services for airlines, aircraft owners and aircraft investors; aircraft business management services; business marketing for the sale of aircraft, aircraft engines and aircraft parts; providing staff and flight crew for aircraft; business management services regarding aircraft fleet; business intermediary services relating to the purchase and selling of used aircraft."
+													}
+												}
+											]
+										}
+									]
+								}
+							},
+							{
+								"goodsServicesClassificationBag": {
+									"goodsServicesClassification": [
+										{
+											"classificationKindCode": "NO"
+										}
+									]
+								},
+								"classDescriptionBag": {
+									"classDescription": [
+										{
+											"classNumber": 36,
+											"goodsServicesDescriptionText": [
+												{
+													"localizedTextType": {
+														"$": "Financing of aircraft and aircraft engines; aircraft investment and aircraft investment management services; financial services relating to the leasing of aircraft; financial services relating to the purchase of aircraft; lease securitization in relation to aircraft and parts of aircrafts."
+													}
+												}
+											]
+										}
+									]
+								}
+							},
+							{
+								"goodsServicesClassificationBag": {
+									"goodsServicesClassification": [
+										{
+											"classificationKindCode": "NO"
+										}
+									]
+								},
+								"classDescriptionBag": {
+									"classDescription": [
+										{
+											"classNumber": 39,
+											"goodsServicesDescriptionText": [
+												{
+													"localizedTextType": {
+														"$": "Leasing and rental of aircraft, aircraft engines and parts; cargo handling of aircraft and aircraft parts; plane chartering; passenger transport; air transport; airline transportation services, including provision of information related thereto; aircraft storage; travel information relating to the quality, condition, type, location and destination of aircraft; helicopter leasing services; distribution services relating to aircraft; distribution services relating to aircraft engines and aircraft parts."
+													}
+												}
+											]
+										}
+									]
+								}
+							}
+						]
+					},
+					"priorityBag": {
+						"priority": [
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181173"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							},
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181174"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							},
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181175"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							},
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181176"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							},
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181177"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							},
+							{
+								"priorityCountryCode": "CN",
+								"applicationNumber": {
+									"applicationNumberText": "CN 4181178"
+								},
+								"priorityApplicationFilingDate": "2023-02-27"
+							}
+						]
+					},
+					"applicantBag": {
+						"applicant": [
+							{
+								"partyIdentifier": {
+									"$": "912355683"
+								},
+								"contact": {
+									"contactTypeChoiceSequence": {
+										"name": {
+											"entityName": {
+												"transliterationName": [
+													{
+														"$": "HELT FERSK AS"
+													}
+												]
+											}
+										},
+										"postalAddressBag": {
+											"postalAddress": [
+												{
+													"postalStructuredAddress": {
+														"addressLineText": [
+															{
+																"sequenceNumber": "1"
+															}
+														],
+														"cityName": "OSLO",
+														"countryCode": "NO",
+														"postalCode": "1101"
+													}
+												}
+											]
+										}
+									}
+								}
+							}
+						]
+					},
+					"representativeBag": {
+						"representative": [
+							{
+								"partyIdentifier": {
+									"$": "979993269"
+								},
+								"contact": {
+									"contactTypeChoiceSequence": {
+										"name": {
+											"entityName": {
+												"transliterationName": [
+													{
+														"$": "BRYN AARFLOT AS"
+													}
+												]
+											}
+										},
+										"postalAddressBag": {
+											"postalAddress": [
+												{
+													"postalStructuredAddress": {
+														"addressLineText": [
+															{
+																"sequenceNumber": "1"
+															}
+														],
+														"cityName": "OSLO",
+														"countryCode": "NO",
+														"postalCode": "0161"
+													}
+												}
+											]
+										}
+									}
+								}
+							}
+						]
+					},
+					"markRecordBag": {
+						"markRecord": [
+							{
+								"recordLicence": {
+									"recordIdentifier": {
+										"$": "1778"
+									},
+									"recordEffectiveDate": "2012-11-16",
+									"recordLicenceCategory": "Licence",
+									"licenceBag": {
+										"licence": [
+											{
+												"licenceDate": "2012-11-16",
+												"licenceCategory": "NonExclusive",
+												"goodsServicesLimitationIndicator": false,
+												"goodsServicesLimitation": {
+													"commentTextBag": {
+														"commentText": [
+															{
+																"localizedTextType": {
+																	"$": "Gjelder for hele varefortegnelsen."
+																}
+															}
+														]
+													}
+												},
+												"periodLimitationEndDate": "2028-09-23",
+												"licenceStatusCategory": "Valid",
+												"licenseeBag": {
+													"licensee": [
+														{
+															"contact": {
+																"contactTypeChoiceSequence": {
+																	"name": {
+																		"entityName": {
+																			"phraseType": {
+																				"$": "SIA URALCHEM Trading"
+																			}
+																		}
+																	},
+																	"postalAddressBag": {
+																		"postalAddress": [
+																			{
+																				"postalStructuredAddress": {
+																					"addressLineText": [
+																						{
+																							"sequenceNumber": "1"
+																						}
+																					],
+																					"cityName": "RIGA",
+																					"countryCode": "LV",
+																					"postalCode": "1013"
+																				}
+																			}
+																		]
+																	}
+																}
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"recordLicence": {
+									"recordIdentifier": {
+										"$": "1777"
+									},
+									"recordEffectiveDate": "2012-11-16",
+									"recordLicenceCategory": "Licence",
+									"licenceBag": {
+										"licence": [
+											{
+												"licenceDate": "2012-11-16",
+												"licenceCategory": "NonExclusive",
+												"goodsServicesLimitationIndicator": false,
+												"goodsServicesLimitation": {
+													"commentTextBag": {
+														"commentText": [
+															{
+																"localizedTextType": {
+																	"$": "Gjelder for hele varefortegnelsen."
+																}
+															}
+														]
+													}
+												},
+												"periodLimitationEndDate": "2028-09-23",
+												"licenceStatusCategory": "Valid",
+												"licenseeBag": {
+													"licensee": [
+														{
+															"contact": {
+																"contactTypeChoiceSequence": {
+																	"name": {
+																		"entityName": {
+																			"phraseType": {
+																				"$": "Uralchem Holding Plc"
+																			}
+																		}
+																	},
+																	"postalAddressBag": {
+																		"postalAddress": [
+																			{
+																				"postalStructuredAddress": {
+																					"addressLineText": [
+																						{
+																							"sequenceNumber": "1"
+																						}
+																					],
+																					"cityName": "LIMASSOL",
+																					"countryCode": "CY",
+																					"postalCode": "3035"
+																				}
+																			}
+																		]
+																	}
+																}
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"recordLicence": {
+									"recordIdentifier": {
+										"$": "2786"
+									},
+									"recordEffectiveDate": "2023-03-09",
+									"recordLicenceCategory": "Licence",
+									"licenceBag": {
+										"licence": [
+											{
+												"licenceDate": "2023-03-16",
+												"licenceCategory": "NonExclusive",
+												"goodsServicesLimitationIndicator": false,
+												"goodsServicesLimitation": {
+													"commentTextBag": {
+														"commentText": [
+															{
+																"localizedTextType": {
+																	"$": "Gjelder hele rettigheten"
+																}
+															}
+														]
+													}
+												},
+												"licenceStatusCategory": "Valid",
+												"licenseeBag": {
+													"licensee": [
+														{
+															"contact": {
+																"contactTypeChoiceSequence": {
+																	"name": {
+																		"entityName": {
+																			"phraseType": {
+																				"$": "TENDEN AS"
+																			}
+																		}
+																	},
+																	"postalAddressBag": {
+																		"postalAddress": [
+																			{
+																				"postalStructuredAddress": {
+																					"addressLineText": [
+																						{
+																							"sequenceNumber": "1"
+																						}
+																					],
+																					"cityName": "STRYN",
+																					"countryCode": "NO",
+																					"postalCode": "6783"
+																				}
+																			}
+																		]
+																	}
+																}
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					"markEventBag": {
+						"markEvent": [
+							{
+								"markEventCategory": "Registration published",
+								"nationalMarkEvent": {
+									"markEventDescriptionText": [
+										"Date of publication of a registered mark"
+									]
+								},
+								"markEventDate": "2007-08-20"
+							}
+						]
+					},
+					"markFeatureDescription": "Combined/figurative mark",
+					"nationalCaseLocation": {
+						"lawOfficeAssignedText": "NO"
+					}
+				}
+			]
+		},
+		"extractedFromDatabaseDate": "2024-07-07T00:00:00+02:00",
+		"updatedDate": "0001-01-01T00:00:00",
+		"markApplicationCategory": "International Mark",
+		"internationalRegistrationDate": "2017-06-06",
+		"caseUrl": "https://services.patentstyret.no/search-details/trademark/202400356-1771018",
+		"holderBag": {
+			"holder": [
+				{
+					"partyIdentifier": {
+						"$": "912355683"
+					},
+					"contact": {
+						"contactTypeChoiceSequence": {
+							"name": {
+								"entityName": {
+									"transliterationName": [
+										{
+											"$": "HELT FERSK AS"
+										}
+									]
+								}
+							},
+							"postalAddressBag": {
+								"postalAddress": [
+									{
+										"postalStructuredAddress": {
+											"addressLineText": [
+												{
+													"sequenceNumber": "1"
+												}
+											],
+											"cityName": "OSLO",
+											"countryCode": "NO",
+											"postalCode": "1101"
+										}
+									}
+								]
+							}
+						}
+					}
+				}
+			]
+		}
+	}
+}

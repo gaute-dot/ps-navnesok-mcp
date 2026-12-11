@@ -1,0 +1,29 @@
+{
+  "name": "ps-navnesok-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-drevet navnesøk mot Patentstyret, Enhetsregisteret og domeneregistre via MCP-servere",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @navnesok/web",
+    "build": "npm run build -w @navnesok/web",
+    "start": "npm run start -w @navnesok/web",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "smoke": "tsx scripts/smoke.ts",
+    "mcp": "tsx packages/mcp-servers/src/bin.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
