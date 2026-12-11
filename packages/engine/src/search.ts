@@ -66,6 +66,14 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   let aiUsed = false;
   let risk: RiskLevel = overallRisk(collected);
 
+  if (req.ai !== false && !useAi) {
+    emit({
+      type: "error",
+      message: "AI-vurdering er ikke satt opp på serveren (mangler ANTHROPIC_API_KEY). Viser regelbasert vurdering.",
+      recoverable: true,
+    });
+  }
+
   if (useAi) {
     emit({ type: "status", phase: "ai", message: "AI søker etter varianter og vurderer treffene …" });
     try {

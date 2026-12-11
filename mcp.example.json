@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "navnesok": {
+      "command": "npx",
+      "args": ["tsx", "/sti/til/ps-navnesok-mcp/packages/mcp-servers/src/bin.ts", "all"],
+      "env": { "PATENTSTYRET_API_KEY": "" }
+    }
+  }
+}
