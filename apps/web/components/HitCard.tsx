@@ -84,7 +84,7 @@ export function HitCard({
           <h3 style={{ marginTop: 8 }}>{c.name}</h3>
           <ul className="facts">
             <li>{MATCH_LABEL[c.similarity.kind]}</li>
-            <li>Org.nr. {c.orgnr.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}</li>
+            <li>Org.nr.{"\u00a0"}{c.orgnr.replace(/(\d{3})(\d{3})(\d{3})/, "$1\u00a0$2\u00a0$3")}</li>
             {c.orgForm && <li>{c.orgForm}</li>}
             {c.municipality && <li>{c.municipality}</li>}
             {c.industry && <li>{c.industry}</li>}

@@ -146,7 +146,7 @@ export function ClassPicker({
         {classes.length === 0 && <span className="hint">ingen (alle varemerker vurderes likt)</span>}
         {classes.map((c) => (
           <button key={c} type="button" className="chip chip--on" onClick={() => toggle(c, false)} title="Fjern klassen">
-            {c} · {niceClass(c)?.label} ×
+            {c} · {niceClass(c)?.label}{"\u00a0×"}
           </button>
         ))}
         <select

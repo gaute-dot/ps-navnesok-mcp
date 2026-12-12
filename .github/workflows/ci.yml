@@ -38,3 +38,17 @@ jobs:
 
       - name: Build web app
         run: npm run build
+
+      # Mobil: ingen side bredere enn 320/360 px, og ingen skjemafelt under 16 px.
+      # Resultatsiden gjør et ekte søk uten AI mot Enhetsregisteret og domeneregistrene.
+      - name: Install Chromium for the layout check
+        run: npx playwright install --with-deps chromium
+
+      - name: Mobile layout check
+        env:
+          ADMIN_PASSWORD: layout-check-password
+          BASE_URL: http://localhost:3000
+        run: |
+          npm run start -w @navnesok/web > next.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf "$BASE_URL/api/health" > /dev/null && break; sleep 1; done
+          npm run check:layout || (tail -50 next.log; exit 1)

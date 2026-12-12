@@ -10,6 +10,9 @@ import { Results, type AutoClasses } from "./Results";
 import { likelyClasses, MIN_DESCRIPTION, termsOf, useClassSuggestions } from "./useClassSuggestions";
 import { useSearch } from "./useSearch";
 
+/** Samme grense som mobilreglene i globals.css. */
+const isNarrow = () => window.matchMedia("(max-width: 767px)").matches;
+
 const DEFAULT_TLDS = ["com", "net", "org", "eu", "se", "dk", "fi", "de", "io", "ai", "app", "co"];
 
 export function SearchApp() {
@@ -100,6 +103,8 @@ export function SearchApp() {
     });
     // Kommaer er lov i adressen og gjør lenken lettere å lese.
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString().replace(/%2C/g, ",")}`);
+    // På mobil fyller skjemaet hele skjermen: vis resultatet når søket starter.
+    if (isNarrow()) document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [state.request]);
 
   /** Samme søk med andre klasser, startet fra listen «Alle treff». */
@@ -108,7 +113,8 @@ export function SearchApp() {
     setClasses(cls);
     setAutoClasses(null);
     void search({ ...state.request, niceClasses: cls });
-    document.getElementById("hero-title")?.scrollIntoView({ behavior: "smooth" });
+    // På mobil viser effekten over resultatet; på større skjermer går siden opp til søket.
+    if (!isNarrow()) document.getElementById("hero-title")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -135,7 +141,7 @@ export function SearchApp() {
               <input
                 id="q"
                 type="search"
-                placeholder="Skriv inn et navn, f.eks. Fjellbris"
+                placeholder="Navn, f.eks. Fjellbris"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 autoComplete="off"
@@ -194,7 +200,7 @@ export function SearchApp() {
         </div>
       </section>
 
-      <main className="results container" aria-live="polite">
+      <main id="results" className="results container" aria-live="polite">
         {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} autoClasses={autoClasses} onSearchWithClasses={searchWithClasses} />}
       </main>
     </>

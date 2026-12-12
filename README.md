@@ -72,6 +72,12 @@ npm run coverage        # the same tests with a coverage report (coverage/index.
 npm run smoke -- "Fjellbris"   # real search from the command line
 ```
 
+```bash
+BASE_URL=http://localhost:3000 ADMIN_PASSWORD=… npm run check:layout   # mobile layout check against a running app
+```
+
+The layout check opens the front page, a results page and the admin page at 320 and 360 px wide. It fails if a page is wider than the screen, or if a form field has text under 16 px (iPhone zooms in on those). CI runs it after the build. It needs Chromium (`npx playwright install chromium`) and makes a real search without AI.
+
 Docker: `docker compose up --build`.
 
 Keys:
