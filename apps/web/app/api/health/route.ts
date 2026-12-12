@@ -1,3 +1,4 @@
+import { adminConfigured } from "@/lib/admin";
 import { timingSafeEqual } from "node:crypto";
 import { FallbackStore, aiConfigured, checkRate, clientIp, getHub, guardConfigFromEnv, storeEnvInfo } from "@navnesok/engine";
 import { getStore } from "@/lib/store";
@@ -51,6 +52,7 @@ export async function GET(request: Request): Promise<Response> {
       store: store.kind,
       // Uten eget salt er hashede IP-adresser lettere å gjette (se README).
       rateLimitSalt: Boolean(process.env.RATE_LIMIT_SALT),
+      admin: adminConfigured(),
       // Bare variabelnavn, aldri verdier: gjør det mulig å se hvorfor Redis ikke brukes.
       storeVars: env.found,
       ...(env.using ? { storeUsing: env.using.url } : {}),
