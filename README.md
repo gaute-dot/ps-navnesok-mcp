@@ -221,12 +221,17 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
 
+## Ready to apply
+
+When a search is done, the section «Klar til å søke?» gathers what the application needs: the mark text, the chosen classes with the suggested terms, and the application fee. Patentstyret takes applications through a form in Altinn that needs a login, so it can't be filled in from a link. Each part has a copy button, and «Kopier alt» copies everything as plain text. Buttons link to the Altinn form and to Patentstyret's advice on preparing an application. With medium or high risk, the section shows a warning first.
+
+The fee is kr 3 800 including one class, plus kr 1 000 for each extra class ([patentstyret.no/varemerke/priser](https://www.patentstyret.no/varemerke/priser), checked 12.12.2026). The prices live in `packages/core/src/filing.ts` (`FILING_PRICES`) and need updating when Patentstyret changes them.
+
 ## Roadmap
 
 - **PDF report** of a search, to share with a partner or a lawyer.
 - **Monitoring:** an alert when someone files a similar trademark or registers a similar company name.
 - **Nordic coverage (optional):** Swedish, Danish and Finnish trademarks, for example through EUIPO's TMview.
-- **Link to filing with Patentstyret**, with the chosen classes and terms filled in.
 
 ## Screenshots
 
@@ -234,4 +239,5 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
 - `docs/screenshots/juridisk-vurdering.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
+- `docs/screenshots/klar-til-soknad.png`: «Klar til å søke?» for «Bergen Kaffe» in class 30, rule-based
 - `docs/screenshots/klassevalg.png`: class suggestions for a clothing brand, rule-based (no AI key in the test environment)
