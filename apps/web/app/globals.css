@@ -367,3 +367,6 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .admin-font input[type="text"] { flex: 0 1 360px; border: 2px solid var(--ps-moss-green); }
 .admin-font { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .admin-font-sample { font-size: 22px; margin-top: 16px; }
+.admin-model { margin-top: 20px; max-width: 640px; }
+.admin-model select { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); min-width: 320px; max-width: 100%; }
+.admin-model .hint { margin: 4px 0 8px; }

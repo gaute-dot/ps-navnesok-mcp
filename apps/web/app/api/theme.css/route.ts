@@ -1,4 +1,4 @@
-import { getSettings, themeCss } from "@/lib/settings";
+import { getSettingsCached, themeCss } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET(): Promise<Response> {
   let css = "/* standarddesign */\n";
   try {
-    css = themeCss(await getSettings(getStore()));
+    css = themeCss(await getSettingsCached(getStore()));
   } catch {
     // Uten lagring brukes standarddesignet.
   }

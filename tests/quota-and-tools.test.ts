@@ -19,6 +19,7 @@ import { setDnsAvailableForTests } from "@navnesok/mcp-servers";
 import { getStore } from "@/lib/store";
 import { POST as searchPOST } from "@/app/api/search/route";
 import { POST as classesPOST } from "@/app/api/classes/route";
+import { resolveModels } from "@/lib/settings";
 
 const cfg = { perMinute: 2, aiPerDay: 1, cacheTtlSeconds: 60, salt: "s" };
 
@@ -62,7 +63,7 @@ describe("F6: svar fra cachen bruker ikke AI-kvoten", () => {
     env();
     const req = validateRequest({ query: "Cachebris", ai: true });
     const done: SearchEvent = { type: "done", overallRisk: "none", relativeRisk: "none", absoluteRisk: "none", aiUsed: true, durationMs: 1 };
-    await getStore().set(cacheKey(req, true), JSON.stringify([done]), 60);
+    await getStore().set(cacheKey(req, true, resolveModels({ colors: {} }).search), JSON.stringify([done]), 60);
 
     for (let i = 0; i < 2; i++) {
       const res = await searchPOST(post("http://x/api/search", { query: "Cachebris" }, "10.0.0.1"));
@@ -77,7 +78,7 @@ describe("F6: svar fra cachen bruker ikke AI-kvoten", () => {
   it("klasseforslag: cachetreff bruker ikke kvoten", async () => {
     env();
     const description = "Kafé som selger kaffe og bakevarer";
-    await getStore().set(classCacheKey(description, true), JSON.stringify({ method: "ai", suggestions: [], consider: [] }), 60);
+    await getStore().set(classCacheKey(description, true, resolveModels({ colors: {} }).classes), JSON.stringify({ method: "ai", suggestions: [], consider: [] }), 60);
     const res = await classesPOST(post("http://x/api/classes", { description }, "10.0.0.2"));
     expect(res.headers.get("X-Navnesok-Cache")).toBe("hit");
     expect(await takeAiQuota(getStore(), guardConfigFromEnv(), "10.0.0.2", "cls:")).toEqual({ ai: true });

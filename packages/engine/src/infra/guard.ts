@@ -117,7 +117,7 @@ export async function checkLimits(
 }
 
 /** Cachenøkkel for et søk: normalisert forespørsel, hashet. */
-export function cacheKey(req: SearchRequest, aiEnabled: boolean): string {
+export function cacheKey(req: SearchRequest, aiEnabled: boolean, model?: string): string {
   const norm = {
     q: req.query.trim().toLowerCase().replace(/\s+/g, " "),
     d: req.description?.trim().toLowerCase() ?? "",
@@ -125,14 +125,20 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean): string {
     s: [...(req.sources ?? [])].sort(),
     t: [...(req.tlds ?? [])].map((t) => t.toLowerCase()).sort(),
     ai: aiEnabled,
+    // Modellen er med når AI brukes, så et modellbytte ikke spiller av svar fra den forrige.
+    ...(aiEnabled && model ? { m: model } : {}),
   };
   // v3: ny tone i AI-tekstene. Ny versjon gjør at gamle svar i cachen ikke brukes.
   return `cache:v3:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
 }
 
 /** Cachenøkkel for et klasseforslag. */
-export function classCacheKey(description: string, aiEnabled: boolean): string {
-  const norm = { d: description.trim().toLowerCase().replace(/\s+/g, " "), ai: aiEnabled };
+export function classCacheKey(description: string, aiEnabled: boolean, model?: string): string {
+  const norm = {
+    d: description.trim().toLowerCase().replace(/\s+/g, " "),
+    ai: aiEnabled,
+    ...(aiEnabled && model ? { m: model } : {}),
+  };
   return `cls:v1:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
 }
 

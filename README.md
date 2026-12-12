@@ -254,6 +254,23 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 - **Without Redis** the settings live in memory: they're lost on restart and apply to one server instance only. The admin page warns about this.
 - `/api/health` shows `"admin": true` when the admin page is on.
 
+### AI model
+
+The admin page chooses the Claude model separately for the search assessment and for class suggestions:
+
+| Model | Price per million tokens (in / out) | Note |
+|---|---|---|
+| Claude Opus 5.5 | $4 / $20 | Default |
+| Claude Sonnet 5.5 | $2 / $10 | Faster, half the price |
+| Claude Haiku 5.5 | $0.10 / $0.50 | Cheapest; suits class suggestions. No server-side fallback when a request is declined |
+| Claude Fable 5.2 | $8 / $40 | Most capable, slower |
+
+- Without a choice, `NAVNESOK_MODEL` applies, then Claude Opus 5.5.
+- The choice is read from Redis and kept in memory for 30 seconds, so a change applies to new searches within half a minute.
+- The model is part of the cache key for AI answers, so switching model never replays answers from the previous one. Rule-based answers are shared.
+- `/api/health` shows the models in use under `config.models`.
+- Other providers (OpenAI-compatible, open-source and local models) come in a later step.
+
 ## Known limitations
 
 - The request body for Patentstyret's search endpoint (`trademarkText`, `pageSize`, `pageNumber`) is not documented publicly. It was taken from an existing integration, so check it against the portal once you have a key. The endpoint is confirmed to exist: it answers 401 without a key. Parsing is tested against Patentstyret's official example file.
