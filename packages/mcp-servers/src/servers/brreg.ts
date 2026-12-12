@@ -84,17 +84,22 @@ export async function searchCompanies(
         ...(main._embedded?.enheter ?? []).map((e) => mapEnhet(e, false)),
         ...(sub._embedded?.underenheter ?? []).map((e) => mapEnhet(e, true)),
       ];
+      const total = (main.page?.totalElements ?? 0) + (sub.page?.totalElements ?? 0);
+      const truncated = total > hits.length;
       return {
         source: "brreg" as const,
         query: name,
         ok: true,
-        total: (main.page?.totalElements ?? 0) + (sub.page?.totalElements ?? 0),
+        total,
+        ...(truncated
+          ? { truncated: true, note: `Viser ${hits.length} av ${total} foretak fra Enhetsregisteret, de mest relevante først.` }
+          : {}),
         hits,
       };
     } catch (e) {
       return { source: "brreg" as const, query: name, ok: false, error: errorMessage(e), hits: [] };
     }
-  });
+  }, (r) => r.ok);
 }
 
 export async function getCompany(orgnr: string): Promise<CompanyHit | null> {
