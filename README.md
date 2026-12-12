@@ -72,6 +72,12 @@ npm run coverage        # the same tests with a coverage report (coverage/index.
 npm run smoke -- "Fjellbris"   # real search from the command line
 ```
 
+```bash
+BASE_URL=http://localhost:3000 ADMIN_PASSWORD=… npm run check:layout   # mobile layout check against a running app
+```
+
+The layout check opens the front page, a results page and the admin page at 320 and 360 px wide. It fails if a page is wider than the screen, or if a form field has text under 16 px (iPhone zooms in on those). CI runs it after the build. It needs Chromium (`npx playwright install chromium`) and makes a real search without AI.
+
 Docker: `docker compose up --build`.
 
 Keys:
@@ -298,6 +304,23 @@ Besides Claude, any service that speaks the OpenAI-compatible format (`/chat/com
 - **Failed calls are not cached.** Successful register answers are cached in memory for 10 minutes. Errors, and Patentstyret results where a later page failed, are not, so the next search tries again.
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
+
+## Sharing a search
+
+The address follows the search on screen, for example `/?q=Fjellbris&klasser=30,43`. Opening such a link fills in the form and runs the search at once. **Kopier lenke til søket** next to the PDF button copies it.
+
+| Parameter | Meaning | Default |
+|---|---|---|
+| `q` | The name (2–120 characters) | required |
+| `beskrivelse` | Description of goods and services | none |
+| `klasser` | Nice classes, comma-separated | none |
+| `kilder` | `patentstyret`, `brreg`, `norid`, `domains`, comma-separated | all |
+| `ai` | `0` turns off the AI assessment | on |
+
+- Invalid values are dropped, with the same limits as the search API.
+- Classes chosen automatically from the description are written into the address. The link therefore gives the same search, and usually a cache hit.
+- A link that isn't in the cache uses one of the visitor's AI searches for the day, like any other search.
+- Suggested terms are not part of the link.
 
 ## Ready to apply
 

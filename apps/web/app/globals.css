@@ -368,12 +368,42 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .admin-font { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .admin-font-sample { font-size: 22px; margin-top: 16px; }
 .admin-model { margin-top: 20px; max-width: 640px; }
-.admin-model select { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); min-width: 320px; max-width: 100%; }
+.admin-model select { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); max-width: 100%; }
 .admin-model .hint { margin: 4px 0 8px; }
-.admin-model { border: 0; padding: 0; }
+.admin-model { border: 0; padding: 0; min-width: 0; }
 .admin-model legend { font-weight: 700; padding: 0; }
 .admin-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
 .admin-model-row > label { min-width: 90px; font-weight: 400; }
-.admin-model .admin-model-row input[type="text"] { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; width: auto; flex: 0 1 320px; min-width: 200px; }
+.admin-model .admin-model-row input[type="text"] { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; width: auto; flex: 0 1 320px; min-width: 0; }
 .admin-model .notice { margin: 8px 0; }
+.admin-model-row select { min-width: 0; flex: 0 1 420px; }
 .admin-error { color: var(--ps-dark-rust); }
+
+/* ---------- Mobil ---------- */
+@media (max-width: 767px) {
+  h1 { font-size: 30px; }
+  .hero .ingress { font-size: 17px; margin: 12px 0 24px; }
+  .hero { padding: 28px 0 40px; }
+  .search-input-wrapper input[type="search"] { font-size: 18px; padding: 14px 16px; }
+  .search-input-wrapper .btn { padding: 0 20px; }
+  .class-panel { padding: 16px; }
+  .verdict-badge, .verdict-body { padding: 20px 16px; }
+  .verdict-body p { font-size: 17px; }
+  .legal-part { padding: 12px; }
+  .class-panel .field textarea { min-height: 5.5em; }
+
+  /* Felt under 16 px får iPhone til å zoome inn når de trykkes på. */
+  .class-selected select, .admin-color input[type="text"], .admin-model select, .admin-model input[type="text"] { font-size: 16px; }
+
+  /* Kortene: merkelapp og lenke over teksten, i full bredde. */
+  .card { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .card > * { min-width: 0; }
+  .card .aside { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; text-align: left; }
+
+  .tabs button { flex: 1 1 auto; padding: 12px 14px; }
+  /* Lange knappetekster brytes i stedet for å gå ut over skjermen. */
+  .btn { white-space: normal; text-align: center; }
+  .btn:not(.btn--small) { padding-left: 24px; padding-right: 24px; }
+  .admin-model-row > label { flex-basis: 100%; }
+  .admin-color { grid-template-columns: 48px 110px minmax(0, 1fr); gap: 8px; }
+}

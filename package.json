@@ -18,11 +18,13 @@
     "smoke": "tsx scripts/smoke.ts",
     "mcp": "tsx packages/mcp-servers/src/bin.ts",
     "nice:build": "tsx scripts/build-nice-data.ts",
-    "eval": "tsx scripts/eval-legal.ts"
+    "eval": "tsx scripts/eval-legal.ts",
+    "check:layout": "node scripts/check-layout.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
+    "playwright": "1.63.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"

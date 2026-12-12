@@ -58,7 +58,7 @@ export function AllHits({
         {classes.length === 0 && <span className="hint">ingen (legg til klasser for å skille ut de relevante treffene)</span>}
         {classes.map((c) => (
           <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title="Fjern klassen fra listen">
-            {c} · {niceClass(c)?.label} ×
+            {c} · {niceClass(c)?.label}{"\u00a0×"}
           </button>
         ))}
         <select

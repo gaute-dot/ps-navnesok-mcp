@@ -7,6 +7,7 @@ import type { SearchState } from "./useSearch";
 export function ReportButton({ state, terms }: { state: SearchState; terms: Record<number, string[]> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   if (state.phase !== "done" || !state.request) return null;
   const request = state.request;
 
@@ -68,11 +69,28 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
     }
   };
 
+  /** Kopierer lenken til søket. Adressen følger alltid søket som vises. */
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(null), 4000);
+  };
+
   return (
     <div className="report-action">
       <button type="button" className="btn btn--secondary btn--small" onClick={download} disabled={busy}>
         {busy ? "Lager rapport …" : "Last ned rapport (PDF)"}
       </button>
+      <button type="button" className="btn btn--secondary btn--small" onClick={copyLink}>
+        Kopier lenke til søket
+      </button>
+      <span role="status" className="hint">
+        {copied === "ok" ? "Lenken er kopiert." : copied === "failed" ? "Kunne ikke kopiere. Kopier adressen fra adressefeltet." : ""}
+      </span>
       {error && <span className="notice notice--error">{error}</span>}
     </div>
   );
