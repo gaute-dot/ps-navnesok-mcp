@@ -9,6 +9,8 @@ type BetaToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 type BetaToolResultBlockParam = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
 import { DEFAULT_MODEL, supportsServerFallback } from "./models";
+import { runOpenAiToolLoop } from "./openaiLoop";
+import type { ProviderConfig } from "./providers";
 
 export { DEFAULT_MODEL };
 /** Grenser for verktøykall: beskytter registrene (Norid har streng rate limit) og AI-kostnaden. */
@@ -23,6 +25,8 @@ export interface AgentOptions {
   effort?: Effort;
   maxTurns?: number;
   signal?: AbortSignal;
+  /** Leverandøren. Uten den, eller med Anthropic, brukes Claude via Anthropic-SDK-en. */
+  provider?: ProviderConfig;
 }
 
 export interface ToolLoopParams<T> {
@@ -58,6 +62,11 @@ export interface ToolLoopParams<T> {
  */
 export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; model: string }> {
   const opts = p.opts ?? {};
+  // Andre leverandører enn Anthropic bruker det OpenAI-kompatible formatet.
+  if (opts.provider && opts.provider.id !== "anthropic") {
+    if (!opts.model) throw new Error("Modellnavn mangler for leverandøren.");
+    return runOpenAiToolLoop(p, opts.provider, opts.model);
+  }
   const client = opts.client ?? new Anthropic();
   const model = opts.model ?? process.env.NAVNESOK_MODEL ?? DEFAULT_MODEL;
   const maxTurns = opts.maxTurns ?? p.defaultMaxTurns ?? 8;
@@ -73,9 +82,7 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
     }));
 
   const messages: BetaMessageParam[] = [{ role: "user", content: p.userMessage }];
-  const perTurn = p.maxToolCallsPerTurn ?? DEFAULT_TOOL_CALLS_PER_TURN;
-  const perRun = p.maxToolCalls ?? DEFAULT_TOOL_CALLS_PER_RUN;
-  let callsUsed = 0;
+  const budget = { used: 0 };
 
   for (let turn = 0; turn < maxTurns; turn++) {
     const lastTurn = turn === maxTurns - 1;
@@ -123,38 +130,64 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
     messages.push({ role: "assistant", content: response.content });
 
 
-    // Hvert tool_use må få et svar. Kall over grensene kjøres ikke, men får et feilsvar modellen kan forholde seg til.
-    const allowed = Math.max(0, Math.min(perTurn, perRun - callsUsed));
-    callsUsed += Math.min(toolUses.length, allowed);
-    p.usage.toolCalls += Math.min(toolUses.length, allowed);
-    const results: BetaToolResultBlockParam[] = await Promise.all(
-      toolUses.map(async (use, i): Promise<BetaToolResultBlockParam> => {
-        if (i >= allowed) {
-          return {
-            type: "tool_result",
-            tool_use_id: use.id,
-            content:
-              callsUsed >= perRun
-                ? `Ikke kjørt: grensen på ${perRun} verktøykall for dette søket er nådd. Gi vurderingen ut fra treffene du har.`
-                : `Ikke kjørt: maks ${perTurn} verktøykall per runde. Velg de viktigste søkene og prøv resten i neste runde om nødvendig.`,
-            is_error: true,
-          };
-        }
-        const input = (use.input ?? {}) as Record<string, unknown>;
-        p.onToolUse?.(use.name, input);
-        const out = await p.hub.callQualified(use.name, input);
-        return {
-          type: "tool_result",
-          tool_use_id: use.id,
-          content: (p.formatResult ?? ((o) => o.text))(out).slice(0, 20_000),
-          ...(out.ok ? {} : { is_error: true }),
-        };
-      }),
+    const outcomes = await executeToolCalls(
+      p,
+      toolUses.map((u) => ({ id: u.id, name: u.name, input: (u.input ?? {}) as Record<string, unknown> })),
+      budget,
     );
+    const results: BetaToolResultBlockParam[] = outcomes.map((o) => ({
+      type: "tool_result",
+      tool_use_id: o.id,
+      content: o.content,
+      ...(o.isError ? { is_error: true } : {}),
+    }));
     messages.push({ role: "user", content: results });
-    p.usage.toolCallsRefused = (p.usage.toolCallsRefused ?? 0) + (toolUses.length - Math.min(toolUses.length, allowed));
   }
   throw new Error("AI-analysen ble ikke ferdig innen grensen for antall runder.");
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+export interface ToolOutcome {
+  id: string;
+  content: string;
+  isError: boolean;
+}
+
+/**
+ * Kjører verktøykallene fra én runde parallelt, innenfor grensene per runde og per kjøring.
+ * Kall over grensene kjøres ikke, men får et feilsvar modellen kan forholde seg til.
+ * Felles for Claude og de OpenAI-kompatible leverandørene.
+ */
+export async function executeToolCalls<T>(p: ToolLoopParams<T>, calls: ToolCall[], budget: { used: number }): Promise<ToolOutcome[]> {
+  const perTurn = p.maxToolCallsPerTurn ?? DEFAULT_TOOL_CALLS_PER_TURN;
+  const perRun = p.maxToolCalls ?? DEFAULT_TOOL_CALLS_PER_RUN;
+  const allowed = Math.max(0, Math.min(perTurn, perRun - budget.used));
+  const run = Math.min(calls.length, allowed);
+  budget.used += run;
+  p.usage.toolCalls += run;
+  p.usage.toolCallsRefused = (p.usage.toolCallsRefused ?? 0) + (calls.length - run);
+  return Promise.all(
+    calls.map(async (call, i): Promise<ToolOutcome> => {
+      if (i >= allowed) {
+        return {
+          id: call.id,
+          content:
+            budget.used >= perRun
+              ? `Ikke kjørt: grensen på ${perRun} verktøykall for dette søket er nådd. Gi vurderingen ut fra treffene du har.`
+              : `Ikke kjørt: maks ${perTurn} verktøykall per runde. Velg de viktigste søkene og prøv resten i neste runde om nødvendig.`,
+          isError: true,
+        };
+      }
+      p.onToolUse?.(call.name, call.input);
+      const out = await p.hub.callQualified(call.name, call.input);
+      return { id: call.id, content: (p.formatResult ?? ((o) => o.text))(out).slice(0, 20_000), isError: !out.ok };
+    }),
+  );
 }
 
 export function safeJson(text: string): unknown {

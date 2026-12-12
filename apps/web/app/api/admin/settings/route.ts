@@ -1,8 +1,8 @@
 import { contrastProblems } from "@navnesok/core/theme";
-import { aiConfigured, CLAUDE_MODELS, DEFAULT_MODEL } from "@navnesok/engine";
+import { CLAUDE_MODELS, DEFAULT_MODEL, PROVIDERS, providerAvailable } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { requireAdmin } from "@/lib/admin";
-import { cleanAi, cleanColors, getSettings, resolveModels, saveSettings, type SiteSettings } from "@/lib/settings";
+import { aiRun, cleanAi, cleanColors, getSettings, resolveModels, saveSettings, type SiteSettings } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -25,17 +25,32 @@ function view(settings: SiteSettings, store: "redis" | "memory") {
     store,
     problems: contrastProblems(settings.colors),
     ai: {
-      configured: aiConfigured(),
+      configured: providerAvailable("anthropic"),
       models: CLAUDE_MODELS,
       defaultModel: process.env.NAVNESOK_MODEL || DEFAULT_MODEL,
-      inUse: resolveModels(settings),
+      // Bare navnene på miljøvariablene og om de er satt, aldri verdiene.
+      providers: PROVIDERS.map((p) => ({
+        id: p.id,
+        label: p.label,
+        note: p.note,
+        keyEnv: p.keyEnv,
+        baseUrlEnv: p.baseUrlEnv,
+        configured: providerAvailable(p.id),
+      })),
+      inUse: inUse(settings),
     },
   };
 }
 
+function inUse(settings: SiteSettings) {
+  const refs = resolveModels(settings);
+  const describe = (ref: (typeof refs)["search"]) => ({ ...ref, label: aiRun(ref).label, available: aiRun(ref).aiAvailable });
+  return { search: describe(refs.search), classes: describe(refs.classes) };
+}
+
 /**
  * PUT /api/admin/settings
- * Body: { colors?: { "ps-moss-green": "#00342e", … }, ai?: { searchModel?, classModel? } }.
+ * Body: { colors?: { "ps-moss-green": "#00342e", … }, ai?: { searchProvider?, searchModel?, classProvider?, classModel? } }.
  * Bare delene som er med, endres. colors erstatter alle fargene; ai erstatter modellvalgene.
  */
 export async function PUT(request: Request): Promise<Response> {

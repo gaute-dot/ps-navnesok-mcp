@@ -2,11 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { contrastProblems, isHexColor, resolveColors, THEME_COLORS, type ThemeColor } from "@navnesok/core/theme";
-import type { ClaudeModel } from "@navnesok/engine";
+import type { ClaudeModel, ProviderId } from "@navnesok/engine";
 import type { SiteSettings } from "@/lib/settings";
 
 type Status = "loading" | "login" | "disabled" | "ready";
-type AiInfo = { configured: boolean; models: ClaudeModel[]; defaultModel: string; inUse: { search: string; classes: string } };
+type ProviderView = { id: ProviderId; label: string; note: string; keyEnv?: string; baseUrlEnv?: string; configured: boolean };
+type InUse = { provider: ProviderId; model: string; label: string; available: boolean };
+type AiInfo = {
+  configured: boolean;
+  models: ClaudeModel[];
+  defaultModel: string;
+  providers: ProviderView[];
+  inUse: { search: InUse; classes: InUse };
+};
 type Loaded = { settings: SiteSettings; store: "redis" | "memory"; ai?: AiInfo };
 
 const GROUPS = [...new Set(THEME_COLORS.map((c) => c.group))];
@@ -328,19 +336,143 @@ function Font({ loaded, onSaved }: { loaded: Loaded; onSaved: (l: Loaded) => voi
 const price = (m: ClaudeModel) =>
   `${m.priceIn.toLocaleString("nb-NO")} / ${m.priceOut.toLocaleString("nb-NO")} USD per million tokens inn / ut`;
 
+type Choice = { provider: ProviderId; model: string };
+
+/** Ett modellvalg: leverandør, så modell. Claude velges fra listen, andre modeller skrives inn. */
+function ModelChoice({
+  id,
+  label,
+  help,
+  ai,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  help: string;
+  ai: AiInfo;
+  value: Choice;
+  onChange: (c: Choice) => void;
+}) {
+  const [listed, setListed] = useState<Partial<Record<ProviderId, string[]>>>({});
+  const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const provider = ai.providers.find((p) => p.id === value.provider);
+  const claude = value.provider === "anthropic";
+  const chosen = claude ? ai.models.find((m) => m.id === (value.model || ai.defaultModel)) : undefined;
+
+  const fetchModels = async () => {
+    setFetching(true);
+    setStatus(null);
+    const r = await api<{ ok?: boolean; models?: string[] }>(`/api/admin/models?provider=${value.provider}`);
+    setFetching(false);
+    if (!r.ok || !r.body.ok) return setStatus({ text: r.body.error ?? "Fikk ikke hentet modellisten.", error: true });
+    const models = r.body.models ?? [];
+    setListed((l) => ({ ...l, [value.provider]: models }));
+    setStatus({ text: models.length ? `Tilkoblingen virker. ${models.length} modeller funnet.` : "Tilkoblingen virker, men listen er tom." });
+  };
+
+  return (
+    <fieldset className="field admin-model">
+      <legend>{label}</legend>
+      <p className="hint">{help}</p>
+      <div className="admin-model-row">
+        <label htmlFor={`${id}-provider`}>Leverandør</label>
+        <select
+          id={`${id}-provider`}
+          value={value.provider}
+          onChange={(e) => {
+            onChange({ provider: e.target.value as ProviderId, model: "" });
+            setStatus(null);
+          }}
+        >
+          {ai.providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+              {p.configured ? "" : " (ikke satt opp)"}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="admin-model-row">
+        <label htmlFor={`${id}-model`}>Modell</label>
+        {claude ? (
+          <select id={`${id}-model`} value={value.model} onChange={(e) => onChange({ ...value, model: e.target.value })}>
+            <option value="">Standard ({ai.models.find((m) => m.id === ai.defaultModel)?.label ?? ai.defaultModel})</option>
+            {ai.models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <>
+            <input
+              id={`${id}-model`}
+              type="text"
+              list={`${id}-list`}
+              value={value.model}
+              maxLength={100}
+              placeholder="Modellnavn hos leverandøren"
+              onChange={(e) => onChange({ ...value, model: e.target.value.trim() })}
+            />
+            <datalist id={`${id}-list`}>
+              {(listed[value.provider] ?? []).map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <button type="button" className="btn btn--secondary" onClick={fetchModels} disabled={fetching || !provider?.configured}>
+              {fetching ? "Henter …" : "Hent modelliste"}
+            </button>
+          </>
+        )}
+      </div>
+      {provider && !provider.configured && (
+        <p className="notice notice--error">
+          {provider.label} er ikke satt opp. Sett {[provider.baseUrlEnv, provider.keyEnv].filter(Boolean).join(" og ")} i
+          miljøvariablene{provider.id === "local" ? " (nøkkelen trengs bare hvis serveren krever den)" : ""}. Til da brukes
+          regelbasert vurdering.
+        </p>
+      )}
+      {chosen && (
+        <p className="hint">
+          {chosen.note} Pris: {price(chosen)}.
+          {!chosen.serverFallback && " Har ikke automatisk reservemodell hvis forespørselen avslås."}
+        </p>
+      )}
+      {!claude && provider && (
+        <p className="hint">
+          {provider.note} Navnesøket er bygget og testet for Claude. Andre modeller kan følge instruksjonene og bruke
+          verktøyene dårligere; den regelbaserte vurderingen gjelder uansett som nedre grense.
+        </p>
+      )}
+      {status && <p className={`hint ${status.error ? "admin-error" : ""}`} role="status">{status.text}</p>}
+    </fieldset>
+  );
+}
+
 function Models({ loaded, ai, onSaved }: { loaded: Loaded; ai: AiInfo; onSaved: (l: Loaded) => void }) {
   const saved = loaded.settings.ai ?? {};
-  const [search, setSearch] = useState(saved.searchModel ?? "");
-  const [classes, setClasses] = useState(saved.classModel ?? "");
+  const savedSearch: Choice = { provider: saved.searchProvider ?? "anthropic", model: saved.searchModel ?? "" };
+  const savedClasses: Choice = { provider: saved.classProvider ?? "anthropic", model: saved.classModel ?? "" };
+  const [search, setSearch] = useState<Choice>(savedSearch);
+  const [classes, setClasses] = useState<Choice>(savedClasses);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const dirty = search !== (saved.searchModel ?? "") || classes !== (saved.classModel ?? "");
-  const byId = (id: string) => ai.models.find((m) => m.id === id);
+  const same = (a: Choice, b: Choice) => a.provider === b.provider && a.model === b.model;
+  const dirty = !same(search, savedSearch) || !same(classes, savedClasses);
+  // Andre leverandører enn Anthropic har ingen standardmodell: et modellnavn må fylles inn.
+  const missing = [search, classes].some((c) => c.provider !== "anthropic" && !c.model);
 
   const save = async () => {
     setBusy(true);
     setMessage(null);
-    const body = { ai: { ...(search ? { searchModel: search } : {}), ...(classes ? { classModel: classes } : {}) } };
+    const body = {
+      ai: {
+        ...(search.model ? { searchProvider: search.provider, searchModel: search.model } : {}),
+        ...(classes.model ? { classProvider: classes.provider, classModel: classes.model } : {}),
+      },
+    };
     const r = await api<Loaded>("/api/admin/settings", { method: "PUT", body: JSON.stringify(body) });
     setBusy(false);
     if (!r.ok) return setMessage(r.body.error ?? "Lagringen feilet.");
@@ -348,49 +480,47 @@ function Models({ loaded, ai, onSaved }: { loaded: Loaded; ai: AiInfo; onSaved: 
     setMessage("Modellvalget er lagret. Det gjelder nye søk innen et halvt minutt.");
   };
 
-  const field = (id: string, label: string, help: string, value: string, set: (v: string) => void) => {
-    const chosen = byId(value || ai.defaultModel);
-    return (
-      <div className="field admin-model">
-        <label htmlFor={id}>{label}</label>
-        <p className="hint">{help}</p>
-        <select id={id} value={value} onChange={(e) => set(e.target.value)}>
-          <option value="">Standard ({byId(ai.defaultModel)?.label ?? ai.defaultModel})</option>
-          {ai.models.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        {chosen && (
-          <p className="hint">
-            {chosen.note} Pris: {price(chosen)}.
-            {!chosen.serverFallback && " Har ikke automatisk reservemodell hvis forespørselen avslås."}
-          </p>
-        )}
-      </div>
-    );
+  const describe = (u: InUse) => {
+    const provider = ai.providers.find((p) => p.id === u.provider)?.label ?? u.provider;
+    const name = u.provider === "anthropic" ? (ai.models.find((m) => m.id === u.model)?.label ?? u.model) : `${provider}: ${u.model}`;
+    return u.available ? name : `${name} (ikke satt opp, regelbasert)`;
   };
 
   return (
     <section className="section admin-section" aria-labelledby="models-title">
       <h2 id="models-title">AI-modell</h2>
-      {!ai.configured && (
-        <p className="notice notice--error">
-          ANTHROPIC_API_KEY er ikke satt. Søkene bruker bare regelbasert vurdering, uansett modellvalg.
-        </p>
-      )}
       <p className="hint">
-        I bruk nå: søk med {byId(ai.inUse.search)?.label ?? ai.inUse.search}, klasseforslag med{" "}
-        {byId(ai.inUse.classes)?.label ?? ai.inUse.classes}. Svar som allerede ligger i hurtigbufferen, gjelder bare for
-        modellen de ble laget med.
+        I bruk nå: søk med {describe(ai.inUse.search)}, klasseforslag med {describe(ai.inUse.classes)}. Svar som allerede
+        ligger i hurtigbufferen, gjelder bare for modellen de ble laget med. Nøkler og adresser settes i miljøvariablene,
+        ikke her.
       </p>
-      {field("model-search", "Vurdering av søk", "Søker etter varianter og vurderer forvekslingsfare og særpreg.", search, setSearch)}
-      {field("model-classes", "Klasseforslag", "Foreslår Nice-klasser ut fra beskrivelsen.", classes, setClasses)}
+      <ModelChoice
+        id="model-search"
+        label="Vurdering av søk"
+        help="Søker etter varianter og vurderer forvekslingsfare og særpreg."
+        ai={ai}
+        value={search}
+        onChange={(c) => {
+          setSearch(c);
+          setMessage(null);
+        }}
+      />
+      <ModelChoice
+        id="model-classes"
+        label="Klasseforslag"
+        help="Foreslår Nice-klasser ut fra beskrivelsen."
+        ai={ai}
+        value={classes}
+        onChange={(c) => {
+          setClasses(c);
+          setMessage(null);
+        }}
+      />
       <div className="admin-actions">
-        <button type="button" className="btn btn--primary" onClick={save} disabled={busy || !dirty}>
+        <button type="button" className="btn btn--primary" onClick={save} disabled={busy || !dirty || missing}>
           {busy ? "Lagrer …" : "Lagre modellvalg"}
         </button>
+        {missing && <span className="hint">Skriv inn et modellnavn.</span>}
         {message && <span role="status">{message}</span>}
       </div>
     </section>

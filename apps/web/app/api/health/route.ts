@@ -1,7 +1,7 @@
 import { adminConfigured } from "@/lib/admin";
 import { timingSafeEqual } from "node:crypto";
-import { FallbackStore, aiConfigured, checkRate, clientIp, getHub, guardConfigFromEnv, storeEnvInfo } from "@navnesok/engine";
-import { getSettingsCached, resolveModels } from "@/lib/settings";
+import { FallbackStore, PROVIDERS, checkRate, clientIp, getHub, guardConfigFromEnv, storeEnvInfo } from "@navnesok/engine";
+import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -43,19 +43,24 @@ export async function GET(request: Request): Promise<Response> {
     }
   }
   const env = storeEnvInfo();
-  const models = resolveModels(await getSettingsCached(store));
+  const refs = resolveModels(await getSettingsCached(store));
+  const search = aiRun(refs.search);
+  const classes = aiRun(refs.classes);
   const body: Record<string, unknown> = {
     status: "ok",
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
     region: process.env.VERCEL_REGION ?? null,
     config: {
-      ai: aiConfigured(),
+      // AI er på når leverandøren som vurderer søk, er satt opp.
+      ai: search.aiAvailable,
       patentstyretKey: Boolean(process.env.PATENTSTYRET_API_KEY),
       store: store.kind,
       // Uten eget salt er hashede IP-adresser lettere å gjette (se README).
       rateLimitSalt: Boolean(process.env.RATE_LIMIT_SALT),
       admin: adminConfigured(),
-      models,
+      models: { search: search.label, classes: classes.label },
+      // Leverandørene som har nøkkel eller adresse. Bare navn, aldri verdier.
+      providers: PROVIDERS.filter((p) => aiRun({ provider: p.id, model: "x" }).aiAvailable).map((p) => p.id),
       // Bare variabelnavn, aldri verdier: gjør det mulig å se hvorfor Redis ikke brukes.
       storeVars: env.found,
       ...(env.using ? { storeUsing: env.using.url } : {}),

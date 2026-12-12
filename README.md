@@ -107,6 +107,8 @@ The web app is in `apps/web`, inside an npm workspace. Vercel builds it from the
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Strongly recommended | Added automatically when you install **Upstash Redis** from the Vercel Marketplace (Storage tab). Choose an EU region (Frankfurt or Ireland). Without it, rate limits and cache are per function instance and easy to get around. |
 | `AI_SEARCHES_GLOBAL_PER_DAY` | Recommended | Hard cap on AI analyses per day, so a traffic spike can't run up the AI bill |
 | `ADMIN_PASSWORD` | Optional | Turns on the admin page at `/admin` (at least 12 characters). Changing it logs everyone out |
+| `OPENAI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Optional | Makes that provider selectable on the admin page (see [Other providers](#other-providers)) |
+| `LOCAL_AI_BASE_URL` / `LOCAL_AI_API_KEY` | Optional | Address of an OpenAI-compatible local server, e.g. `http://localhost:11434/v1` for Ollama. The key only if the server requires one |
 | `HEALTH_CHECK_TOKEN` | Optional | If set, `/api/health?deep=1` requires it (header `x-health-token` or `?token=`) |
 | `RATE_LIMIT_PER_MINUTE`, `AI_SEARCHES_PER_IP_PER_DAY`, `SEARCH_CACHE_TTL_SECONDS`, `NAVNESOK_EFFORT` | Optional | See `.env.example` |
 
@@ -256,7 +258,7 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 
 ### AI model
 
-The admin page chooses the Claude model separately for the search assessment and for class suggestions:
+The admin page chooses the provider and model separately for the search assessment and for class suggestions:
 
 | Model | Price per million tokens (in / out) | Note |
 |---|---|---|
@@ -268,8 +270,26 @@ The admin page chooses the Claude model separately for the search assessment and
 - Without a choice, `NAVNESOK_MODEL` applies, then Claude Opus 5.5.
 - The choice is read from Redis and kept in memory for 30 seconds, so a change applies to new searches within half a minute.
 - The model is part of the cache key for AI answers, so switching model never replays answers from the previous one. Rule-based answers are shared.
-- `/api/health` shows the models in use under `config.models`.
-- Other providers (OpenAI-compatible, open-source and local models) come in a later step.
+- `/api/health` shows the models in use under `config.models`, and the providers that have a key or address under `config.providers` (names only, never values).
+
+### Other providers
+
+Besides Claude, any service that speaks the OpenAI-compatible format (`/chat/completions` with tools) can be chosen:
+
+| Provider | Variable | Address |
+|---|---|---|
+| OpenAI | `OPENAI_API_KEY` | `https://api.openai.com/v1` |
+| Mistral | `MISTRAL_API_KEY` | `https://api.mistral.ai/v1` |
+| Groq | `GROQ_API_KEY` | `https://api.groq.com/openai/v1` |
+| OpenRouter | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` |
+| Local (Ollama, LM Studio, vLLM) | `LOCAL_AI_BASE_URL`, optionally `LOCAL_AI_API_KEY` | Your own |
+
+- Keys and addresses come only from environment variables. The admin page picks among the providers that are set up, so it can't make the server call an arbitrary address.
+- Model names are typed in. **Hent modelliste** fetches the provider's `/models` list and doubles as a connection test.
+- The answer schema goes in the system prompt, and the answer is validated. If it doesn't match, the model gets one more try; after that the search falls back to the rule-based assessment.
+- A chosen provider without a key or address gives the rule-based assessment, the same as Claude without a key.
+- **Local models only work when the app can reach the address.** A deployment on Vercel can't reach `localhost` on your own machine. Run the app locally (`npm run dev`), or expose the model server on an address the deployment can reach, and protect it.
+- Navnesøk is built and tested for Claude. Open models may follow the instructions and use the tools less well. The rule-based assessment still applies as a floor, so a known conflicting registration can't be talked down to low risk.
 
 ## Known limitations
 

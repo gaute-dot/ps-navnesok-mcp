@@ -3,6 +3,7 @@ import { overallRisk, RISK_ORDER, scoreHit, type RiskLevel, type ScoredHit } fro
 import { emptyUsage, runAgent, type AgentOptions } from "./agent";
 import { runAbsoluteCheck, runBaseline } from "./baseline";
 import { McpHub, remoteServersFromEnv } from "./hub";
+import { ProviderHttpError } from "./providers";
 import type { Emit, SearchRequest, SearchSummary } from "./types";
 
 export interface EngineOptions extends AgentOptions {
@@ -122,14 +123,15 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
       relativeRisk = hardFloor && RISK_ORDER[analysis.relativeRisk] < RISK_ORDER.high ? "high" : analysis.relativeRisk;
       absoluteRisk = absoluteLevel(analysis.absoluteGrounds.risk);
     } catch (e) {
+      const status = e instanceof Anthropic.APIError ? e.status : e instanceof ProviderHttpError ? e.status : undefined;
       const message =
-        e instanceof Anthropic.AuthenticationError
+        status === 401 || status === 403
           ? "AI-analysen er ikke tilgjengelig (ugyldig API-nøkkel). Viser treff uten AI-vurdering."
-          : e instanceof Anthropic.RateLimitError
-            ? "AI-analysen er midlertidig overbelastet. Viser treff uten AI-vurdering."
+          : status === 429
+            ? "AI-tjenesten er overbelastet akkurat nå. Viser treff uten AI-vurdering."
             : // Ikke vis rå feiltekst (kan inneholde API-detaljer). Feiltypen logges som aiError.
               "AI-analysen kunne ikke fullføres. Viser treff uten AI-vurdering.";
-      aiError = e instanceof Anthropic.APIError ? `api_${e.status ?? "error"}` : e instanceof Error ? e.name : "unknown";
+      aiError = status !== undefined ? `api_${status}` : e instanceof Error ? e.name : "unknown";
       emit({ type: "error", message, recoverable: true });
     }
   }

@@ -1,5 +1,4 @@
 import {
-  aiConfigured,
   cacheableEvents,
   cacheKey,
   checkRate,
@@ -14,7 +13,7 @@ import {
   type SearchRequest,
 } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
-import { getSettingsCached, resolveModels } from "@/lib/settings";
+import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -49,7 +48,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = clientIp(request.headers);
-  const model = resolveModels(await getSettingsCached(store)).search;
+  const run = aiRun(resolveModels(await getSettingsCached(store)).search);
+  const model = run.label;
 
   // 1. Minuttgrense (gjelder også svar fra cachen)
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
@@ -79,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
   // 3. AI-kvoten trekkes bare når AI-en faktisk skal kjøre.
   let aiDenied: "ip_quota" | "global_quota" | undefined;
   const notices: SearchEvent[] = [];
-  if (req.ai !== false && aiConfigured()) {
+  if (req.ai !== false && run.aiAvailable) {
     const quota = await takeAiQuota(store, cfg, ip).catch(() => ({ ai: true as const }));
     if (!quota.ai) {
       aiDenied = quota.aiDeniedReason;
@@ -118,7 +118,7 @@ export async function POST(request: Request): Promise<Response> {
       };
       notices.forEach(emit);
       try {
-        const summary = await runSearch(req, emit, { signal: abort.signal, model });
+        const summary = await runSearch(req, emit, { signal: abort.signal, model: run.model, provider: run.provider, aiAvailable: run.aiAvailable });
         logSearch({
           event: "search",
           outcome: "ok",

@@ -1,5 +1,16 @@
 import { isFontFamily, isHexColor, THEME_COLORS } from "@navnesok/core/theme";
-import { DEFAULT_MODEL, isClaudeModel, type KvStore } from "@navnesok/engine";
+import {
+  DEFAULT_MODEL,
+  isClaudeModel,
+  isModelName,
+  isProviderId,
+  modelLabel,
+  providerConfig,
+  type KvStore,
+  type ModelRef,
+  type ProviderConfig,
+  type ProviderId,
+} from "@navnesok/engine";
 
 /** Én fil i en kopiert font. Filen ligger i lagringen under font:<id>:<index>. */
 export interface FontFaceSetting {
@@ -18,8 +29,12 @@ export interface FontSetting {
 
 /** Modellvalg fra adminsiden. Uten valg brukes NAVNESOK_MODEL eller standardmodellen. */
 export interface AiSettings {
+  /** Leverandøren for søk. Uten verdi: Anthropic. */
+  searchProvider?: ProviderId;
   /** Modellen som vurderer søk. */
   searchModel?: string;
+  /** Leverandøren for klasseforslag. Uten verdi: Anthropic. */
+  classProvider?: ProviderId;
   /** Modellen som foreslår klasser. */
   classModel?: string;
 }
@@ -48,21 +63,46 @@ export function cleanColors(input: unknown): Record<string, string> {
   return out;
 }
 
-/** Bare kjente Claude-modeller godtas. */
+/**
+ * Ett modellvalg: hos Anthropic bare kjente Claude-modeller, hos andre leverandører et gyldig
+ * modellnavn. Et valg uten gyldig modell forkastes helt, så leverandør og modell alltid hører sammen.
+ */
+function cleanChoice(provider: unknown, model: unknown): { provider?: ProviderId; model: string } | undefined {
+  const p = provider === undefined || provider === "anthropic" ? "anthropic" : isProviderId(provider) ? provider : undefined;
+  if (!p) return undefined;
+  if (p === "anthropic") return isClaudeModel(model) ? { model } : undefined;
+  return isModelName(model) ? { provider: p, model } : undefined;
+}
+
 export function cleanAi(input: unknown): AiSettings | undefined {
   if (!input || typeof input !== "object") return undefined;
-  const { searchModel, classModel } = input as Record<string, unknown>;
+  const { searchProvider, searchModel, classProvider, classModel } = input as Record<string, unknown>;
+  const search = cleanChoice(searchProvider, searchModel);
+  const classes = cleanChoice(classProvider, classModel);
   const out: AiSettings = {
-    ...(isClaudeModel(searchModel) ? { searchModel } : {}),
-    ...(isClaudeModel(classModel) ? { classModel } : {}),
+    ...(search ? { searchModel: search.model, ...(search.provider ? { searchProvider: search.provider } : {}) } : {}),
+    ...(classes ? { classModel: classes.model, ...(classes.provider ? { classProvider: classes.provider } : {}) } : {}),
   };
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Modellene som faktisk brukes: adminvalg, så NAVNESOK_MODEL, så standard. */
-export function resolveModels(settings: SiteSettings, env: NodeJS.ProcessEnv = process.env) {
-  const fallback = env.NAVNESOK_MODEL || DEFAULT_MODEL;
-  return { search: settings.ai?.searchModel ?? fallback, classes: settings.ai?.classModel ?? fallback };
+/** Modellene som faktisk brukes: adminvalg, så NAVNESOK_MODEL (Claude), så standard. */
+export function resolveModels(settings: SiteSettings, env: NodeJS.ProcessEnv = process.env): { search: ModelRef; classes: ModelRef } {
+  const fallback: ModelRef = { provider: "anthropic", model: env.NAVNESOK_MODEL || DEFAULT_MODEL };
+  const ai = settings.ai;
+  return {
+    search: ai?.searchModel ? { provider: ai.searchProvider ?? "anthropic", model: ai.searchModel } : fallback,
+    classes: ai?.classModel ? { provider: ai.classProvider ?? "anthropic", model: ai.classModel } : fallback,
+  };
+}
+
+/** Det motoren trenger for å bruke et modellvalg, og navnet som brukes i cachenøkler og logger. */
+export function aiRun(
+  ref: ModelRef,
+  env: NodeJS.ProcessEnv = process.env,
+): { model: string; provider?: ProviderConfig; aiAvailable: boolean; label: string } {
+  const provider = providerConfig(ref.provider, env);
+  return { model: ref.model, provider, aiAvailable: Boolean(provider), label: modelLabel(ref) };
 }
 
 const UNICODE_RANGE = /^[Uu+0-9A-Fa-f?, -]{1,2000}$/;
