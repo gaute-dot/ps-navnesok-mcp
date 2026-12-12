@@ -149,6 +149,7 @@ Above the search, the user describes in plain language what the name will be use
 - **With AI:** Claude (effort `low`, at most 5 turns) gets only the `nice` MCP tools. It searches the official list and reads class notes where the boundary is unclear. Every term it returns is checked against the official list, and invented terms are dropped.
 - **Without AI** (no key, quota used up, or an AI error): a rule-based match of the description's words against the list.
 - **Classes to consider:** related classes, plus class 35 (retail) when the description mentions selling.
+- **Automatic when the button isn't used:** if the description is filled in (at least 8 characters), no classes are chosen and «Foreslå klasser» hasn't been used for that description, the search fetches the suggestions first and searches with the classes that are needed or probably needed. A notice above the verdict names the chosen classes, and they show up in the class panel, in «Alle treff» and in «Klar til å søke?», where they can be changed. If the user got suggestions and removed all the classes, the search respects that. If the suggestion fails or finds no clear classes, the search runs without classes and says so. The suggestion uses the same AI quota as the button.
 
 The chosen classes are used in the search:
 

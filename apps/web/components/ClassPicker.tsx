@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { NICE_CLASSES, NICE_SOURCE, niceClass } from "@navnesok/core/nice";
-import type { ClassSuggestion, ClassSuggestionResult } from "@navnesok/engine";
-
-type Result = ClassSuggestionResult & { notice?: string; cached?: boolean };
+import type { ClassSuggestion } from "@navnesok/engine";
+import { likelyClasses, MIN_DESCRIPTION, termsOf, type ClassSuggestions } from "./useClassSuggestions";
 
 const CONFIDENCE_LABEL: Record<ClassSuggestion["confidence"], string> = {
   high: "Trengs",
@@ -23,6 +22,7 @@ export function ClassPicker({
   onClasses,
   onTerms,
   ai,
+  suggestions,
 }: {
   description: string;
   onDescription: (d: string) => void;
@@ -31,39 +31,21 @@ export function ClassPicker({
   /** Betegnelsene per klasse fra siste forslag, til «Klar til å søke?». */
   onTerms?: (t: Record<number, string[]>) => void;
   ai: boolean;
+  /** Delt med søket, som henter forslag selv hvis ingen klasser er valgt. */
+  suggestions: ClassSuggestions;
 }) {
-  const [result, setResult] = useState<Result | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { result, loading, error } = suggestions;
   const [copied, setCopied] = useState(false);
 
   const toggle = (c: number, on: boolean) =>
     onClasses(on ? [...new Set([...classes, c])].sort((a, b) => a - b) : classes.filter((x) => x !== c));
 
   const suggest = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/classes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, ai }),
-      });
-      const body = (await res.json()) as Result & { error?: string };
-      if (!res.ok) throw new Error(body.error ?? `Klasseforslaget feilet (${res.status})`);
-      setResult(body);
-      onTerms?.(Object.fromEntries(body.suggestions.map((s) => [s.class, s.terms])));
-      // Klassene som åpenbart eller trolig trengs, velges automatisk.
-      onClasses(
-        [...new Set([...classes, ...body.suggestions.filter((s) => s.confidence !== "low").map((s) => s.class)])].sort(
-          (a, b) => a - b,
-        ),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Klasseforslaget feilet.");
-    } finally {
-      setLoading(false);
-    }
+    const body = await suggestions.suggest(description, ai);
+    if (!body) return;
+    onTerms?.(termsOf(body));
+    // Klassene som åpenbart eller trolig trengs, velges automatisk.
+    onClasses([...new Set([...classes, ...likelyClasses(body)])].sort((a, b) => a - b));
   };
 
   const termsByClass = new Map((result?.suggestions ?? []).map((s) => [s.class, s.terms]));
@@ -90,7 +72,7 @@ export function ClassPicker({
           onChange={(e) => {
             onDescription(e.target.value);
             // Forslagene gjaldt den forrige beskrivelsen. Valgte klasser beholdes.
-            if (result) setResult(null);
+            if (result || error) suggestions.clear();
           }}
           maxLength={500}
         />
@@ -99,7 +81,7 @@ export function ClassPicker({
             className="btn btn--secondary btn--small"
             type="button"
             onClick={suggest}
-            disabled={loading || description.trim().length < 8}
+            disabled={loading || description.trim().length < MIN_DESCRIPTION}
           >
             {loading ? "Finner klasser …" : "Foreslå klasser"}
           </button>
