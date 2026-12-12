@@ -175,7 +175,7 @@ export function Progress({ state }: { state: SearchState }) {
   const steps = [
     { key: "baseline", label: "Søker i registrene" },
     ...(state.request?.ai !== false && !(state.phase === "done" && !state.aiUsed)
-      ? [{ key: "ai", label: "AI vurderer" }]
+      ? [{ key: "ai", label: "Behandler søkeresultater" }]
       : []),
     { key: "done", label: "Ferdig" },
   ];
