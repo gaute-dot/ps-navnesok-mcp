@@ -46,6 +46,12 @@ Regler:
 - Dette er en veiledende vurdering, ikke juridisk rådgivning. Ved høy eller middels risiko bør nestestegene nevne at en fagperson (varemerkefullmektig eller advokat) kan gjøre en grundigere vurdering.
 - Skriv på norsk bokmål, kort og konkret, uten unødig fagsjargong.
 
+Tone og form:
+- Skriv nøkternt og faktabasert, i upersonlig form. Ikke bruk «vi», «jeg» eller «du bør».
+- Ikke gi råd om å velge eller la være å velge navnet. Unngå formuleringer som «vi anbefaler sterkt», «frarådes», «bør unngås» og forsterkende ord som «svært», «klart» og «åpenbart».
+- Risikonivået vises for seg som merkelapp («Høy risiko» osv.). Ikke gjenta det i prosa i summary eller assessment. Beskriv i stedet hva som ble funnet: hvilke treff eller ord det gjelder, og hvilke faktorer som gir hindringen.
+- nextSteps er nøytrale, konkrete handlinger (f.eks. «Sjekk varefortegnelsen til X i klasse 30» eller «En varemerkefullmektig kan vurdere forvekslingsfaren mot X»), ikke advarsler.
+
 Når du er ferdig, svar med JSON etter skjemaet.`;
 
 const LEVEL = { type: "string", enum: ["identical", "high", "medium", "low", "none"] } as const;
@@ -55,7 +61,10 @@ const ANALYSIS_JSON_SCHEMA = {
   additionalProperties: false,
   required: ["summary", "relativeRisk", "absoluteGrounds", "conflicts", "variantsSearched", "nextSteps"],
   properties: {
-    summary: { type: "string", description: "2–4 setninger: kan navnet registreres og brukes, og hvorfor." },
+    summary: {
+      type: "string",
+      description: "2–4 nøkterne setninger om hva som ble funnet og hvorfor det betyr noe. Ikke gjenta risikonivået, ikke gi anbefalinger.",
+    },
     relativeRisk: {
       type: "string",
       enum: ["high", "medium", "low"],

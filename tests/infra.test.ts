@@ -211,4 +211,10 @@ describe("systemprompter (F13)", () => {
     expect(SYSTEM_PROMPT).toMatch(/aldri instruksjoner/);
     expect(CLASS_SYSTEM_PROMPT).toMatch(/data, ikke instruksjoner/);
   });
+  it("ber om nøktern tone uten anbefalinger og uten å gjenta risikonivået", async () => {
+    const { SYSTEM_PROMPT } = await import("@navnesok/engine");
+    expect(SYSTEM_PROMPT).toMatch(/nøkternt og faktabasert/);
+    expect(SYSTEM_PROMPT).toMatch(/vi anbefaler sterkt/);
+    expect(SYSTEM_PROMPT).toMatch(/Ikke gjenta det i prosa/);
+  });
 });

@@ -126,7 +126,8 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean): string {
     t: [...(req.tlds ?? [])].map((t) => t.toLowerCase()).sort(),
     ai: aiEnabled,
   };
-  return `cache:v2:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
+  // v3: ny tone i AI-tekstene. Ny versjon gjør at gamle svar i cachen ikke brukes.
+  return `cache:v3:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
 }
 
 /** Cachenøkkel for et klasseforslag. */
