@@ -5,7 +5,8 @@ import { SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
 import type { SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
 import { Intro } from "./Intro";
-import { Results } from "./Results";
+import { Results, type AutoClasses } from "./Results";
+import { likelyClasses, MIN_DESCRIPTION, termsOf, useClassSuggestions } from "./useClassSuggestions";
 import { useSearch } from "./useSearch";
 
 const DEFAULT_TLDS = ["com", "net", "org", "eu", "se", "dk", "fi", "de", "io", "ai", "app", "co"];
@@ -23,13 +24,34 @@ export function SearchApp() {
     domains: true,
   });
   const [ai, setAi] = useState(true);
+  const suggestions = useClassSuggestions();
+  /** Klasser søket valgte selv ut fra beskrivelsen (vises som merknad i resultatet). */
+  const [autoClasses, setAutoClasses] = useState<AutoClasses | null>(null);
 
-  const run = (q: string) => {
+  const run = async (q: string) => {
     if (q.trim().length < 2) return;
+    const desc = description.trim();
+    let niceClasses = classes;
+    let auto: AutoClasses | null = null;
+    // Beskrivelse uten valgte klasser, og «Foreslå klasser» er ikke brukt for denne beskrivelsen:
+    // hent forslag først, så søket vurderes mot klassene. Har brukeren fått forslag og fjernet
+    // alle klassene, respekteres det.
+    if (!classes.length && desc.length >= MIN_DESCRIPTION && !suggestions.result) {
+      const r = await suggestions.suggest(desc, ai);
+      if (r) {
+        niceClasses = likelyClasses(r).sort((a, b) => a - b);
+        setClasses(niceClasses);
+        setTerms(termsOf(r));
+        auto = { classes: niceClasses, method: r.method };
+      } else {
+        auto = { classes: [], failed: true };
+      }
+    }
+    setAutoClasses(auto);
     const req: SearchRequest = {
       query: q.trim(),
-      description: description.trim() || undefined,
-      niceClasses: classes,
+      description: desc || undefined,
+      niceClasses,
       sources: (Object.keys(sources) as SourceKey[]).filter((k) => sources[k]),
       tlds: DEFAULT_TLDS,
       ai,
@@ -41,16 +63,17 @@ export function SearchApp() {
   const searchWithClasses = (cls: number[]) => {
     if (!state.request) return;
     setClasses(cls);
+    setAutoClasses(null);
     void search({ ...state.request, niceClasses: cls });
     document.getElementById("hero-title")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    run(query);
+    void run(query);
   };
 
-  const busy = state.phase === "baseline" || state.phase === "ai";
+  const busy = suggestions.loading || state.phase === "baseline" || state.phase === "ai";
 
   return (
     <>
@@ -76,11 +99,12 @@ export function SearchApp() {
                 maxLength={120}
               />
               <button className="btn btn--special" type="submit" disabled={busy}>
-                {busy ? "Søker …" : "Søk"}
+                {suggestions.loading ? "Finner klasser …" : busy ? "Søker …" : "Søk"}
               </button>
             </div>
 
             <ClassPicker
+              suggestions={suggestions}
               description={description}
               onDescription={(d) => {
                 setDescription(d);
@@ -128,7 +152,7 @@ export function SearchApp() {
       </section>
 
       <main className="results container" aria-live="polite">
-        {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} onSearchWithClasses={searchWithClasses} />}
+        {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} autoClasses={autoClasses} onSearchWithClasses={searchWithClasses} />}
       </main>
     </>
   );

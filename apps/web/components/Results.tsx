@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { CompanyHit, DomainHit, RiskLevel, TrademarkHit } from "@navnesok/core";
 import { RISK_LABEL, RISK_ORDER } from "@navnesok/core/labels";
+import { niceClass } from "@navnesok/core/nice";
 import type { ConflictFactors } from "@navnesok/engine";
 import { AllHits } from "./AllHits";
 import { ApplyPanel } from "./ApplyPanel";
@@ -14,13 +15,23 @@ import { ReportButton } from "./ReportButton";
 import { SourceNotice, SourceStatus } from "./SourceStatus";
 import type { Hit, SearchState } from "./useSearch";
 
+/** Klasser søket valgte selv fordi beskrivelsen var fylt ut, men ingen klasser var valgt. */
+export interface AutoClasses {
+  classes: number[];
+  method?: "ai" | "rules";
+  /** Klasseforslaget feilet; søket ble gjort uten klasser. */
+  failed?: boolean;
+}
+
 export function Results({
   state,
   terms,
+  autoClasses,
   onSearchWithClasses,
 }: {
   state: SearchState;
   terms: Record<number, string[]>;
+  autoClasses?: AutoClasses | null;
   onSearchWithClasses?: (classes: number[]) => void;
 }) {
   const hits = useMemo(() => [...state.hits.values()], [state.hits]);
@@ -52,6 +63,8 @@ export function Results({
   return (
     <>
       <Progress state={state} />
+
+      {autoClasses && <AutoClassesNotice auto={autoClasses} />}
 
       {state.errors.map((e, i) => (
         <p key={i} className="notice notice--error">
@@ -201,5 +214,26 @@ export function Progress({ state }: { state: SearchState }) {
       </ol>
       {state.phase === "ai" && <p className="activity">{state.activity.at(-1) ?? "Behandler søkeresultatene …"}</p>}
     </div>
+  );
+}
+
+function AutoClassesNotice({ auto }: { auto: AutoClasses }) {
+  if (auto.failed) {
+    return <p className="notice">Klasser kunne ikke foreslås ut fra beskrivelsen. Søket er gjort uten klasser.</p>;
+  }
+  if (!auto.classes.length) {
+    return (
+      <p className="notice">
+        Beskrivelsen ga ingen klare klasser. Søket er gjort uten klasser. Velg klasser under «Hva skal navnet brukes til?» for en
+        sikrere vurdering.
+      </p>
+    );
+  }
+  const list = auto.classes.map((c) => `${c} (${niceClass(c)?.label ?? ""})`).join(", ");
+  return (
+    <p className="notice">
+      {auto.classes.length > 1 ? "Klassene" : "Klasse"} {list} er valgt automatisk ut fra beskrivelsen. Klassene kan endres under
+      «Hva skal navnet brukes til?» eller i listen «Alle treff».
+    </p>
   );
 }
