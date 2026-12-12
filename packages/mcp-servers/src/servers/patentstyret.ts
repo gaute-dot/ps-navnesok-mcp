@@ -7,6 +7,7 @@ import {
   TtlCache,
   type SourceResult,
   type TrademarkHit,
+  relatedClasses,
 } from "@navnesok/core";
 import { toolResult } from "./util";
 
@@ -155,7 +156,8 @@ export async function searchTrademarks(
         .map(mapTrademark)
         .filter((h): h is TrademarkHit => h !== null);
       if (opts.niceClasses?.length) {
-        const wanted = new Set(opts.niceClasses);
+        // Ta med beslektede klasser: forvekslingsfare kan oppstå på tvers av klasser.
+        const wanted = new Set(opts.niceClasses.flatMap((c) => [c, ...relatedClasses(c).filter((r) => r.strength === "close").map((r) => r.class)]));
         // Behold merker uten klasseinformasjon, de kan fortsatt være relevante.
         hits = hits.filter((h) => !h.classes.length || h.classes.some((c) => wanted.has(c)));
       }
@@ -187,7 +189,7 @@ export function registerPatentstyretTools(server: McpServer): void {
         niceClasses: z
           .array(z.number().int().min(1).max(45))
           .optional()
-          .describe("Begrens til Nice-klasser (1–45) som er relevante for virksomheten"),
+          .describe("Begrens til Nice-klasser (1–45) som er relevante for virksomheten. Beslektede klasser tas med automatisk."),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

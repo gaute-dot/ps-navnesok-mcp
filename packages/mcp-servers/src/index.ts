@@ -3,6 +3,7 @@ import type { SourceId } from "@navnesok/core";
 import { createBrregServer, registerBrregTools } from "./servers/brreg";
 import { createDomainsServer, registerDomainsTools } from "./servers/domains";
 import { createNoridServer, registerNoridTools } from "./servers/norid";
+import { createNiceServer, registerNiceTools } from "./servers/nice";
 import { createPatentstyretServer, registerPatentstyretTools } from "./servers/patentstyret";
 
 export { createBrregServer, registerBrregTools, searchCompanies, getCompany, mapEnhet } from "./servers/brreg";
@@ -15,14 +16,30 @@ export {
 } from "./servers/patentstyret";
 export { createNoridServer, registerNoridTools, checkNoDomains, noDomainsForName } from "./servers/norid";
 export { createDomainsServer, registerDomainsTools, checkDomains } from "./servers/domains";
+export {
+  createNiceServer,
+  registerNiceTools,
+  searchTerms,
+  rankClasses,
+  classDetail,
+  findTerm,
+  wordsMatch,
+  NICE_TERM_COUNT,
+  type NiceTerm,
+  type NiceClassDetail,
+  type RankedClass,
+} from "./servers/nice";
 export { resetBootstrap, setDnsAvailableForTests } from "./servers/rdap";
 
-/** Alle innebygde MCP-servere, nøklet på kilden de dekker. */
-export const SERVER_FACTORIES: Record<SourceId, () => McpServer> = {
+/** De innebygde MCP-serverne: én per kilde, pluss Nice-klassifikasjonen. */
+export type ServerId = SourceId | "nice";
+
+export const SERVER_FACTORIES: Record<ServerId, () => McpServer> = {
   patentstyret: createPatentstyretServer,
   brreg: createBrregServer,
   norid: createNoridServer,
   domains: createDomainsServer,
+  nice: createNiceServer,
 };
 
 /** Én server med alle verktøyene, praktisk for Claude Desktop / Claude Code. */
@@ -32,5 +49,6 @@ export function createCombinedServer(): McpServer {
   registerBrregTools(server);
   registerNoridTools(server);
   registerDomainsTools(server);
+  registerNiceTools(server);
   return server;
 }

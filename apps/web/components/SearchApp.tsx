@@ -2,7 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "@navnesok/core";
+import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
 import type { SearchRequest } from "@navnesok/engine";
+import { ClassPicker } from "./ClassPicker";
 import { useSearch, type SearchState } from "./useSearch";
 
 type Hit = ScoredHit & { via: "baseline" | "ai" };
@@ -37,7 +39,7 @@ export function SearchApp() {
   const { state, search } = useSearch();
   const [query, setQuery] = useState("");
   const [description, setDescription] = useState("");
-  const [classes, setClasses] = useState("");
+  const [classes, setClasses] = useState<number[]>([]);
   const [sources, setSources] = useState<Record<SourceKey, boolean>>({
     patentstyret: true,
     brreg: true,
@@ -51,10 +53,7 @@ export function SearchApp() {
     const req: SearchRequest = {
       query: q.trim(),
       description: description.trim() || undefined,
-      niceClasses: classes
-        .split(/[\s,;]+/)
-        .map(Number)
-        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 45),
+      niceClasses: classes,
       sources: (Object.keys(sources) as SourceKey[]).filter((k) => sources[k]),
       tlds: DEFAULT_TLDS,
       ai,
@@ -97,35 +96,19 @@ export function SearchApp() {
               </button>
             </div>
 
+            <ClassPicker
+              description={description}
+              onDescription={setDescription}
+              classes={classes}
+              onClasses={setClasses}
+              ai={ai}
+            />
+
             <details className="advanced">
-              <summary>Gi AI-en mer å gå på (valgfritt)</summary>
+              <summary>Kilder og AI</summary>
               <div className="advanced-grid">
-                <div className="field">
-                  <label htmlFor="desc">Hva skal navnet brukes til?</label>
-                  <textarea
-                    id="desc"
-                    rows={3}
-                    placeholder="F.eks. kafé og bakeri i Bergen, salg av kaffe og bakevarer"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    maxLength={500}
-                  />
-                  <p className="hint">Brukes til å vurdere hvilke varemerker som faktisk er i konflikt.</p>
-                </div>
                 <div>
-                  <div className="field">
-                    <label htmlFor="classes">Nice-klasser</label>
-                    <input
-                      id="classes"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="F.eks. 30, 43"
-                      value={classes}
-                      onChange={(e) => setClasses(e.target.value)}
-                    />
-                    <p className="hint">Klasse 1–45 for varene og tjenestene dine. Kan stå tomt.</p>
-                  </div>
-                  <fieldset className="field" style={{ marginTop: 16 }}>
+                  <fieldset className="field">
                     <legend>Kilder</legend>
                     {(Object.keys(SOURCE_NAMES) as SourceKey[]).map((k) => (
                       <label key={k} className="check">
@@ -412,6 +395,13 @@ function HitCard({ hit, risk, reason }: { hit: Hit; risk: RiskLevel; reason?: st
       <article className={`card card--${risk}`}>
         <div>
           <span className="tag tag--source">Varemerke</span>{" "}
+          {t.classRelation && t.classRelation !== "unknown" && (
+            <>
+              <span className={`tag ${t.classRelation === "same" || t.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
+                {CLASS_RELATION_LABEL[t.classRelation]}
+              </span>{" "}
+            </>
+          )}
           {hit.via === "ai" && <span className="tag tag--ai">Funnet av AI</span>}
           <h3 style={{ marginTop: 8 }}>{t.name}</h3>
           <ul className="facts">

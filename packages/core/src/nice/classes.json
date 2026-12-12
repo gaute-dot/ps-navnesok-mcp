@@ -1,0 +1,234 @@
+{
+ "source": {
+  "name": "Nice-klassifikasjonen, trettende utgave (versjon 2026.01.01), norsk utgave",
+  "publisher": "Patentstyret / WIPO",
+  "url": "https://www.patentstyret.no/media/dokumenter/nice-klassifikasjon/varemerke_klassifikasjon_13utg_alfabetisk_2026.pdf"
+ },
+ "classes": [
+  {
+   "class": 1,
+   "kind": "goods",
+   "heading": "Kjemikalier til bruk i industri, vitenskap og fotografi så vel som i landbruk, hagebruk og skogbruk; ubearbeidede syntetiske harpikser, ubearbeidet plast; brannsluknings- og brannhindringsmidler; preparater og midler for herding og lodding; garvestoffer for dyreskinn og -huder; bindemidler for bruk i industrien; kompost, gjødsel og gjødningsmidler; biologiske preparater for bruk i industri og vitenskap."
+  },
+  {
+   "class": 2,
+   "kind": "goods",
+   "heading": "Maling, fernisser, lakker; rustbeskyttelsesmidler og treimpregneringsmidler; fargestoffer; blekk for printing, merking og gravering; ubearbeidet naturlig harpiks; bladmetaller og metallpulver til bruk i maling, dekorering, trykking og kunst."
+  },
+  {
+   "class": 3,
+   "kind": "goods",
+   "heading": "Ikke-medisinsk kosmetikk og toalettsaker; ikke-medisinske tannpussemidler; parfymer, blekemidler og andre midler for klesvask; midler til rengjøring, polering, og sliping."
+  },
+  {
+   "class": 4,
+   "kind": "goods",
+   "heading": "Industrielle oljer og fett, voks; smøremidler; støvabsorberende, fuktende og bindende sammensetninger; brennstoff og belysningsstoffer; lys og veker for lys."
+  },
+  {
+   "class": 5,
+   "kind": "goods",
+   "heading": "Farmasøytiske, medisinske og veterinære preparater; hygieniske preparater for medisinske formål; dietetisk mat og stoffer for medisinsk eller veterinær formål, næringsmidler for spedbarn; kosttilskudd for mennesker og dyr; plaster og forbindingsstoffer; materiale til tannplombering, tannvoks; desinfeksjonsmidler; preparater til utryddelse av skadedyr; fungicider, herbicider."
+  },
+  {
+   "class": 6,
+   "kind": "goods",
+   "heading": "Uedle metaller og legeringer av disse, malmer; metallmaterialer for bygging og konstruksjon; transportable hus av metall; ikke-elektriske kabler og -tråd av metall [uedelt]; små gjenstander av metall [isenkramvarer]; metallcontainere for lagring eller transport; sikkerhetsskap og -skrin."
+  },
+  {
+   "class": 7,
+   "kind": "goods",
+   "heading": "Maskiner og verktøymaskiner; motorer [unntatt for landkjøretøyer]; maskinkoplinger og kraftoverføringskomponenter, unntatt for landkjøretøyer; landbruksredskaper, andre enn manuelt håndverktøy; rugemaskiner; salgsautomater."
+  },
+  {
+   "class": 8,
+   "kind": "goods",
+   "heading": "Manuelle håndverktøy og -redskaper, manuelt drevne; knivsmedvarer, bestikk; sidevåpen, unntatt skytevåpen; barberhøvler og barbermaskiner."
+  },
+  {
+   "class": 9,
+   "kind": "goods",
+   "heading": "Vitenskapelige, nautiske, geodetiske, fotografiske, kinematografiske, audiovisuelle, optiske, veiings-, målings-, signalerings-, detekterings-, testings-, kontrollerings-, livrednings og undervisningsapparater og instrumenter; apparater og instrumenter for styring, fordeling, transformering, akkumulering, regulering eller kontrollering av distribusjonen eller bruken av elektrisitet; apparater og instrumenter for opptak, overføring, reproduksjon eller bearbeiding av lyd, bilder eller data; innspilte og nedlastbare multimediafiler, dataprogrammer, tomme digitale eller analoge opptaks- og lagringsmedia; mekanismer for myntstyrte apparater; kassaapparater, kalkulatorer; datamaskiner og dataperiferiutstyr; dykkerdrakter, dykkermasker, øreplugger for dykkere, neseklyper for dykkere og svømmere, dykkerhansker, pusteapparater for undervannssvømming; brannslukningsapparater."
+  },
+  {
+   "class": 10,
+   "kind": "goods",
+   "heading": "Kirurgiske, medisinske, odontologiske og veterinære apparater og instrumenter; kunstige lemmer, øyne og tenner; briller, kontaktlinser, solbriller; ortopediske artikler; suturmaterialer; behandlings- og støtteanordninger tilpasset personer med funksjonsnedsettelser; massasjeapparater; apparater og hjelpemidler for barnepleie; sexhjelpemidler og sexleketøy."
+  },
+  {
+   "class": 11,
+   "kind": "goods",
+   "heading": "Apparater og installasjoner for belysning, oppvarming, kjøling, dampproduksjon, koking, tørking, ventilasjon, vanntilførsel og sanitære formål."
+  },
+  {
+   "class": 12,
+   "kind": "goods",
+   "heading": "Kjøretøyer; befordringsmidler til bruk på land, i luften eller i vannet."
+  },
+  {
+   "class": 13,
+   "kind": "goods",
+   "heading": "Skytevåpen; ammunisjon og prosjektiler; sprengstoff; fyrverkerisaker."
+  },
+  {
+   "class": 14,
+   "kind": "goods",
+   "heading": "Edle metaller og deres legeringer; juvelervarer, smykker, edle og halvedle stener; ur og kronometriske instrumenter."
+  },
+  {
+   "class": 15,
+   "kind": "goods",
+   "heading": "Musikkinstrumenter; notestativer og stativer for musikkinstrumenter; taktstokker."
+  },
+  {
+   "class": 16,
+   "kind": "goods",
+   "heading": "Papir og papp; trykksaker; materialer til bokbinding; fotografier; skrivemateriell og kontorrekvisita, unntatt møbler; klebemidler for papirvarer og for husholdningsbruk; artikler til bruk for kunstnere og tegnemateriell; malerpensler; instruksjons- og undervisningsmateriell; plastark, folier og poser for innpakning og emballering; trykktyper, klisjeer."
+  },
+  {
+   "class": 17,
+   "kind": "goods",
+   "heading": "Ubearbeidet og halvbearbeidet kautsjuk, guttaperka, gummi, asbest, glimmer og erstatninger for disse materialene; plastikk og harpiks i ekstrudert form for bruk i produksjon; tetnings-, paknings- og isolasjonsmateriale; fleksible rør og slanger, ikke av metall."
+  },
+  {
+   "class": 18,
+   "kind": "goods",
+   "heading": "Lær og lærimitasjoner; skinn og huder; kofferter og reisevesker; paraplyer og parasoller; spaserstokker; pisk, seletøy og salmakervarer; halsbånd, lenker og klær for dyr."
+  },
+  {
+   "class": 19,
+   "kind": "goods",
+   "heading": "Materialer, ikke av metall, for bygging og konstruksjon; stive rør, ikke av metall, for bygging; asfalt, bek, tjære og bitumen; transportable bygninger, ikke av metall; monumenter [ikke av metall]."
+  },
+  {
+   "class": 20,
+   "kind": "goods",
+   "heading": "Møbler, speil, billedrammer; beholdere, ikke av metall, for lagring eller transport; ubearbeidet eller halvbearbeidet ben, horn, hvalben og perlemor; skjell; merskum; rav."
+  },
+  {
+   "class": 21,
+   "kind": "goods",
+   "heading": "Husholdnings- og kjøkkenredskaper samt beholdere; kokekar og bordservise, unntatt gafler, kniver og skjeer; kammer og svamper; børster, unntatt malepensler; materialer for børstebinding; artikler til rengjøringsformål; råglass eller halvfabrikata av glass, unntatt bygningsglass; glassvarer, porselen og keramikk."
+  },
+  {
+   "class": 22,
+   "kind": "goods",
+   "heading": "Tau og hyssing; nett; telt og presenninger; markiser av tekstil eller syntetisk materiale; seil; sekker for transport og lagring av materialer [bulkvarer]; materialer til polstring og fyllmaterialer, ikke av papir, papp, gummi eller plast; ubearbeidede, fibrøse tekstilmaterialer og erstatninger for disse."
+  },
+  {
+   "class": 23,
+   "kind": "goods",
+   "heading": "Garn og tråd for tekstile formål."
+  },
+  {
+   "class": 24,
+   "kind": "goods",
+   "heading": "Tekstiler og erstatninger for tekstiler; lintøy; gardiner av tekstil eller plast."
+  },
+  {
+   "class": 25,
+   "kind": "goods",
+   "heading": "Klær, fottøy, hodeplagg."
+  },
+  {
+   "class": 26,
+   "kind": "goods",
+   "heading": "Kniplinger og broderier, bånd og sløyfer som sytilbehør; knapper, hekter og maljer, strikkepinner og nåler; kunstige blomster; hårdekorasjoner; kunstig hår."
+  },
+  {
+   "class": 27,
+   "kind": "goods",
+   "heading": "Tepper, ryer, matter, linoleum og annet gulvbelegg; veggkledninger, ikke av tekstil."
+  },
+  {
+   "class": 28,
+   "kind": "goods",
+   "heading": "Spill og leker; videospillapparater; gymnastikk- og sportsartikler; juletrepynt."
+  },
+  {
+   "class": 29,
+   "kind": "goods",
+   "heading": "Kjøtt, fisk, fjærkre og vilt; kjøttekstrakter for matlagingsformål; konserverte, frosne, tørkede, og kokte frukter, grønnsaker og sjøgress; geléer, syltetøy, kompotter; egg; melk, ost, smør, yoghurt og andre melkeprodukter; spiselige oljer og fett."
+  },
+  {
+   "class": 30,
+   "kind": "goods",
+   "heading": "Kaffe, te, kakao og erstatninger for disse; ris, pasta og nudler; tapioka og sago; mel og næringsmidler av korn; brød, bakverk og konfektyrer; sjokolade; iskrem, sorbet og annen spiseis; sukker, honning, sirup; gjær, bakepulver; salt, smakstilsetninger, krydder, bearbeidete urter; eddik, sauser og andre smakstilsetninger; is [frossent vann]."
+  },
+  {
+   "class": 31,
+   "kind": "goods",
+   "heading": "Rå og ubearbeidede jordbruks-, havbruks-, hagebruks- og skogbruksprodukter; rå og ubearbeidet korn og frø; friske frukter og grønnsaker, friske urter; naturlige planter og blomster; løk, frøplanter og plantefrø; levende dyr; næringsmidler til dyr; malt."
+  },
+  {
+   "class": 32,
+   "kind": "goods",
+   "heading": "Øl; ikke-alkoholholdige drikker; mineralvann og kullsyreholdig vann; fruktdrikker og fruktjuicer; sirup og andre preparater for tilberedning av ikke-alkoholholdige drikker."
+  },
+  {
+   "class": 33,
+   "kind": "goods",
+   "heading": "Alkoholholdige drikker, unntatt øl; alkoholholdige preparater for fremstilling av drikker."
+  },
+  {
+   "class": 34,
+   "kind": "goods",
+   "heading": "Tobakk og tobakkerstatninger; sigaretter og sigarer; elektroniske sigaretter og fordampningsenheter for røykere; artikler for røkere; fyrstikker."
+  },
+  {
+   "class": 35,
+   "kind": "services",
+   "heading": "Annonse- og reklamevirksomhet; bistand ved ledelse av bedrifter; administrasjon av bedrifter; kontortjenester."
+  },
+  {
+   "class": 36,
+   "kind": "services",
+   "heading": "Forsikringsvirksomhet; finansiell virksomhet; monetær virksomhet; forretninger med fast eiendom."
+  },
+  {
+   "class": 37,
+   "kind": "services",
+   "heading": "Byggevirksomhet; reparasjonsvirksomhet; installasjonsvirksomhet; gruveutvinning, olje- og gassboring."
+  },
+  {
+   "class": 38,
+   "kind": "services",
+   "heading": "Telekommunikasjonsvirksomhet."
+  },
+  {
+   "class": 39,
+   "kind": "services",
+   "heading": "Transportvirksomhet; innpakning og lagring av varer; organisering av reiser."
+  },
+  {
+   "class": 40,
+   "kind": "services",
+   "heading": "Bearbeiding av materialer; resirkulering av avfall og søppel; luftrensing og vannbehandling; trykketjenester; konservering av mat og drikke."
+  },
+  {
+   "class": 41,
+   "kind": "services",
+   "heading": "Utdannelsesvirksomhet; opplæringsvirksomhet; underholdningsvirksomhet; sportslige og kulturelle aktiviteter."
+  },
+  {
+   "class": 42,
+   "kind": "services",
+   "heading": "Vitenskapelige og teknologiske tjenester og forskning og utvikling relatert dertil; industriell analyse, industriell forskning og industrielle designtjenester; kvalitetskontroll og autentiseringstjenester; design og utvikling av datamaskiner og dataprogrammer."
+  },
+  {
+   "class": 43,
+   "kind": "services",
+   "heading": "Bevertning og tilbringing av mat og drikke; midlertidig innlosjering."
+  },
+  {
+   "class": 44,
+   "kind": "services",
+   "heading": "Medisinske tjenester; veterinære tjenester; hygienisk behandling og skjønnhetspleie for mennesker eller dyr; landbruks-, akvakultur-, hagebruks- og skogbrukstjenester."
+  },
+  {
+   "class": 45,
+   "kind": "services",
+   "heading": "Juridiske tjenester; sikkerhetstjenester for fysisk beskyttelse av eiendeler og mennesker; datingtjenester, online sosial nettverksbygging; begravelsestjenester, barnevakt."
+  }
+ ]
+}

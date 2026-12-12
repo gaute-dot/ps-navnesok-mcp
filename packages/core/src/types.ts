@@ -1,3 +1,5 @@
+import type { ClassRelation } from "./nice";
+
 /** Kildene navnesøket henter data fra. */
 export type SourceId = "patentstyret" | "brreg" | "norid" | "domains";
 
@@ -90,4 +92,6 @@ export type ScoredHit = Hit & {
   risk: RiskLevel;
   /** Søkeordet (eventuelt en variant) som ga treffet. */
   matchedQuery: string;
+  /** For varemerker: hvordan merkets klasser forholder seg til brukerens klasser. */
+  classRelation?: ClassRelation;
 };

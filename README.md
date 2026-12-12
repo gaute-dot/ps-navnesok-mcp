@@ -22,7 +22,7 @@ tests/                   Vitest: matching, ST.97 parsing, mocked registers, agen
    - suggests alternative names and checks their .no domains
    
    Every tool result also streams to the UI, tagged "Funnet av AI" (found by AI). The final answer is structured JSON (`output_config.format`). Server-side refusal fallback (`fallbacks: "default"`) is switched on.
-3. **Safety floor.** The AI can't rate the overall risk below "high" when an identical, active trademark exists.
+3. **Safety floor.** The AI can't rate the overall risk below "high" when an identical, active trademark exists in the same or a related class (or when no classes are given).
 
 Without an Anthropic key, step 2 is skipped and the UI shows the rule-based assessment.
 
@@ -33,6 +33,7 @@ Without an Anthropic key, step 2 is skipped and the UI shows the rule-based asse
 | `patentstyret` | `search_trademarks(text, pageSize?, niceClasses?)` | `POST api.patentstyret.no/external/opendata/register/Trademark/v1/search/json` (WIPO ST.97). Needs a free subscription key. |
 | `brreg` | `search_companies(name, size?, includeSubunits?)`, `get_company(orgnr)` | `data.brreg.no/enhetsregisteret/api` (open, no key) |
 | `norid` | `check_no_domains(domains[])`, `check_name_as_no_domain(name)` | `rdap.norid.no`. Norid has no search API, so domains are checked one by one, sequentially and cached, because of its rate limit. |
+| `nice` | `search_goods_services(query, classes?, limit?)`, `get_nice_class(class)`, `rank_classes_for_description(description)`, `list_nice_classes()` | The official Norwegian Nice classification (13th edition, 2026) from Patentstyret: all 45 classes with explanatory notes and about 10,100 goods and services terms, built into the code (see "Choosing classes"). |
 | `domains` | `check_domains(label, tlds?)` | RDAP via the official **IANA bootstrap** list. For top-level domains without RDAP (.se, .dk, .de, .io, .eu …) it falls back to DNS. That fallback is only trusted after DNS has been checked to work, so taken domains are never shown as free. |
 
 Patentstyret also publishes its own MCP endpoint (`https://api.patentstyret.no/external/open-data/mcp`). Set `PATENTSTYRET_MCP_URL`, and the engine connects to it as an extra MCP server, using the same key. Any other remote MCP server can be added with `NAVNESOK_REMOTE_MCP`.
@@ -40,7 +41,7 @@ Patentstyret also publishes its own MCP endpoint (`https://api.patentstyret.no/e
 Use the servers in Claude Desktop or Claude Code (see `mcp.example.json`):
 
 ```bash
-npx tsx packages/mcp-servers/src/bin.ts all        # or: patentstyret | brreg | norid | domains
+npx tsx packages/mcp-servers/src/bin.ts all        # or: patentstyret | brreg | norid | domains | nice
 ```
 
 ## Running it
@@ -121,6 +122,31 @@ Under **Settings → Domains**, add the domain (for example `navnesok.no` or a s
 ### Alternative: Docker
 For a host other than Vercel, use `docker compose up --build`. The same environment variables apply.
 
+## Choosing classes
+
+Above the search, the user describes in plain language what the name will be used for and clicks **Foreslå klasser** (suggest classes). `POST /api/classes` returns suggested Nice classes, each with a reason, a confidence level and matching official terms:
+
+- **With AI:** Claude (effort `low`, at most 5 turns) gets only the `nice` MCP tools. It searches the official list and reads class notes where the boundary is unclear. Every term it returns is checked against the official list, and invented terms are dropped.
+- **Without AI** (no key, quota used up, or an AI error): a rule-based match of the description's words against the list.
+- **Classes to consider:** related classes, plus class 35 (retail) when the description mentions selling.
+
+The chosen classes are used in the search:
+
+- **Trademark risk takes classes into account.** Each trademark hit is tagged "Samme klasse", "Beslektet klasse", "Svakt beslektet klasse" or "Andre klasser" (same, related, weakly related, other classes). An identical mark in unrelated classes drops to low risk; one in the same or a related class stays high. The map of related classes (`packages/core/src/nice/index.ts`) is a simplified starting point, and the AI is told to weigh the actual goods and services.
+- **All trademarks are still fetched.** The first pass no longer filters by class, so marks in other classes are shown, just ranked lower.
+
+The selected classes' terms form a **draft list of goods and services** that can be copied.
+
+Class suggestions have their own daily AI quota per IP (the same size as for searches, `AI_SEARCHES_PER_IP_PER_DAY`), share the per-minute limit, and are cached like searches.
+
+**Updating the class data.** Patentstyret publishes a new edition every January. Update `NICE_PDF_URL` in `scripts/build-nice-data.ts`, then run:
+
+```bash
+npm run nice:build
+```
+
+The script needs `pdftotext` (poppler-utils). It writes `packages/core/src/nice/classes.json` (headings, small enough for the browser) and `packages/mcp-servers/src/nice/ncl.json` (notes and all terms). Source: *Nice-klassifikasjonen, 13. utgave, versjon 2026.01.01, norsk utgave*, published by Patentstyret (translation) and WIPO (classification).
+
 ## How results are listed
 
 The UI (`apps/web/components/SearchApp.tsx`) lists results from verdict down to detail:
@@ -148,8 +174,16 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
 
+## Roadmap
+
+- **PDF report** of a search, to share with a partner or a lawyer.
+- **Monitoring:** an alert when someone files a similar trademark or registers a similar company name.
+- **Nordic coverage (optional):** Swedish, Danish and Finnish trademarks, for example through EUIPO's TMview.
+- **Link to filing with Patentstyret**, with the chosen classes and terms filled in.
+
 ## Screenshots
 
 - `docs/screenshots/forside.png`: the front page
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
+- `docs/screenshots/klassevalg.png`: class suggestions for a clothing brand, rule-based (no AI key in the test environment)
