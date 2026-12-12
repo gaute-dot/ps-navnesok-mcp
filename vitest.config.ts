@@ -9,5 +9,11 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["packages/*/src/**/*.ts", "apps/web/app/api/**/*.ts", "apps/web/lib/**/*.ts"],
+      exclude: ["**/*.d.ts", "packages/*/src/bin.ts"],
+      reporter: ["text-summary", "text", "html"],
+    },
   },
 });

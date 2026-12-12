@@ -16,43 +16,53 @@ export interface KvStore {
 
 export class MemoryStore implements KvStore {
   readonly kind = "memory" as const;
+  /** Hurtigbuffer (get/set). Eldste oppføring kastes når den er full. */
   private data = new Map<string, { value: string; expires: number }>();
-  constructor(private maxEntries = 5000) {}
+  /**
+   * Tellere for grensene (incr) holdes for seg, så mange bufrede søk aldri kan presse ut en
+   * teller og nullstille grensen. Utløpte tellere ryddes når kartet blir stort.
+   */
+  private counters = new Map<string, { value: number; expires: number }>();
+  constructor(
+    private maxEntries = 5000,
+    private maxCounters = 50_000,
+  ) {}
 
-  private live(key: string) {
-    const e = this.data.get(key);
+  private live<T extends { expires: number }>(map: Map<string, T>, key: string): T | undefined {
+    const e = map.get(key);
     if (e && e.expires <= Date.now()) {
-      this.data.delete(key);
+      map.delete(key);
       return undefined;
     }
     return e;
   }
 
-  private put(key: string, value: string, ttlSeconds: number) {
+  async incr(key: string, ttlSeconds: number): Promise<number> {
+    const e = this.live(this.counters, key);
+    if (e) return ++e.value;
+    if (this.counters.size >= this.maxCounters) {
+      const now = Date.now();
+      for (const [k, v] of this.counters) if (v.expires <= now) this.counters.delete(k);
+      // Fortsatt fullt: kast den eldste. Skjer bare ved svært mange ulike IP-er i samme vindu.
+      if (this.counters.size >= this.maxCounters) {
+        const oldest = this.counters.keys().next().value;
+        if (oldest !== undefined) this.counters.delete(oldest);
+      }
+    }
+    this.counters.set(key, { value: 1, expires: Date.now() + ttlSeconds * 1000 });
+    return 1;
+  }
+
+  async get(key: string): Promise<string | null> {
+    return this.live(this.data, key)?.value ?? null;
+  }
+
+  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
     if (!this.data.has(key) && this.data.size >= this.maxEntries) {
       const oldest = this.data.keys().next().value;
       if (oldest !== undefined) this.data.delete(oldest);
     }
     this.data.set(key, { value, expires: Date.now() + ttlSeconds * 1000 });
-  }
-
-  async incr(key: string, ttlSeconds: number): Promise<number> {
-    const e = this.live(key);
-    if (!e) {
-      this.put(key, "1", ttlSeconds);
-      return 1;
-    }
-    const next = Number(e.value) + 1;
-    e.value = String(next);
-    return next;
-  }
-
-  async get(key: string): Promise<string | null> {
-    return this.live(key)?.value ?? null;
-  }
-
-  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
-    this.put(key, value, ttlSeconds);
   }
 }
 

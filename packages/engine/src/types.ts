@@ -1,4 +1,4 @@
-import type { FactorLevel, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
+import type { FactorLevel, GoodsSimilarity, MarkStrength, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
 import type { AbsoluteAssessment, DistinctivenessIssue } from "@navnesok/mcp-servers";
 
 export type { AbsoluteAssessment };
@@ -25,8 +25,8 @@ export interface ConflictFactors {
   visual: FactorLevel;
   aural: FactorLevel;
   conceptual: FactorLevel;
-  goodsServices: "identical" | "similar" | "weak" | "dissimilar" | "unknown";
-  earlierMarkStrength: "high" | "normal" | "low" | "unknown";
+  goodsServices: GoodsSimilarity;
+  earlierMarkStrength: MarkStrength;
 }
 
 export interface ConflictAssessment {
