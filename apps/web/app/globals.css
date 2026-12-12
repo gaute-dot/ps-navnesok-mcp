@@ -370,3 +370,10 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .admin-model { margin-top: 20px; max-width: 640px; }
 .admin-model select { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); min-width: 320px; max-width: 100%; }
 .admin-model .hint { margin: 4px 0 8px; }
+.admin-model { border: 0; padding: 0; }
+.admin-model legend { font-weight: 700; padding: 0; }
+.admin-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
+.admin-model-row > label { min-width: 90px; font-weight: 400; }
+.admin-model .admin-model-row input[type="text"] { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; width: auto; flex: 0 1 320px; min-width: 200px; }
+.admin-model .notice { margin: 8px 0; }
+.admin-error { color: var(--ps-dark-rust); }

@@ -7,6 +7,7 @@ import type { McpHub } from "./hub";
 import { aiConfigured, getHub } from "./search";
 import { runToolLoop, type AgentOptions } from "./toolLoop";
 import type { AiUsage } from "./types";
+import { ProviderHttpError } from "./providers";
 
 export interface ClassSuggestion {
   class: number;
@@ -222,7 +223,12 @@ export async function suggestClasses(req: ClassRequest, opts: ClassEngineOptions
     }
     return { method: "ai", suggestions, consider: consider.slice(0, 4), model, usage };
   } catch (e) {
-    const aiError = e instanceof Anthropic.APIError ? `api_${e.status ?? "error"}` : e instanceof Error ? e.name : "unknown";
+    const aiError =
+      e instanceof Anthropic.APIError || e instanceof ProviderHttpError
+        ? `api_${e.status ?? "error"}`
+        : e instanceof Error
+          ? e.name
+          : "unknown";
     return { ...rules, aiError, usage };
   }
 }

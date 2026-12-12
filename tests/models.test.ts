@@ -63,11 +63,16 @@ describe("modellinnstillinger", () => {
   });
   it("bruker adminvalg, så NAVNESOK_MODEL, så standard", () => {
     const env = { NAVNESOK_MODEL: "claude-sonnet-5-5" } as NodeJS.ProcessEnv;
-    expect(resolveModels({ colors: {} }, {} as NodeJS.ProcessEnv)).toEqual({ search: "claude-opus-5-5", classes: "claude-opus-5-5" });
-    expect(resolveModels({ colors: {} }, env)).toEqual({ search: "claude-sonnet-5-5", classes: "claude-sonnet-5-5" });
+    const claude = (model: string) => ({ provider: "anthropic", model });
+    expect(resolveModels({ colors: {} }, {} as NodeJS.ProcessEnv)).toEqual({ search: claude("claude-opus-5-5"), classes: claude("claude-opus-5-5") });
+    expect(resolveModels({ colors: {} }, env)).toEqual({ search: claude("claude-sonnet-5-5"), classes: claude("claude-sonnet-5-5") });
     expect(resolveModels({ colors: {}, ai: { classModel: "claude-haiku-5-5" } }, env)).toEqual({
-      search: "claude-sonnet-5-5",
-      classes: "claude-haiku-5-5",
+      search: claude("claude-sonnet-5-5"),
+      classes: claude("claude-haiku-5-5"),
+    });
+    expect(resolveModels({ colors: {}, ai: { searchProvider: "local", searchModel: "llama3.3:70b" } }, env).search).toEqual({
+      provider: "local",
+      model: "llama3.3:70b",
     });
   });
 });
@@ -88,7 +93,7 @@ describe("admin: modellvalg", () => {
     const body = await res.json();
     expect(body.settings.colors).toEqual({ "ps-bg": "#ffffff" });
     expect(body.settings.ai).toEqual({ searchModel: "claude-sonnet-5-5" });
-    expect(body.ai.inUse.search).toBe("claude-sonnet-5-5");
+    expect(body.ai.inUse.search.label).toBe("claude-sonnet-5-5");
     expect(body.ai.models.length).toBe(4);
 
     const cleared = await (await put({ ai: {}, colors: {} })).json();

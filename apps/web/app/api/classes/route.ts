@@ -1,5 +1,4 @@
 import {
-  aiConfigured,
   checkRate,
   classCacheKey,
   clientIp,
@@ -12,7 +11,7 @@ import {
   type ClassSuggestionResult,
 } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
-import { getSettingsCached, resolveModels } from "@/lib/settings";
+import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -45,7 +44,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = clientIp(request.headers);
-  const model = resolveModels(await getSettingsCached(store)).classes;
+  const run = aiRun(resolveModels(await getSettingsCached(store)).classes);
+  const model = run.label;
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
   if (!rate.allowed) {
     logSearch({ event: "classes", outcome: "rate_limited", store: store.kind });
@@ -71,7 +71,7 @@ export async function POST(request: Request): Promise<Response> {
   if (fromCache) return fromCache;
 
   let notice: string | undefined;
-  if (ai && aiConfigured()) {
+  if (ai && run.aiAvailable) {
     const quota = await takeAiQuota(store, cfg, ip, "cls:").catch(() => ({ ai: true as const }));
     if (!quota.ai) {
       ai = false;
@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
   const key = classCacheKey(req.description, ai, model);
 
   try {
-    const result = await suggestClasses({ ...req, ai }, { signal: request.signal, model });
+    const result = await suggestClasses({ ...req, ai }, { signal: request.signal, model: run.model, provider: run.provider, aiAvailable: run.aiAvailable });
     logSearch({
       event: "classes",
       outcome: "ok",
