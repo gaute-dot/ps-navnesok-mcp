@@ -346,3 +346,24 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .nordic-region { font-weight: 500; }
 .nordic-note { display: block; font-size: 14px; color: var(--ps-dark-grey, #555); }
 @media (max-width: 640px) { .nordic-list li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ---------- Adminsiden ---------- */
+.admin { padding-top: 40px; padding-bottom: 80px; }
+.admin-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.admin-bar p { margin: 0; color: var(--ps-grey-700); }
+.admin-login { max-width: 360px; margin-top: 24px; display: grid; gap: 12px; }
+.admin-login input, .admin-font input { font: inherit; padding: 10px 12px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); }
+.admin-section h2 { margin-bottom: 8px; }
+.admin-colors { border: 0; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
+.admin-colors legend { font-weight: 500; color: var(--ps-moss-green); margin-bottom: 8px; font-size: 18px; }
+.admin-color { display: grid; grid-template-columns: 48px 100px 1fr; gap: 12px; align-items: center; }
+.admin-color input[type="color"] { width: 48px; height: 36px; padding: 0; border: 1px solid var(--ps-grey-300); background: none; cursor: pointer; }
+.admin-color input[type="text"] { font: inherit; font-family: ui-monospace, monospace; font-size: 14px; padding: 6px 8px; border: 1px solid var(--ps-grey-300); }
+.admin-color input[aria-invalid="true"] { border-color: var(--ps-rust); }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 24px; }
+.admin-preview { border: 1px solid var(--ps-grey-300); margin: 16px 0; background: var(--ps-bg); }
+.admin-preview-hero { padding: 20px 24px; display: flex; gap: 16px; align-items: center; justify-content: space-between; font-size: 22px; }
+.admin-preview-body { padding: 8px 24px 16px; }
+.admin-font input[type="text"] { flex: 0 1 360px; border: 2px solid var(--ps-moss-green); }
+.admin-font { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+.admin-font-sample { font-size: 22px; margin-top: 16px; }

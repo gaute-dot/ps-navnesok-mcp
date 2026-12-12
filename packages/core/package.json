@@ -12,6 +12,7 @@
     "./nordic": "./src/nordic.ts",
     "./url": "./src/url.ts",
     "./labels": "./src/labels.ts",
-    "./results": "./src/results.ts"
+    "./results": "./src/results.ts",
+    "./theme": "./src/theme.ts"
   }
 }

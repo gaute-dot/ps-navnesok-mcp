@@ -106,6 +106,7 @@ The web app is in `apps/web`, inside an npm workspace. Vercel builds it from the
 | `RATE_LIMIT_SALT` | Yes | A long random string, used to hash IP addresses |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Strongly recommended | Added automatically when you install **Upstash Redis** from the Vercel Marketplace (Storage tab). Choose an EU region (Frankfurt or Ireland). Without it, rate limits and cache are per function instance and easy to get around. |
 | `AI_SEARCHES_GLOBAL_PER_DAY` | Recommended | Hard cap on AI analyses per day, so a traffic spike can't run up the AI bill |
+| `ADMIN_PASSWORD` | Optional | Turns on the admin page at `/admin` (at least 12 characters). Changing it logs everyone out |
 | `HEALTH_CHECK_TOKEN` | Optional | If set, `/api/health?deep=1` requires it (header `x-health-token` or `?token=`) |
 | `RATE_LIMIT_PER_MINUTE`, `AI_SEARCHES_PER_IP_PER_DAY`, `SEARCH_CACHE_TTL_SECONDS`, `NAVNESOK_EFFORT` | Optional | See `.env.example` |
 
@@ -241,6 +242,17 @@ Tokens are taken from patentstyret.no's own stylesheet (`styles.min.css`) and co
 - **Shapes:** pill-shaped buttons (`border-radius: 999px`) and square input fields
 
 Patentstyret's logo is deliberately not copied. The header uses a plain text wordmark.
+
+## Admin page
+
+`/admin` changes colours and font without a new deployment. It is off unless `ADMIN_PASSWORD` is set (at least 12 characters).
+
+- **Login:** one shared password. A signed, HttpOnly session cookie lasts 8 hours (`SameSite=Strict`). Changes must come from the site itself (the `Origin` header is checked). Login attempts are limited to 10 per IP per 15 minutes. The session key is derived from the password, so changing `ADMIN_PASSWORD` logs everyone out.
+- **Colours:** the 25 colour tokens from `globals.css`, grouped, each with a colour picker and a hex field. Changes are previewed on the admin page before saving. A contrast check (WCAG AA, 4.5:1) warns about text that would be hard to read: body text, headings, the header, the search button, risk tags and notices.
+- **Font:** any font on fonts.google.com, by name. On save the server downloads the woff2 files once (weights 400, 500 and 700, `latin` and `latin-ext` subsets) and serves them from `/api/font/…`. Visitors never contact Google, and the content security policy is unchanged. "Tilbake til Roboto" goes back to the built-in font.
+- **How it reaches visitors:** settings are stored in Redis (`settings:site:v1`, font files under `font:<id>:<n>`). `/api/theme.css` turns them into CSS variables and `@font-face` rules on top of the default design. It is cached for one minute, so a change shows within a couple of minutes. The page itself stays static.
+- **Without Redis** the settings live in memory: they're lost on restart and apply to one server instance only. The admin page warns about this.
+- `/api/health` shows `"admin": true` when the admin page is on.
 
 ## Known limitations
 

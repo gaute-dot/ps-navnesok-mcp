@@ -20,6 +20,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="nb" className={roboto.variable}>
+      <head>
+        {/* Farger og font fra adminsiden. Tom når ingenting er endret. */}
+        <link rel="stylesheet" href="/api/theme.css" />
+      </head>
       <body>{children}</body>
     </html>
   );
