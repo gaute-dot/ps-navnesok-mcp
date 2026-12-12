@@ -49,7 +49,7 @@ export function AllHits({
       <div className="section-head">
         <div>
           <h2 id="all-title">Alle treff</h2>
-          <p>Treff fra både første søk og AI-ens variantsøk, gruppert etter klasse og status.</p>
+          <p>Treff fra både første søk og variantsøkene, gruppert etter klasse og status.</p>
         </div>
       </div>
 

@@ -100,13 +100,13 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   if (req.ai !== false && !useAi) {
     emit({
       type: "error",
-      message: "AI-vurdering er ikke satt opp på serveren (mangler ANTHROPIC_API_KEY). Viser regelbasert vurdering.",
+      message: "Den utvidede vurderingen er ikke tilgjengelig. Viser regelbasert vurdering.",
       recoverable: true,
     });
   }
 
   if (useAi) {
-    emit({ type: "status", phase: "ai", message: "AI søker etter varianter og vurderer treffene …" });
+    emit({ type: "status", phase: "ai", message: "Søker etter varianter og vurderer treffene …" });
     try {
       const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage, absoluteRules);
       aiUsed = true;
@@ -126,11 +126,11 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
       const status = e instanceof Anthropic.APIError ? e.status : e instanceof ProviderHttpError ? e.status : undefined;
       const message =
         status === 401 || status === 403
-          ? "AI-analysen er ikke tilgjengelig (ugyldig API-nøkkel). Viser treff uten AI-vurdering."
+          ? "Den utvidede vurderingen er ikke tilgjengelig akkurat nå. Viser regelbasert vurdering."
           : status === 429
-            ? "AI-tjenesten er overbelastet akkurat nå. Viser treff uten AI-vurdering."
+            ? "Tjenesten er overbelastet akkurat nå. Viser regelbasert vurdering."
             : // Ikke vis rå feiltekst (kan inneholde API-detaljer). Feiltypen logges som aiError.
-              "AI-analysen kunne ikke fullføres. Viser treff uten AI-vurdering.";
+              "Den utvidede vurderingen kunne ikke fullføres. Viser regelbasert vurdering.";
       aiError = status !== undefined ? `api_${status}` : e instanceof Error ? e.name : "unknown";
       emit({ type: "error", message, recoverable: true });
     }

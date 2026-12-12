@@ -35,20 +35,40 @@ export function SearchApp() {
   /** Skjemaet slik det er nå. Lenker gir verdiene direkte, før tilstanden er oppdatert. */
   type Form = { description: string; classes: number[]; sources: Record<SourceKey, boolean>; ai: boolean };
 
+  /**
+   * Beskrivelsen klassene ble valgt automatisk ut fra. null: klassene er valgt av brukeren (i listen,
+   * fra «Foreslå klasser» eller fra en lenke) og skal ikke byttes ut.
+   */
+  const [autoFor, setAutoFor] = useState<string | null>(null);
+  const chooseClasses = (cls: number[]) => {
+    setClasses(cls);
+    setAutoFor(null);
+  };
+
   const run = async (q: string, form: Form = { description, classes, sources, ai }) => {
     if (q.trim().length < 2) return;
     const desc = form.description.trim();
     let niceClasses = form.classes;
     let auto: AutoClasses | null = null;
-    // Beskrivelse uten valgte klasser, og «Foreslå klasser» er ikke brukt for denne beskrivelsen:
-    // hent forslag først, så søket vurderes mot klassene. Har brukeren fått forslag og fjernet
-    // alle klassene, respekteres det.
-    if (!form.classes.length && desc.length >= MIN_DESCRIPTION && !suggestions.result) {
+    // Klasser søket valgte selv for en annen beskrivelse, hører ikke til denne.
+    const staleAuto = autoFor !== null && autoFor !== desc;
+    if (staleAuto && desc.length < MIN_DESCRIPTION) {
+      niceClasses = [];
+      setClasses([]);
+      setTerms({});
+      setAutoFor(null);
+    }
+    // Beskrivelse uten valgte klasser (eller med utdaterte automatiske klasser), og ingen forslag for
+    // akkurat denne beskrivelsen: hent forslag først, så søket vurderes mot klassene. Har brukeren
+    // fått forslag for beskrivelsen og fjernet alle klassene, respekteres det.
+    const needsClasses = !niceClasses.length || staleAuto;
+    if (needsClasses && desc.length >= MIN_DESCRIPTION && suggestions.resultFor !== desc) {
       const r = await suggestions.suggest(desc, form.ai);
       if (r) {
         niceClasses = likelyClasses(r).sort((a, b) => a - b);
         setClasses(niceClasses);
         setTerms(termsOf(r));
+        setAutoFor(desc);
         auto = { classes: niceClasses, method: r.method };
       } else {
         auto = { classes: [], failed: true };
@@ -110,7 +130,7 @@ export function SearchApp() {
   /** Samme søk med andre klasser, startet fra listen «Alle treff». */
   const searchWithClasses = (cls: number[]) => {
     if (!state.request) return;
-    setClasses(cls);
+    chooseClasses(cls);
     setAutoClasses(null);
     void search({ ...state.request, niceClasses: cls });
     // På mobil viser effekten over resultatet; på større skjermer går siden opp til søket.
@@ -130,7 +150,7 @@ export function SearchApp() {
         <div className="container">
           <h1 id="hero-title">Er navnet ledig?</h1>
           <p className="ingress">
-            Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. AI ser etter stavevarianter og
+            Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. Vi ser etter stavevarianter og
             lydlike navn og vurderer både om navnet kan registreres og om det kolliderer med andres rettigheter.
           </p>
           <form className="search-form" onSubmit={onSubmit} role="search">
@@ -161,13 +181,13 @@ export function SearchApp() {
                 setTerms({});
               }}
               classes={classes}
-              onClasses={setClasses}
+              onClasses={chooseClasses}
               onTerms={setTerms}
               ai={ai}
             />
 
             <details className="advanced">
-              <summary>Kilder og AI</summary>
+              <summary>Kilder og vurdering</summary>
               <div className="advanced-grid">
                 <div>
                   <fieldset className="field">
@@ -190,7 +210,7 @@ export function SearchApp() {
                     ))}
                     <label className="check">
                       <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-                      AI-vurdering
+                      Utvidet vurdering (varianter og helhetsvurdering)
                     </label>
                   </fieldset>
                 </div>

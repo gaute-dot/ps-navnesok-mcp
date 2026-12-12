@@ -8,7 +8,7 @@ export function Intro() {
           <p>Navnet slås opp i Patentstyrets varemerkeregister, Enhetsregisteret, Norid og andre domeneregistre samtidig.</p>
         </div>
         <div className="suggestion">
-          <h3>2. AI finner det tekstsøk overser</h3>
+          <h3>2. Vi finner det tekstsøk overser</h3>
           <p>Stavevarianter, lydlike navn og deler av sammensatte ord søkes opp automatisk, slik at «Fjelbriz» også fanger «Fjellbris».</p>
         </div>
         <div className="suggestion">

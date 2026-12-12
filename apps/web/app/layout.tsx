@@ -14,7 +14,7 @@ const roboto = Roboto({
 export const metadata: Metadata = {
   title: "Navnesøk – sjekk varemerker, foretaksnavn og domener",
   description:
-    "Søk i Patentstyrets varemerkeregister, Enhetsregisteret og domeneregistrene samtidig, med AI-vurdering av risiko og forslag til alternative navn.",
+    "Søk i Patentstyrets varemerkeregister, Enhetsregisteret og domeneregistrene samtidig, med vurdering av særpreg og forvekslingsfare.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

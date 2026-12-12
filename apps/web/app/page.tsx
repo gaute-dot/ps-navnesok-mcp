@@ -24,7 +24,7 @@ export default function Page() {
       <SearchApp />
       <footer className="site-footer">
         <div className="container">
-          Data fra Patentstyret (NLOD 2.0), Brønnøysundregistrene (NLOD 2.0), Norid og IANA RDAP. AI-motoren bruker MCP-servere
+          Data fra Patentstyret (NLOD 2.0), Brønnøysundregistrene (NLOD 2.0), Norid og IANA RDAP. Søket bruker MCP-servere
           mot hvert register.
         </div>
       </footer>

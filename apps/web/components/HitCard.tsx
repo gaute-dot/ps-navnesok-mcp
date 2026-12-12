@@ -35,7 +35,7 @@ export function HitCard({
               </span>{" "}
             </>
           )}
-          {hit.via === "ai" && <span className="tag tag--ai">Funnet av AI</span>}
+          {hit.via === "ai" && <span className="tag tag--ai">Fra variantsøk</span>}
           <h3 style={{ marginTop: 8 }}>{t.name}</h3>
           <ul className="facts">
             <li>{MATCH_LABEL[t.similarity.kind]}</li>
@@ -80,7 +80,7 @@ export function HitCard({
               </span>{" "}
             </>
           )}
-          {hit.via === "ai" && <span className="tag tag--ai">Funnet av AI</span>}
+          {hit.via === "ai" && <span className="tag tag--ai">Fra variantsøk</span>}
           <h3 style={{ marginTop: 8 }}>{c.name}</h3>
           <ul className="facts">
             <li>{MATCH_LABEL[c.similarity.kind]}</li>
