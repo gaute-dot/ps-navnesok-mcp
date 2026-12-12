@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./nice": "./src/nice/index.ts",
     "./legal": "./src/legal.ts",
-    "./filing": "./src/filing.ts"
+    "./filing": "./src/filing.ts",
+    "./nordic": "./src/nordic.ts"
   }
 }
