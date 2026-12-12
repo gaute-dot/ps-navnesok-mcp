@@ -237,7 +237,7 @@ When a search is done, «Last ned rapport (PDF)» under the overall assessment d
 - domains, next steps and the «Klar til å søke?» content (mark text, terms, fee, links)
 - sources that didn't answer, so a report with missing data says so
 
-The PDF is generated on the server with [pdf-lib](https://pdf-lib.js.org/) (`packages/engine/src/report.ts`, route `POST /api/report`). It is built from the result the browser already shows, so the search isn't run again and no AI quota is used. The input is validated and capped (zod schema, at most 200 hits, 512 KB), and the route has the same per-minute limit as search. The report uses the built-in Helvetica font, so characters outside Western European text are replaced with «?».
+The PDF is generated on the server with [pdf-lib](https://pdf-lib.js.org/) (`packages/engine/src/report.ts`, route `POST /api/report`). It is built from the result the browser already shows, so the search isn't run again and no AI quota is used. The input is validated and capped (zod schema, at most 200 hits, 2 MB; text that is too long is cut, empty fields are dropped, and a single hit that does not fit is skipped instead of rejecting the report), and the route has the same per-minute limit as search. The report uses the built-in Helvetica font, so characters outside Western European text are replaced with «?».
 
 ## Sweden, Denmark, Finland and the EU
 

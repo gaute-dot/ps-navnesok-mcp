@@ -19,7 +19,11 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
       const hits = [...state.hits.values()]
         .filter((h) => h.source === "norid" || h.source === "domains" || h.risk !== "none" || conflictIds.has(h.id))
         .slice(0, 200)
-        .map(({ via: _via, ...h }) => h);
+        .map(({ via: _via, ...h }) => {
+          // Varefortegnelsen og bildelenken brukes ikke i rapporten.
+          const { goods: _g, imageUrl: _i, ...rest } = h as typeof h & { goods?: unknown; imageUrl?: unknown };
+          return rest;
+        });
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
