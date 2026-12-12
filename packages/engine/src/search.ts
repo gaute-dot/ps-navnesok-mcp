@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { overallRisk, RISK_ORDER, scoreHit, type RiskLevel, type ScoredHit } from "@navnesok/core";
 import { emptyUsage, runAgent, type AgentOptions } from "./agent";
-import { runBaseline } from "./baseline";
+import { runAbsoluteCheck, runBaseline } from "./baseline";
 import { McpHub, remoteServersFromEnv } from "./hub";
 import type { Emit, SearchRequest, SearchSummary } from "./types";
 
@@ -50,6 +50,11 @@ export function validateRequest(raw: unknown): SearchRequest {
  * 1. Første runde mot alle kilder (raskt, uten AI).
  * 2. AI-analyse med variantsøk, risikovurdering og navneforslag.
  */
+/** Hele ord i navnet som særpregssjekken fant svake (deler av sammensatte ord tas ikke med). */
+export function weakWordsFrom(a: { findings: { word: string; issue: string }[] } | undefined): string[] {
+  return (a?.findings ?? []).filter((f) => f.issue !== "too_short").map((f) => f.word.toLowerCase());
+}
+
 export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOptions = {}): Promise<SearchSummary> {
   const started = Date.now();
   const hub = opts.hub ?? (await getHub());
@@ -75,12 +80,20 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   };
 
   emit({ type: "status", phase: "baseline", message: "Søker i Patentstyret, Enhetsregisteret og domeneregistrene …" });
+  // Særpregssjekken er lokal og rask; den kjøres først fordi ordene uten særpreg brukes i sammenligningen.
+  const absoluteRules = await runAbsoluteCheck(hub, req, tap).catch(() => undefined);
+  req = { ...req, weakWords: weakWordsFrom(absoluteRules) };
   const baseline = await runBaseline(hub, req, tap);
 
   const useAi = req.ai !== false && (opts.aiAvailable ?? aiConfigured());
   let aiUsed = false;
   let aiError: string | undefined;
-  let risk: RiskLevel = overallRisk(collected);
+  // Relativ risiko gjelder eldre rettigheter (varemerker og foretaksnavn). Et opptatt domene er et
+  // praktisk problem, ikke en rettighet, og vises i domeneoversikten.
+  let relativeRisk: RiskLevel = overallRisk(collected.filter((h) => !("domain" in h)));
+  // Lav absolutt risiko betyr «ingen kjente hindringer»; bare middels og høy teller i samlet risiko.
+  const absoluteLevel = (r: "high" | "medium" | "low" | undefined): RiskLevel => (r === "high" || r === "medium" ? r : "none");
+  let absoluteRisk: RiskLevel = absoluteLevel(absoluteRules?.risk);
   const usage = emptyUsage();
 
   if (req.ai !== false && !useAi) {
@@ -94,11 +107,11 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   if (useAi) {
     emit({ type: "status", phase: "ai", message: "AI søker etter varianter og vurderer treffene …" });
     try {
-      const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage);
+      const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage, absoluteRules);
       aiUsed = true;
       emit({ type: "analysis", analysis, model });
       // AI-vurderingen er normalt mer presis enn regelverket, men den kan ikke senke risikoen
-      // under et identisk, aktivt varemerke.
+      // under et identisk, aktivt varemerke i samme eller beslektet klasse.
       const hardFloor = collected.some(
         (h) =>
           h.source === "patentstyret" &&
@@ -106,7 +119,8 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
           h.similarity.kind === "identical" &&
           (h.classRelation === undefined || ["same", "related", "unknown"].includes(h.classRelation)),
       );
-      risk = hardFloor && RISK_ORDER[analysis.overallRisk] < RISK_ORDER.high ? "high" : analysis.overallRisk;
+      relativeRisk = hardFloor && RISK_ORDER[analysis.relativeRisk] < RISK_ORDER.high ? "high" : analysis.relativeRisk;
+      absoluteRisk = absoluteLevel(analysis.absoluteGrounds.risk);
     } catch (e) {
       const message =
         e instanceof Anthropic.AuthenticationError
@@ -121,13 +135,16 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
 
   const durationMs = Date.now() - started;
   emit({ type: "status", phase: "done", message: "Ferdig" });
-  emit({ type: "done", overallRisk: risk, aiUsed, durationMs });
+  const risk: RiskLevel = RISK_ORDER[absoluteRisk] > RISK_ORDER[relativeRisk] ? absoluteRisk : relativeRisk;
+  emit({ type: "done", overallRisk: risk, relativeRisk, absoluteRisk, aiUsed, durationMs });
   return {
     durationMs,
     aiRequested: req.ai !== false,
     aiUsed,
     aiError,
     overallRisk: risk,
+    relativeRisk,
+    absoluteRisk,
     sources,
     usage: usage.turns > 0 ? usage : undefined,
     cacheable: !transientFailure && !aiError,

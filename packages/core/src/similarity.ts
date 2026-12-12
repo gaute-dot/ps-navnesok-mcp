@@ -1,5 +1,4 @@
-import type { ClassRelation } from "./nice";
-import type { Hit, RiskLevel, Similarity } from "./types";
+import type { RiskLevel, Similarity } from "./types";
 
 /** Fjerner alt unntatt bokstaver/tall og gjør om til små bokstaver. Beholder æøå. */
 export function normalize(s: string): string {
@@ -135,44 +134,6 @@ export function compareNames(query: string, candidate: string): Similarity {
   const maxLen = Math.max(a.length, b.length);
   const score = Math.max(0, 1 - dist / maxLen) * 0.5;
   return { kind: "different", score, reason: "Ulikt navn" };
-}
-
-/**
- * Grov risikovurdering for ett treff. AI-motoren kan overstyre denne, men den
- * gir et forutsigbart utgangspunkt også når AI ikke er tilgjengelig.
- *
- * For varemerker teller også klassene: et likt merke for helt andre varer og
- * tjenester gir normalt ikke forvekslingsfare (unntatt for velkjente merker).
- */
-export function assessRisk(hit: Hit, sim: Similarity, relation: ClassRelation = "unknown"): RiskLevel {
-  if ("domain" in hit) {
-    // For domener er spørsmålet om navnet er ledig, ikke om det ligner.
-    if (hit.status === "taken") return hit.source === "norid" ? "medium" : "low";
-    return "none";
-  }
-  if (!hit.active) return sim.kind === "identical" ? "low" : "none";
-  const strong = sim.kind === "identical" || sim.kind === "phonetic";
-  if (hit.source === "patentstyret") {
-    switch (relation) {
-      case "related":
-        return strong ? "high" : sim.kind === "similar" ? "medium" : sim.kind === "contains" ? "low" : "none";
-      case "weak":
-        return strong ? "medium" : sim.kind === "similar" ? "low" : "none";
-      case "unrelated":
-        return strong ? "low" : "none";
-    }
-  }
-  switch (sim.kind) {
-    case "identical":
-    case "phonetic":
-      return "high";
-    case "similar":
-      return hit.source === "patentstyret" ? "high" : "medium";
-    case "contains":
-      return hit.source === "patentstyret" ? "medium" : "low";
-    default:
-      return "none";
-  }
 }
 
 export const RISK_ORDER: Record<RiskLevel, number> = { high: 3, medium: 2, low: 1, none: 0 };

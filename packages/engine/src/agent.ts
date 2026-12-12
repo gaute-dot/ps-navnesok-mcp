@@ -1,86 +1,149 @@
 import { z } from "zod";
-import { niceClass, scoreHit, type ScoreContext, type SourceResult } from "@navnesok/core";
+import { niceClass, scoreHit, trademarkNotes, type ScoreContext, type SourceResult } from "@navnesok/core";
 import { asSourceResult, emitSource } from "./baseline";
 import type { McpHub } from "./hub";
 import { runToolLoop, type AgentOptions } from "./toolLoop";
-import type { AiUsage, Analysis, Emit, SearchRequest } from "./types";
+import type { AbsoluteAssessment, AiUsage, Analysis, Emit, SearchRequest } from "./types";
 
 export { DEFAULT_MODEL, type AgentOptions } from "./toolLoop";
 const MAX_TURNS = 8;
 
 /** Systemprompten holdes helt fast, slik at den (og verktøylisten) kan caches. */
-export const SYSTEM_PROMPT = `Du er motoren i en norsk navnesøkstjeneste. Brukeren vil vite om et navn er ledig og trygt å ta i bruk som foretaksnavn, varemerke og domene i Norge.
+export const SYSTEM_PROMPT = `Du er motoren i en norsk navnesøkstjeneste. Brukeren vil vite om et navn kan registreres og brukes som varemerke og foretaksnavn i Norge uten å krenke andres rettigheter. Du vurderer navnet; du foreslår ikke nye navn.
 
 Du har verktøy (MCP-servere) mot:
-- Patentstyrets varemerkeregister (varemerker med virkning i Norge)
+- Patentstyrets varemerkeregister (norske varemerker og internasjonale registreringer med virkning i Norge)
 - Enhetsregisteret i Brønnøysundregistrene (foretaksnavn)
-- Norid (.no-domener)
-- RDAP for andre toppdomener
+- Norid (.no-domener) og RDAP for andre toppdomener
+- Nice-klassifikasjonen: klassebeskrivelser, offisielle varer og tjenester og en regelbasert særpregssjekk
 
-Første runde med søk på det eksakte navnet er allerede gjort, og resultatene står i brukermeldingen. Din jobb:
-1. Finn varianter som registrene ikke fanger opp med et vanlig tekstsøk: andre stavemåter, lydlike former (c/k, ph/f, z/s, æ/ae, dobbeltkonsonanter), deler av sammensatte ord, oversettelser og navnets kjerne uten beskrivende ord. Søk på de mest relevante variantene (typisk 3–6) i Patentstyret og Enhetsregisteret. Kjør uavhengige søk parallelt.
-2. Vurder hvert relevant treff. Varemerker veier tyngst: et aktivt merke som er identisk eller forvekselbart (likt i skrift, lyd eller betydning) i samme eller nærliggende Nice-klasser, er høy risiko. Ulike klasser og bransjer senker risikoen. Utgåtte merker og slettede foretak er lav risiko. Et opptatt .no-domene er ikke en rettslig hindring, men et praktisk problem.
-   Når brukeren har oppgitt klasser, har varemerketreffene feltet klasseforhold: same (felles klasse), related (beslektet klasse), weak (svak forbindelse, typisk handel i klasse 35) eller unrelated. Det er et forenklet utgangspunkt; vurder de konkrete varene og tjenestene. Slå opp en klasse med nice__get_nice_class når du er usikker på hva den omfatter.
-3. Vurder særpreg: navn som bare beskriver varen eller tjenesten, kan ikke registreres som varemerke.
-4. Foreslå 3–5 alternative navn som beholder ideen, men har lavere risiko. Sjekk .no-domenet for forslagene med check_no_domains (ett samlet kall).
+Første runde med søk på det eksakte navnet, og en regelbasert særpregssjekk, er allerede gjort og står i brukermeldingen.
+
+Vurder i to deler, slik Patentstyret gjør:
+
+A. Absolutte registreringshindre (kan navnet i seg selv registreres?)
+- Et varemerke må ha særpreg for de aktuelle varene og tjenestene. Ord som bare beskriver varens art, kvalitet, mengde, formål, verdi, geografiske opprinnelse eller andre egenskaper, rosende ord og alminnelige ord nektes registrert.
+- Vurder navnet som helhet, slik en gjennomsnittlig kjøper av varene oppfatter det. Et sammensatt eller oppdiktet ord kan ha særpreg selv om delene er beskrivende. Ta også stilling til om navnet kan være villedende.
+- Regelsjekken fanger bare åpenbare tilfeller og kan ta feil begge veier. Vurder dens funn selv.
+
+B. Relative registreringshindre (kolliderer navnet med eldre rettigheter?)
+1. Finn varianter registrene ikke fanger opp med tekstsøk: andre stavemåter, lydlike former (c/k, ph/f, z/s, æ/ae, dobbeltkonsonanter), deler av sammensatte ord, oversettelser og navnets kjerne uten beskrivende ord. Søk på de mest relevante (typisk 3–6) i Patentstyret og Enhetsregisteret. Kjør uavhengige søk parallelt. Ikke gjenta søk som er gjort.
+2. Vurder forvekslingsfare for hvert relevant varemerke, trinn for trinn:
+   - Kjennetegnslikhet: skrift (visual), lyd (aural) og betydning (conceptual), hver som identical, high, medium, low eller none. Vurder helhetsinntrykket, med vekt på de dominerende og særpregede delene. Beskrivende fellesord teller lite.
+   - Vare- og tjenestelikhet (goodsServices): identical, similar, weak, dissimilar eller unknown. Bruk merkets varer og tjenester (feltet goods) og brukerens beskrivelse, ikke bare klassenumrene. Feltet klasseforhold er et forenklet utgangspunkt.
+   - Det eldre merkets særpreg (earlierMarkStrength): high (oppdiktet eller velkjent), normal eller low (beskrivende eller med forbehold). Et sterkt merke får videre vern; et svakt merke vernes bare mot nesten identiske navn.
+   - Helhetsvurdering: faktorene veies mot hverandre. Stor likhet i varene kan oppveie mindre likhet i navnet, og omvendt. Tenk på den relevante kundekretsen: forbrukere forveksler lettere enn fagkjøpere.
+   - Ta hensyn til merknadene (feltet merknader): søknader under behandling gir eldre rett fra søknadsdatoen; merker registrert for over fem år siden kan være sårbare hvis de ikke brukes; utløpte merker gir svakere hindring.
+3. Foretaksnavn: et identisk, aktivt foretaksnavn hindrer normalt registrering av et nytt aksjeselskap med samme navn, uansett bransje. Ellers teller bransjen (feltet klasseforhold er bransjen omregnet til klasser). Et foretaksnavn i bruk kan også være en eldre rett mot et varemerke for lignende virksomhet.
+4. Et opptatt .no-domene er ikke en rettslig hindring, men et praktisk problem.
 
 Regler:
-- Ikke gjenta søk som allerede er gjort.
 - Bygg vurderingen bare på treff fra verktøyene. Hvis en kilde ikke svarte, si det i oppsummeringen i stedet for å gjette.
-- Bruk hitId-verdiene nøyaktig slik verktøyene oppgir dem (feltet id), og ta bare med treff som faktisk betyr noe for vurderingen.
-- Dette er en veiledende vurdering, ikke juridisk rådgivning. Ved høy risiko bør nestestegene nevne at en fagperson kan gjøre en grundigere vurdering.
-- Skriv på norsk bokmål, kort og konkret.
+- Bruk hitId nøyaktig slik verktøyene oppgir den (feltet id), og ta bare med treff som faktisk betyr noe for vurderingen. For foretak og domener: sett factors.goodsServices ut fra bransjen, og bruk unknown der en faktor ikke passer.
+- Merk at EU-varemerker ikke gjelder i Norge; internasjonale registreringer som utpeker Norge, gjør det og finnes i Patentstyrets register.
+- Dette er en veiledende vurdering, ikke juridisk rådgivning. Ved høy eller middels risiko bør nestestegene nevne at en fagperson (varemerkefullmektig eller advokat) kan gjøre en grundigere vurdering.
+- Skriv på norsk bokmål, kort og konkret, uten unødig fagsjargong.
 
 Når du er ferdig, svar med JSON etter skjemaet.`;
+
+const LEVEL = { type: "string", enum: ["identical", "high", "medium", "low", "none"] } as const;
 
 const ANALYSIS_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["summary", "overallRisk", "distinctiveness", "conflicts", "variantsSearched", "suggestions", "nextSteps"],
+  required: ["summary", "relativeRisk", "absoluteGrounds", "conflicts", "variantsSearched", "nextSteps"],
   properties: {
-    summary: { type: "string", description: "2–4 setninger: er navnet trygt å bruke, og hvorfor." },
-    overallRisk: { type: "string", enum: ["high", "medium", "low"] },
-    distinctiveness: { type: "string", description: "Kort vurdering av navnets særpreg som varemerke." },
+    summary: { type: "string", description: "2–4 setninger: kan navnet registreres og brukes, og hvorfor." },
+    relativeRisk: {
+      type: "string",
+      enum: ["high", "medium", "low"],
+      description: "Risiko for konflikt med eldre rettigheter (varemerker og foretaksnavn).",
+    },
+    absoluteGrounds: {
+      type: "object",
+      additionalProperties: false,
+      required: ["risk", "assessment", "findings"],
+      properties: {
+        risk: { type: "string", enum: ["high", "medium", "low"], description: "Risiko for at navnet nektes fordi det mangler særpreg." },
+        assessment: { type: "string", description: "1–3 setninger om navnets særpreg for de aktuelle varene og tjenestene." },
+        findings: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["word", "issue", "explanation"],
+            properties: {
+              word: { type: "string" },
+              issue: {
+                type: "string",
+                enum: ["descriptive", "laudatory", "generic", "geographic", "too_short", "misleading", "other"],
+              },
+              explanation: { type: "string" },
+            },
+          },
+        },
+      },
+    },
     conflicts: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["hitId", "risk", "reason"],
+        required: ["hitId", "risk", "reason", "factors"],
         properties: {
           hitId: { type: "string" },
           risk: { type: "string", enum: ["high", "medium", "low"] },
           reason: { type: "string" },
+          factors: {
+            type: "object",
+            additionalProperties: false,
+            required: ["visual", "aural", "conceptual", "goodsServices", "earlierMarkStrength"],
+            properties: {
+              visual: LEVEL,
+              aural: LEVEL,
+              conceptual: LEVEL,
+              goodsServices: { type: "string", enum: ["identical", "similar", "weak", "dissimilar", "unknown"] },
+              earlierMarkStrength: { type: "string", enum: ["high", "normal", "low", "unknown"] },
+            },
+          },
         },
       },
     },
     variantsSearched: { type: "array", items: { type: "string" } },
-    suggestions: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["name", "rationale", "noDomain"],
-        properties: {
-          name: { type: "string" },
-          rationale: { type: "string" },
-          noDomain: { type: "string", enum: ["available", "taken", "unknown", "unchecked"] },
-        },
-      },
-    },
     nextSteps: { type: "array", items: { type: "string" } },
   },
 } as const;
 
+const Level = z.enum(["identical", "high", "medium", "low", "none"]);
 const AnalysisSchema = z.object({
   summary: z.string(),
-  overallRisk: z.enum(["high", "medium", "low"]),
-  distinctiveness: z.string(),
-  conflicts: z.array(z.object({ hitId: z.string(), risk: z.enum(["high", "medium", "low"]), reason: z.string() })),
-  variantsSearched: z.array(z.string()),
-  suggestions: z.array(
-    z.object({ name: z.string(), rationale: z.string(), noDomain: z.enum(["available", "taken", "unknown", "unchecked"]) }),
+  relativeRisk: z.enum(["high", "medium", "low"]),
+  absoluteGrounds: z.object({
+    risk: z.enum(["high", "medium", "low"]),
+    assessment: z.string(),
+    findings: z.array(
+      z.object({
+        word: z.string(),
+        issue: z.enum(["descriptive", "laudatory", "generic", "geographic", "too_short", "misleading", "other"]),
+        explanation: z.string(),
+      }),
+    ),
+  }),
+  conflicts: z.array(
+    z.object({
+      hitId: z.string(),
+      risk: z.enum(["high", "medium", "low"]),
+      reason: z.string(),
+      factors: z.object({
+        visual: Level,
+        aural: Level,
+        conceptual: Level,
+        goodsServices: z.enum(["identical", "similar", "weak", "dissimilar", "unknown"]),
+        earlierMarkStrength: z.enum(["high", "normal", "low", "unknown"]),
+      }),
+    }),
   ),
+  variantsSearched: z.array(z.string()),
   nextSteps: z.array(z.string()),
 });
 
@@ -97,16 +160,19 @@ export function compactForModel(originalQuery: string, r: SourceResult, ctx: Sco
       delete rest.imageUrl;
       const scored = scoreHit(originalQuery, h, originalQuery, ctx);
       const sim = scored.similarity;
+      const notes = h.source === "patentstyret" ? trademarkNotes(h).map((n) => n.text) : [];
       return {
         ...rest,
         likhet: `${sim.kind} (${sim.reason})`,
+        regelbasertRisiko: scored.risk,
         ...(scored.classRelation && scored.classRelation !== "unknown" ? { klasseforhold: scored.classRelation } : {}),
+        ...(notes.length ? { merknader: notes } : {}),
       };
     }),
   };
 }
 
-function buildUserMessage(req: SearchRequest, baseline: SourceResult[]): string {
+function buildUserMessage(req: SearchRequest, baseline: SourceResult[], absolute?: AbsoluteAssessment): string {
   const parts = [`Navn som skal vurderes: «${req.query}»`];
   if (req.description) parts.push(`Hva navnet skal brukes til: ${req.description}`);
   if (req.niceClasses?.length) {
@@ -114,9 +180,13 @@ function buildUserMessage(req: SearchRequest, baseline: SourceResult[]): string 
       `Klasser brukeren skal bruke navnet i: ${req.niceClasses.map((c) => `${c} (${niceClass(c)?.label ?? ""})`).join(", ")}`,
     );
   }
+  if (!req.niceClasses?.length) {
+    parts.push("Brukeren har ikke valgt klasser. Vurder ut fra beskrivelsen hvis den finnes, og si at vurderingen blir sikrere med klasser.");
+  }
+  if (absolute) parts.push("Regelbasert særpregssjekk:", JSON.stringify(absolute));
   parts.push(
     "Resultater fra første søkerunde (eksakt navn):",
-    JSON.stringify(baseline.map((r) => compactForModel(req.query, r, { niceClasses: req.niceClasses }))),
+    JSON.stringify(baseline.map((r) => compactForModel(req.query, r, { niceClasses: req.niceClasses, weakWords: req.weakWords }))),
   );
   return parts.join("\n\n");
 }
@@ -133,12 +203,13 @@ export async function runAgent(
   emit: Emit,
   opts: AgentOptions = {},
   usage: AiUsage = emptyUsage(),
+  absolute?: AbsoluteAssessment,
 ): Promise<{ analysis: Analysis; model: string; usage: AiUsage }> {
-  const ctx = { niceClasses: req.niceClasses };
+  const ctx = { niceClasses: req.niceClasses, weakWords: req.weakWords };
   const { value, model } = await runToolLoop({
     hub,
     system: SYSTEM_PROMPT,
-    userMessage: buildUserMessage(req, baseline),
+    userMessage: buildUserMessage(req, baseline, absolute),
     schema: ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown>,
     parse: (v) => {
       const parsed = AnalysisSchema.safeParse(v);

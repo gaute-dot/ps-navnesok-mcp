@@ -29,6 +29,12 @@ export {
   type NiceClassDetail,
   type RankedClass,
 } from "./servers/nice";
+export {
+  checkDistinctiveness,
+  type AbsoluteAssessment,
+  type DistinctivenessFinding,
+  type DistinctivenessIssue,
+} from "./servers/distinctiveness";
 export { resetBootstrap, setDnsAvailableForTests } from "./servers/rdap";
 
 /** De innebygde MCP-serverne: én per kilde, pluss Nice-klassifikasjonen. */

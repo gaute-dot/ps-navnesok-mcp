@@ -61,6 +61,22 @@ function markType(tm: Json): TrademarkHit["markType"] {
   return "";
 }
 
+/** Tekst fra ST.97 sine «localizedTextType»-felt ({ "$": "…" }) eller vanlige strenger. */
+function localized(v: unknown): string {
+  if (typeof v === "string") return v.trim();
+  if (!v || typeof v !== "object") return "";
+  const o = v as Json;
+  if (typeof o.$ === "string") return o.$.trim();
+  if (o.localizedTextType) return localized(o.localizedTextType);
+  return "";
+}
+
+/** ÅÅÅÅ-MM-DD, eller undefined for tomme og «0001-01-01»-datoer. */
+function date(v: unknown): string | undefined {
+  const t = typeof v === "string" ? v.slice(0, 10) : undefined;
+  return t && /^\d{4}-\d{2}-\d{2}$/.test(t) && !t.startsWith("0001") ? t : undefined;
+}
+
 function isActive(status: string | undefined): boolean {
   if (!status) return true; // ukjent status: anta aktiv, så risikoen ikke undervurderes
   return !INACTIVE_STATUS.test(status);
@@ -90,12 +106,26 @@ export function mapTrademark(caseObj: Json): TrademarkHit | null {
   if (!appNo && !regNo) return null;
 
   const goods = (get(tm, "goodsServicesBag") as Json | undefined)?.goodsServices;
-  const classes = (Array.isArray(goods) ? goods : [])
-    .flatMap((g) => {
-      const descs = (get(g, "classDescriptionBag") as Json | undefined)?.classDescription;
-      return (Array.isArray(descs) ? descs : []).map((d) => Number((d as Json).classNumber));
+  const classDescs = (Array.isArray(goods) ? goods : []).flatMap((g) => {
+    const descs = (get(g, "classDescriptionBag") as Json | undefined)?.classDescription;
+    return (Array.isArray(descs) ? descs : []) as Json[];
+  });
+  const classes = classDescs.map((d) => Number(d.classNumber)).filter((n) => Number.isFinite(n) && n > 0);
+  const goodsText = classDescs
+    .map((d) => {
+      const texts = d.goodsServicesDescriptionText;
+      const t = (Array.isArray(texts) ? texts : [texts]).map((x) => localized(x)).filter(Boolean).join(" ");
+      return { class: Number(d.classNumber), text: t.length > 300 ? `${t.slice(0, 297)}…` : t };
     })
-    .filter((n) => Number.isFinite(n) && n > 0);
+    .filter((g) => Number.isFinite(g.class) && g.class > 0 && g.text);
+  const disclaimers = (get(tm, "markDisclaimerBag") as Json | undefined)?.markDisclaimerText;
+  const disclaimer = (Array.isArray(disclaimers) ? disclaimers : disclaimers ? [disclaimers] : [])
+    .map((x) => localized(x))
+    .filter(Boolean)
+    .join(" ");
+  const intlDate = text(app.internationalRegistrationDate);
+  const international =
+    /international/i.test(text(app.markApplicationCategory) ?? "") || Boolean(intlDate && !intlDate.startsWith("0001"));
 
   const holders = (get(app, "holderBag") as Json | undefined)?.holder;
   const applicants = (get(tm, "applicantBag") as Json | undefined)?.applicant;
@@ -121,6 +151,12 @@ export function mapTrademark(caseObj: Json): TrademarkHit | null {
     imageUrl,
     url: text(app.caseUrl) ?? "https://search.patentstyret.no/",
     applicationDate: text(get(tm, "trademarkTypeChoice2.applicationDate")),
+    registrationDate: date(tm.registrationDate),
+    expiryDate: date(tm.expiryDate),
+    international,
+    goods: goodsText.length ? goodsText : undefined,
+    disclaimer: disclaimer || undefined,
+    acquiredDistinctiveness: tm.tradeDistinctivenessIndicator === true ? true : undefined,
   };
 }
 

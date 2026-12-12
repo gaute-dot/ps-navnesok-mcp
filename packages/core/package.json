@@ -6,6 +6,7 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./nice": "./src/nice/index.ts"
+    "./nice": "./src/nice/index.ts",
+    "./legal": "./src/legal.ts"
   }
 }

@@ -2,8 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "@navnesok/core";
+import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
-import type { SearchRequest } from "@navnesok/engine";
+import type { ConflictFactors, SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
 import { useSearch, type SearchState } from "./useSearch";
 
@@ -75,7 +76,7 @@ export function SearchApp() {
           <h1 id="hero-title">Er navnet ledig?</h1>
           <p className="ingress">
             Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. AI ser etter stavevarianter og
-            lydlike navn, vurderer risikoen og foreslår alternativer.
+            lydlike navn og vurderer både om navnet kan registreres og om det kolliderer med andres rettigheter.
           </p>
           <form className="search-form" onSubmit={onSubmit} role="search">
             <label htmlFor="q" className="visually-hidden">
@@ -128,7 +129,7 @@ export function SearchApp() {
                     ))}
                     <label className="check">
                       <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-                      AI-vurdering og navneforslag
+                      AI-vurdering
                     </label>
                   </fieldset>
                 </div>
@@ -139,7 +140,7 @@ export function SearchApp() {
       </section>
 
       <main className="results container" aria-live="polite">
-        {state.phase === "idle" ? <Intro /> : <Results state={state} onSearch={(n) => { setQuery(n); run(n); }} />}
+        {state.phase === "idle" ? <Intro /> : <Results state={state} />}
       </main>
     </>
   );
@@ -159,15 +160,18 @@ function Intro() {
           <p>Stavevarianter, lydlike navn og deler av sammensatte ord søkes opp automatisk, slik at «Fjelbriz» også fanger «Fjellbris».</p>
         </div>
         <div className="suggestion">
-          <h3>3. Vurdering og forslag</h3>
-          <p>Du får en samlet risikovurdering, de viktigste treffene først og forslag til alternative navn med ledig .no-domene.</p>
+          <h3>3. Juridisk vurdering</h3>
+          <p>
+            Du får vite om navnet har nok særpreg til å registreres, og om det kan forveksles med eldre varemerker og
+            foretaksnavn, vurdert faktor for faktor.
+          </p>
         </div>
       </div>
     </section>
   );
 }
 
-function Results({ state, onSearch }: { state: SearchState; onSearch: (name: string) => void }) {
+function Results({ state }: { state: SearchState }) {
   const hits = useMemo(() => [...state.hits.values()], [state.hits]);
   const byId = useMemo(() => new Map(hits.map((h) => [h.id, h])), [hits]);
 
@@ -179,15 +183,15 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
   const top = useMemo(() => {
     if (state.analysis?.conflicts.length) {
       return state.analysis.conflicts
-        .map((c) => ({ hit: byId.get(c.hitId), risk: c.risk as RiskLevel, reason: c.reason }))
-        .filter((c): c is { hit: Hit; risk: RiskLevel; reason: string } => !!c.hit)
+        .map((c) => ({ hit: byId.get(c.hitId), risk: c.risk as RiskLevel, reason: c.reason, factors: c.factors }))
+        .filter((c): c is { hit: Hit; risk: RiskLevel; reason: string; factors: ConflictFactors } => !!c.hit)
         .sort((a, b) => RISK_ORDER[b.risk] - RISK_ORDER[a.risk]);
     }
     return hits
       .filter((h) => !("domain" in h) && h.risk !== "none")
       .sort((a, b) => RISK_ORDER[b.risk] - RISK_ORDER[a.risk] || b.similarity.score - a.similarity.score)
       .slice(0, 6)
-      .map((h) => ({ hit: h, risk: h.risk, reason: h.similarity.reason }));
+      .map((h) => ({ hit: h, risk: h.risk, reason: h.similarity.reason, factors: undefined }));
   }, [state.analysis, hits, byId]);
 
   const risk: RiskLevel =
@@ -218,9 +222,6 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
             {state.analysis ? (
               <>
                 <p>{state.analysis.summary}</p>
-                <p className="meta">
-                  <strong>Særpreg:</strong> {state.analysis.distinctiveness}
-                </p>
                 {state.analysis.variantsSearched.length > 0 && (
                   <p className="meta">
                     <strong>Varianter AI-en søkte på:</strong> {state.analysis.variantsSearched.join(", ")}
@@ -232,11 +233,12 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
             ) : state.phase === "done" ? (
               <p>
                 Vurderingen er regelbasert (uten AI): den bygger på hvor likt navnet er registrerte varemerker og foretaksnavn,
-                og om de fortsatt er aktive.
+                klassene og bransjene, og om rettighetene fortsatt er aktive.
               </p>
             ) : (
               <p>Søker i registrene …</p>
             )}
+            <LegalParts state={state} />
             <SourceStatus state={state} />
           </div>
         </div>
@@ -251,8 +253,8 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
         </div>
         {top.length ? (
           <div className="cards">
-            {top.map(({ hit, risk: r, reason }) => (
-              <HitCard key={hit.id} hit={hit} risk={r} reason={reason} />
+            {top.map(({ hit, risk: r, reason, factors }) => (
+              <HitCard key={hit.id} hit={hit} risk={r} reason={reason} factors={factors} query={state.request?.query} />
             ))}
           </div>
         ) : (
@@ -276,33 +278,6 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
 
       <AllHits state={state} trademarks={trademarks} companies={companies} />
 
-      {state.analysis && state.analysis.suggestions.length > 0 && (
-        <section className="section" aria-labelledby="sugg-title">
-          <div className="section-head">
-            <div>
-              <h2 id="sugg-title">Forslag til alternative navn</h2>
-              <p>Klikk for å kjøre et fullt navnesøk på forslaget.</p>
-            </div>
-          </div>
-          <div className="suggestions">
-            {state.analysis.suggestions.map((s) => (
-              <div key={s.name} className="suggestion">
-                <h3>{s.name}</h3>
-                <p>{s.rationale}</p>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span className={`tag ${s.noDomain === "available" ? "tag--low" : s.noDomain === "taken" ? "tag--high" : "tag--muted"}`}>
-                    .no {s.noDomain === "available" ? "ledig" : s.noDomain === "taken" ? "opptatt" : "ikke sjekket"}
-                  </span>
-                  <button className="btn btn--primary btn--small" type="button" onClick={() => onSearch(s.name)}>
-                    Sjekk navnet
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {state.analysis && state.analysis.nextSteps.length > 0 && (
         <section className="section" aria-labelledby="next-title">
           <h2 id="next-title">Neste steg</h2>
@@ -315,8 +290,9 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
       )}
 
       <p className="disclaimer">
-        Navnesøket er veiledende og erstatter ikke en full forundersøkelse. Varemerkeretten kan også oppstå ved innarbeidelse
-        uten registrering, og EU-varemerker og internasjonale registreringer kan gjelde i Norge.
+        Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også
+        oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som
+        utpeker Norge, gjør det og er med i søket.
         {state.model ? ` AI-vurderingen er laget med ${state.model}.` : ""}
         {state.durationMs ? ` Søket tok ${(state.durationMs / 1000).toFixed(1)} s.` : ""}
         {state.cached ? " Resultatet er hentet fra et nylig identisk søk." : ""}
@@ -385,7 +361,124 @@ function SourceNotice({ state, source }: { state: SearchState; source: SourceKey
   );
 }
 
-function HitCard({ hit, risk, reason }: { hit: Hit; risk: RiskLevel; reason?: string }) {
+const LEVEL_LABEL: Record<FactorLevel | "unknown", string> = {
+  identical: "identisk",
+  high: "høy",
+  medium: "middels",
+  low: "lav",
+  none: "ingen",
+  unknown: "vurderes av AI",
+};
+const GOODS_LABEL: Record<ConflictFactors["goodsServices"], string> = {
+  identical: "identiske",
+  similar: "like",
+  weak: "svakt like",
+  dissimilar: "ulike",
+  unknown: "ukjent",
+};
+const STRENGTH_LABEL: Record<ConflictFactors["earlierMarkStrength"], string> = {
+  high: "sterkt (vid beskyttelse)",
+  normal: "normalt",
+  low: "svakt (smal beskyttelse)",
+  unknown: "ukjent",
+};
+const ISSUE_LABEL: Record<string, string> = {
+  descriptive: "Beskrivende",
+  laudatory: "Rosende",
+  generic: "Generelt",
+  geographic: "Geografisk",
+  too_short: "For kort",
+  misleading: "Kan villede",
+  other: "Annet",
+};
+
+/** Faktorene i forvekslingsvurderingen: fra AI-en hvis den har vurdert treffet, ellers regelbasert. */
+function Factors({ hit, factors, query }: { hit: Hit & TrademarkHit; factors?: ConflictFactors; query?: string }) {
+  const rules = query ? signFactors(query, hit.name, hit.similarity) : undefined;
+  const rows: [string, string][] = factors
+    ? [
+        ["Skrift", LEVEL_LABEL[factors.visual]],
+        ["Lyd", LEVEL_LABEL[factors.aural]],
+        ["Betydning", LEVEL_LABEL[factors.conceptual]],
+        ["Varer og tjenester", GOODS_LABEL[factors.goodsServices]],
+        ["Det eldre merket", STRENGTH_LABEL[factors.earlierMarkStrength]],
+      ]
+    : rules
+      ? [
+          ["Skrift", LEVEL_LABEL[rules.visual]],
+          ["Lyd", LEVEL_LABEL[rules.aural]],
+          ["Betydning", LEVEL_LABEL.unknown],
+          ["Varer og tjenester", CLASS_RELATION_LABEL[hit.classRelation ?? "unknown"].toLowerCase()],
+        ]
+      : [];
+  if (!rows.length) return null;
+  return (
+    <dl className="factors" aria-label="Forvekslingsvurdering">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Verdikt i to deler: absolutte hindre (særpreg) og relative hindre (eldre rettigheter). */
+function LegalParts({ state }: { state: SearchState }) {
+  const ai = state.analysis?.absoluteGrounds;
+  const rules = state.absolute;
+  const absRisk: RiskLevel | undefined = ai ? (ai.risk === "low" ? "none" : ai.risk) : rules ? (rules.risk === "low" ? "none" : rules.risk) : undefined;
+  const findings = ai?.findings ?? rules?.findings ?? [];
+  const relRisk: RiskLevel | undefined =
+    state.relativeRisk ?? (state.analysis ? state.analysis.relativeRisk : undefined);
+  return (
+    <div className="legal-parts">
+      <div className="legal-part">
+        <h3>
+          Kan navnet registreres?{" "}
+          {absRisk && <span className={`tag tag--${absRisk}`}>{absRisk === "none" ? "Godt særpreg" : RISK_LABEL[absRisk]}</span>}
+        </h3>
+        <p>{ai?.assessment ?? rules?.summary ?? "Vurderer særpreg …"}</p>
+        {findings.length > 0 && (
+          <ul className="findings">
+            {findings.map((f) => (
+              <li key={`${f.word}-${f.issue}`}>
+                <strong>{f.word}</strong> · {ISSUE_LABEL[f.issue] ?? f.issue}: {f.explanation}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="legal-part">
+        <h3>
+          Kolliderer det med eldre rettigheter?{" "}
+          {relRisk && <span className={`tag tag--${relRisk}`}>{RISK_LABEL[relRisk]}</span>}
+        </h3>
+        <p>
+          {state.request?.niceClasses?.length
+            ? `Varemerker er vurdert mot klasse ${state.request.niceClasses.join(", ")}, foretak mot bransjen.`
+            : "Ingen klasser valgt: alle varemerker er vurdert som om de gjaldt de samme varene. Velg klasser for en sikrere vurdering."}{" "}
+          Se de viktigste treffene nedenfor.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function HitCard({
+  hit,
+  risk,
+  reason,
+  factors,
+  query,
+}: {
+  hit: Hit;
+  risk: RiskLevel;
+  reason?: string;
+  factors?: ConflictFactors;
+  query?: string;
+}) {
   const tag = (
     <span className={`tag tag--${risk}`}>{risk === "none" ? MATCH_LABEL[hit.similarity.kind] : RISK_LABEL[risk]}</span>
   );
@@ -413,6 +506,14 @@ function HitCard({ hit, risk, reason }: { hit: Hit; risk: RiskLevel; reason?: st
             {t.applicationNumber && <li>Søknadsnr. {t.applicationNumber}</li>}
           </ul>
           {reason && <p className="reason">{reason}</p>}
+          <Factors hit={t} factors={factors} query={query} />
+          {trademarkNotes(t).length > 0 && (
+            <ul className="notes">
+              {trademarkNotes(t).map((n) => (
+                <li key={n.kind}>{n.text}</li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="aside">
           {tag}
@@ -432,6 +533,13 @@ function HitCard({ hit, risk, reason }: { hit: Hit; risk: RiskLevel; reason?: st
       <article className={`card card--${risk}`}>
         <div>
           <span className="tag tag--source">{c.subunit ? "Underenhet" : "Foretak"}</span>{" "}
+          {c.classRelation && c.classRelation !== "unknown" && (
+            <>
+              <span className={`tag ${c.classRelation === "same" || c.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
+                {c.classRelation === "same" ? "Samme bransje" : c.classRelation === "related" ? "Beslektet bransje" : "Annen bransje"}
+              </span>{" "}
+            </>
+          )}
           {hit.via === "ai" && <span className="tag tag--ai">Funnet av AI</span>}
           <h3 style={{ marginTop: 8 }}>{c.name}</h3>
           <ul className="facts">
@@ -533,7 +641,7 @@ function AllHits({
       {list.length ? (
         <div className="cards" role="tabpanel">
           {list.map((h) => (
-            <HitCard key={h.id} hit={h} risk={h.risk} reason={h.similarity.reason} />
+            <HitCard key={h.id} hit={h} risk={h.risk} reason={h.similarity.reason} query={state.request?.query} />
           ))}
         </div>
       ) : (
