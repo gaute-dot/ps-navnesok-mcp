@@ -14,7 +14,15 @@ import { ReportButton } from "./ReportButton";
 import { SourceNotice, SourceStatus } from "./SourceStatus";
 import type { Hit, SearchState } from "./useSearch";
 
-export function Results({ state, terms }: { state: SearchState; terms: Record<number, string[]> }) {
+export function Results({
+  state,
+  terms,
+  onSearchWithClasses,
+}: {
+  state: SearchState;
+  terms: Record<number, string[]>;
+  onSearchWithClasses?: (classes: number[]) => void;
+}) {
   const hits = useMemo(() => [...state.hits.values()], [state.hits]);
   const byId = useMemo(() => new Map(hits.map((h) => [h.id, h])), [hits]);
 
@@ -120,7 +128,14 @@ export function Results({ state, terms }: { state: SearchState; terms: Record<nu
         <DomainGrid domains={domains} />
       </section>
 
-      <AllHits state={state} trademarks={trademarks} companies={companies} />
+      {/* Ny nøkkel per søk: klassene i listen starter på nytt fra søkets klasser. */}
+      <AllHits
+        key={`${state.request?.query}|${state.request?.niceClasses?.join(",")}`}
+        state={state}
+        trademarks={trademarks}
+        companies={companies}
+        onSearchWithClasses={onSearchWithClasses}
+      />
 
       {state.analysis && state.analysis.nextSteps.length > 0 && (
         <section className="section" aria-labelledby="next-title">

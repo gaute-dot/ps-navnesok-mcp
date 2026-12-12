@@ -11,6 +11,7 @@
     "./filing": "./src/filing.ts",
     "./nordic": "./src/nordic.ts",
     "./url": "./src/url.ts",
-    "./labels": "./src/labels.ts"
+    "./labels": "./src/labels.ts",
+    "./results": "./src/results.ts"
   }
 }

@@ -285,6 +285,18 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
   font: inherit; font-weight: 500; background: transparent; border: 0; padding: 12px 24px; cursor: pointer; color: var(--ps-moss-green);
 }
 .tabs button[aria-selected="true"] { background: var(--ps-moss-green); color: var(--ps-white); }
+/* Grupper i «Alle treff» */
+.list-classes { margin: 0 0 12px; }
+.list-classes-notice { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.list-classes-notice p { margin: 0; flex: 1 1 360px; }
+.hit-group { margin-top: 20px; }
+.hit-group-title { color: var(--ps-moss-green); font-size: 18px; margin-bottom: 10px; }
+.hit-group .count { font-weight: 400; color: var(--ps-grey-700); }
+.hit-group--collapsed summary { cursor: pointer; font-weight: 500; font-size: 18px; color: var(--ps-moss-green); list-style: none; display: inline-flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.hit-group--collapsed summary::-webkit-details-marker { display: none; }
+.hit-group--collapsed summary::before { content: "+"; display: inline-block; width: 1em; color: var(--ps-sprout-green); font-size: 22px; }
+.hit-group--collapsed[open] summary::before { content: "–"; }
+.hit-group--collapsed .hint { margin: 0 0 12px; font-size: 15px; color: var(--ps-grey-700); }
 .toolbar { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 15px; }
 
 .notice { padding: 14px 18px; background: var(--ps-light-purple); color: var(--ps-black); font-size: 15px; margin: 8px 0; }
