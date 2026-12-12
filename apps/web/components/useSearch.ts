@@ -8,6 +8,10 @@ export interface SourceState {
   ok: boolean;
   error?: string;
   queries: string[];
+  /** Minst ett søk mot kilden ga flere treff enn som ble hentet. */
+  truncated?: boolean;
+  /** Merknader fra kilden, f.eks. at bare de første treffene vises. */
+  notes?: string[];
 }
 
 export interface SearchState {
@@ -70,6 +74,10 @@ function reduce(state: SearchState, e: SearchEvent): SearchState {
           // Vis feilen bare hvis kilden ikke har svart på noen av søkene.
           error: ok ? undefined : (e.error ?? prevSource?.error),
           queries: [...(prevSource?.queries ?? []), e.query],
+          truncated: Boolean(prevSource?.truncated || e.truncated),
+          notes: e.note
+            ? [...new Set([...(prevSource?.notes ?? []), e.via === "baseline" ? e.note : `«${e.query}»: ${e.note}`])].slice(0, 5)
+            : prevSource?.notes,
         },
       };
       return { ...state, hits, sources };

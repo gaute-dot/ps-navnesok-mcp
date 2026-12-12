@@ -27,7 +27,7 @@ A. Absolutte registreringshindre (kan navnet i seg selv registreres?)
 - Regelsjekken fanger bare åpenbare tilfeller og kan ta feil begge veier. Vurder dens funn selv.
 
 B. Relative registreringshindre (kolliderer navnet med eldre rettigheter?)
-1. Finn varianter registrene ikke fanger opp med tekstsøk: andre stavemåter, lydlike former (c/k, ph/f, z/s, æ/ae, dobbeltkonsonanter), deler av sammensatte ord, oversettelser og navnets kjerne uten beskrivende ord. Søk på de mest relevante (typisk 3–6) i Patentstyret og Enhetsregisteret. Kjør uavhengige søk parallelt. Ikke gjenta søk som er gjort.
+1. Finn varianter registrene ikke fanger opp med tekstsøk: andre stavemåter, lydlike former (c/k, ph/f, z/s, æ/ae, dobbeltkonsonanter), deler av sammensatte ord, oversettelser og navnets kjerne uten beskrivende ord. Søk på de mest relevante (typisk 3–6) i Patentstyret og Enhetsregisteret. Kjør uavhengige søk parallelt. Ikke gjenta søk som er gjort. Hvis et resultat har truncated: true, har registeret flere treff enn du fikk: søk da mer presist (f.eks. med niceClasses eller mer spesifikke varianter), og si i vurderingen at treff kan mangle hvis det fortsatt er uklart.
 2. Vurder forvekslingsfare for hvert relevant varemerke, trinn for trinn:
    - Kjennetegnslikhet: skrift (visual), lyd (aural) og betydning (conceptual), hver som identical, high, medium, low eller none. Vurder helhetsinntrykket, med vekt på de dominerende og særpregede delene. Beskrivende fellesord teller lite.
    - Vare- og tjenestelikhet (goodsServices): identical, similar, weak, dissimilar eller unknown. Bruk merkets varer og tjenester (feltet goods) og brukerens beskrivelse, ikke bare klassenumrene. Feltet klasseforhold er et forenklet utgangspunkt.
@@ -148,17 +148,25 @@ const AnalysisSchema = z.object({
 });
 
 /** Kompakt versjon av et kilderesultat til modellen: uten lenker og bilder, med likhetsvurdering. */
+const MODEL_HITS = 40;
+
 export function compactForModel(originalQuery: string, r: SourceResult, ctx: ScoreContext = {}): unknown {
+  // De mest like treffene først, så de 40 modellen får se, er de viktigste (ikke bare de første registeret ga).
+  const scored = r.hits
+    .map((h) => ({ h, s: scoreHit(originalQuery, h, originalQuery, ctx) }))
+    .sort((a, b) => b.s.similarity.score - a.s.similarity.score);
   return {
     source: r.source,
     query: r.query,
     ok: r.ok,
     ...(r.error ? { error: r.error } : {}),
     total: r.total,
-    hits: r.hits.slice(0, 40).map((h) => {
+    ...(r.truncated ? { truncated: true } : {}),
+    ...(r.note ? { note: r.note } : {}),
+    ...(scored.length > MODEL_HITS ? { shown: `${MODEL_HITS} mest like av ${scored.length} hentede treff` } : {}),
+    hits: scored.slice(0, MODEL_HITS).map(({ h, s: scored }) => {
       const { url: _u, source: _s, ...rest } = h as unknown as Record<string, unknown>;
       delete rest.imageUrl;
-      const scored = scoreHit(originalQuery, h, originalQuery, ctx);
       const sim = scored.similarity;
       const notes = h.source === "patentstyret" ? trademarkNotes(h).map((n) => n.text) : [];
       return {

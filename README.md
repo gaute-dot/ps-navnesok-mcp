@@ -218,6 +218,8 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 ## Known limitations
 
 - The request body for Patentstyret's search endpoint (`trademarkText`, `pageSize`, `pageNumber`) is not documented publicly. It was taken from an existing integration, so check it against the portal once you have a key. The endpoint is confirmed to exist: it answers 401 without a key. Parsing is tested against Patentstyret's official example file.
+- **How many hits are fetched.** Patentstyret is read page by page (50 per page) up to 150 trademarks per search; the AI can ask for up to 300. Enhetsregisteret returns the 30 most relevant companies. When a register has more hits than were fetched, the source is marked «svarte, flere treff finnes», the notice says how many were shown, the AI is told (and searches more precisely), and the PDF report says hits may be missing. Paging relies on `pageNumber`: if the API ignores it and returns the same page again, the search stops there. Whether Patentstyret's response includes the register's total count isn't known; if a top-level field such as `total` or `totalCount` is present, it is used.
+- **Failed calls are not cached.** Successful register answers are cached in memory for 10 minutes. Errors, and Patentstyret results where a later page failed, are not, so the next search tries again.
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
 
