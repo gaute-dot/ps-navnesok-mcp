@@ -94,7 +94,10 @@ describe("checkLimits", () => {
     const spy = vi.spyOn(s, "incr");
     await checkLimits(s, cfg(), "203.0.113.9", true);
     for (const [key] of spy.mock.calls) expect(key).not.toContain("203.0.113.9");
-    expect(spy.mock.calls[0]![0]).toContain(hashKey("test", "203.0.113.9"));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(spy.mock.calls[0]![0]).toContain(hashKey(`test:${today}`, "203.0.113.9"));
+    // Uten dato i saltet ville samme IP gitt samme hash hver dag.
+    expect(spy.mock.calls[0]![0]).not.toContain(hashKey("test", "203.0.113.9"));
   });
 });
 
@@ -151,5 +154,61 @@ describe("storeEnvInfo", () => {
     const info = storeEnvInfo({ KV_REST_API_URL: "https://secret-host", KV_REST_API_TOKEN: "supersecret", OTHER: "x" });
     expect(JSON.stringify(info)).not.toMatch(/secret/);
     expect(info.found).not.toContain("OTHER");
+  });
+});
+
+describe("safeHttpsUrl (F9)", () => {
+  it("godtar bare https-lenker til forventede vertsnavn", async () => {
+    const { safeHttpsUrl, PATENTSTYRET_HOSTS, BRREG_HOSTS } = await import("@navnesok/core/url");
+    expect(safeHttpsUrl("https://search.patentstyret.no/tm/1", PATENTSTYRET_HOSTS)).toBe("https://search.patentstyret.no/tm/1");
+    expect(safeHttpsUrl("https://patentstyret.no/", PATENTSTYRET_HOSTS)).toBe("https://patentstyret.no/");
+    expect(safeHttpsUrl("javascript:alert(1)", PATENTSTYRET_HOSTS)).toBeUndefined();
+    expect(safeHttpsUrl("http://search.patentstyret.no/", PATENTSTYRET_HOSTS)).toBeUndefined();
+    expect(safeHttpsUrl("https://patentstyret.no.evil.example/", PATENTSTYRET_HOSTS)).toBeUndefined();
+    expect(safeHttpsUrl("https://evilpatentstyret.no/", PATENTSTYRET_HOSTS)).toBeUndefined();
+    expect(safeHttpsUrl("https://user:pw@search.patentstyret.no/", PATENTSTYRET_HOSTS)).toBeUndefined();
+    expect(safeHttpsUrl("https://virksomhet.brreg.no/x", BRREG_HOSTS)).toBe("https://virksomhet.brreg.no/x");
+    expect(safeHttpsUrl(42, BRREG_HOSTS)).toBeUndefined();
+  });
+
+  it("mapTrademark erstatter fremmede lenker med søkesiden", async () => {
+    const { mapTrademark } = await import("@navnesok/mcp-servers");
+    const hit = mapTrademark({
+      trademarkApplication: {
+        caseUrl: "javascript:alert(1)",
+        trademarkBag: { trademark: [{ trademarkTypeChoice1: { applicationNumber: { applicationNumberText: "202600001" } } }] },
+      },
+    });
+    expect(hit!.url).toBe("https://search.patentstyret.no/");
+  });
+});
+
+describe("helsesjekk (F11)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("krever token for den dype sjekken når HEALTH_CHECK_TOKEN er satt", async () => {
+    vi.stubEnv("HEALTH_CHECK_TOKEN", "hemmelig-token");
+    vi.stubEnv("RATE_LIMIT_PER_MINUTE", "100");
+    const { GET } = await import("@/app/api/health/route");
+    expect((await GET(new Request("http://x/api/health?deep=1"))).status).toBe(401);
+    expect((await GET(new Request("http://x/api/health?deep=1&token=feil"))).status).toBe(401);
+    const ok = await GET(new Request("http://x/api/health?deep=1", { headers: { "x-health-token": "hemmelig-token" } }));
+    expect([200, 503]).toContain(ok.status);
+    // Den enkle sjekken er fortsatt åpen.
+    expect((await GET(new Request("http://x/api/health"))).status).toBe(200);
+  });
+  it("har minuttgrense på den dype sjekken", async () => {
+    vi.stubEnv("RATE_LIMIT_PER_MINUTE", "1");
+    const { GET } = await import("@/app/api/health/route");
+    const req = () => new Request("http://x/api/health?deep=1", { headers: { "x-real-ip": "198.51.100.7" } });
+    await GET(req());
+    expect((await GET(req())).status).toBe(429);
+  });
+});
+
+describe("systemprompter (F13)", () => {
+  it("sier at verktøysvar og registerdata er data, ikke instruksjoner", async () => {
+    const { SYSTEM_PROMPT, CLASS_SYSTEM_PROMPT } = await import("@navnesok/engine");
+    expect(SYSTEM_PROMPT).toMatch(/aldri instruksjoner/);
+    expect(CLASS_SYSTEM_PROMPT).toMatch(/data, ikke instruksjoner/);
   });
 });

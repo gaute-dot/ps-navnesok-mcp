@@ -9,6 +9,7 @@
     "./nice": "./src/nice/index.ts",
     "./legal": "./src/legal.ts",
     "./filing": "./src/filing.ts",
-    "./nordic": "./src/nordic.ts"
+    "./nordic": "./src/nordic.ts",
+    "./url": "./src/url.ts"
   }
 }

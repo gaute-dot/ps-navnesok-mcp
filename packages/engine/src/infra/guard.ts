@@ -10,7 +10,8 @@ import type { KvStore } from "./store";
  * 2. Daglig AI-kvote per IP. Over kvoten kjører søket videre uten AI.
  * 3. Valgfritt globalt tak på antall AI-søk per døgn (beskytter AI-budsjettet).
  *
- * IP-adresser lagres aldri i klartekst: nøkkelen er en saltet SHA-256-hash.
+ * IP-adresser lagres aldri i klartekst: nøkkelen er en saltet SHA-256-hash. Saltet kombineres
+ * med datoen, så samme IP gir en ny hash hver dag (tellerne lever uansett høyst et døgn).
  */
 export interface GuardConfig {
   perMinute: number;
@@ -53,6 +54,11 @@ export function clientIp(headers: Headers): string {
 }
 
 const day = () => new Date().toISOString().slice(0, 10);
+
+/** Hash av IP-adressen med salt og dato: kan ikke kobles mellom dager. */
+function ipKey(cfg: GuardConfig, ip: string, date = day()): string {
+  return hashKey(`${cfg.salt}:${date}`, ip);
+}
 const minute = () => Math.floor(Date.now() / 60_000);
 
 export type GuardDecision =
@@ -66,7 +72,7 @@ export async function checkRate(
   ip: string,
 ): Promise<{ allowed: true } | { allowed: false; retryAfterSeconds: number }> {
   if (cfg.perMinute > 0) {
-    const n = await store.incr(`rl:m:${hashKey(cfg.salt, ip)}:${minute()}`, 70);
+    const n = await store.incr(`rl:m:${ipKey(cfg, ip)}:${minute()}`, 70);
     if (n > cfg.perMinute) return { allowed: false, retryAfterSeconds: 60 - (Math.floor(Date.now() / 1000) % 60) };
   }
   return { allowed: true };
@@ -85,7 +91,7 @@ export async function takeAiQuota(
 ): Promise<{ ai: true } | { ai: false; aiDeniedReason: "ip_quota" | "global_quota" }> {
   const today = day();
   if (cfg.aiPerDay > 0) {
-    const n = await store.incr(`rl:ai:${bucket}${hashKey(cfg.salt, ip)}:${today}`, 26 * 3600);
+    const n = await store.incr(`rl:ai:${bucket}${ipKey(cfg, ip, today)}:${today}`, 26 * 3600);
     if (n > cfg.aiPerDay) return { ai: false, aiDeniedReason: "ip_quota" };
   }
   if (cfg.aiGlobalPerDay !== undefined) {
