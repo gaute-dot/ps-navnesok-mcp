@@ -1,0 +1,58 @@
+import { DEFAULT_TLDS, scoreHit, type SourceId, type SourceResult } from "@navnesok/core";
+import type { McpHub } from "./hub";
+import type { Emit, SearchRequest } from "./types";
+
+/** Tolker et verktøysvar som et SourceResult dersom det har riktig form. */
+export function asSourceResult(data: unknown): SourceResult | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Partial<SourceResult>;
+  if (typeof d.source === "string" && Array.isArray(d.hits) && typeof d.ok === "boolean") return d as SourceResult;
+  return null;
+}
+
+/** Sender et kilderesultat til klienten, beriket med likhet og risiko. */
+export function emitSource(emit: Emit, originalQuery: string, result: SourceResult, via: "baseline" | "ai"): void {
+  emit({
+    type: "source",
+    source: result.source,
+    query: result.query,
+    via,
+    ok: result.ok,
+    error: result.error,
+    errorKind: result.ok ? undefined : (result.errorKind ?? "transient"),
+    total: result.total,
+    hits: result.hits.map((h) => scoreHit(originalQuery, h, result.query)),
+  });
+}
+
+/**
+ * Første, deterministiske runde: det eksakte navnet slås opp i alle kilder
+ * parallelt via MCP-serverne. Gir brukeren treff raskt, også uten AI.
+ */
+export async function runBaseline(hub: McpHub, req: SearchRequest, emit: Emit): Promise<SourceResult[]> {
+  const sources = new Set<SourceId>(req.sources ?? ["patentstyret", "brreg", "norid", "domains"]);
+  const calls: Promise<SourceResult | null>[] = [];
+  const call = async (server: SourceId, tool: string, args: Record<string, unknown>) => {
+    if (!hub.hasServer(server)) return null;
+    const out = await hub.call(server, tool, args);
+    const result = asSourceResult(out.data) ?? {
+      source: server,
+      query: req.query,
+      ok: false,
+      error: out.text || "Ukjent svar fra kilden",
+      hits: [],
+    };
+    emitSource(emit, req.query, result, "baseline");
+    return result;
+  };
+
+  if (sources.has("patentstyret")) {
+    calls.push(call("patentstyret", "search_trademarks", { text: req.query, niceClasses: req.niceClasses?.length ? req.niceClasses : undefined }));
+  }
+  if (sources.has("brreg")) calls.push(call("brreg", "search_companies", { name: req.query, size: 30 }));
+  if (sources.has("norid")) calls.push(call("norid", "check_name_as_no_domain", { name: req.query }));
+  if (sources.has("domains")) calls.push(call("domains", "check_domains", { label: req.query, tlds: req.tlds ?? DEFAULT_TLDS }));
+
+  const results = await Promise.all(calls);
+  return results.filter((r): r is SourceResult => r !== null);
+}

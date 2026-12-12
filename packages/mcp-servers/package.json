@@ -1,0 +1,14 @@
+{
+  "name": "@navnesok/mcp-servers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "navnesok-mcp": "./src/bin.ts" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@navnesok/core": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}
