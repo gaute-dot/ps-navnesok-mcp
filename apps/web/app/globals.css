@@ -324,3 +324,5 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .apply-classes li { display: grid; gap: 2px; }
 .apply-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (max-width: 640px) { .apply-list > div { grid-template-columns: 1fr; gap: 4px; } }
+
+.report-action { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }

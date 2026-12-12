@@ -227,9 +227,20 @@ When a search is done, the section «Klar til å søke?» gathers what the appli
 
 The fee is kr 3 800 including one class, plus kr 1 000 for each extra class ([patentstyret.no/varemerke/priser](https://www.patentstyret.no/varemerke/priser), checked 12.12.2026). The prices live in `packages/core/src/filing.ts` (`FILING_PRICES`) and need updating when Patentstyret changes them.
 
+## PDF report
+
+When a search is done, «Last ned rapport (PDF)» under the overall assessment downloads the result as a PDF, to share with a partner or a lawyer. The report contains:
+
+- the name, classes, intended use, time and whether AI was used
+- the conclusion, with absolute grounds (can the name be registered) and relative grounds (conflicts with earlier rights)
+- trademarks and company names with risk, with the reasoning and the factors behind each
+- domains, next steps and the «Klar til å søke?» content (mark text, terms, fee, links)
+- sources that didn't answer, so a report with missing data says so
+
+The PDF is generated on the server with [pdf-lib](https://pdf-lib.js.org/) (`packages/engine/src/report.ts`, route `POST /api/report`). It is built from the result the browser already shows, so the search isn't run again and no AI quota is used. The input is validated and capped (zod schema, at most 200 hits, 512 KB), and the route has the same per-minute limit as search. The report uses the built-in Helvetica font, so characters outside Western European text are replaced with «?».
+
 ## Roadmap
 
-- **PDF report** of a search, to share with a partner or a lawyer.
 - **Monitoring:** an alert when someone files a similar trademark or registers a similar company name.
 - **Nordic coverage (optional):** Swedish, Danish and Finnish trademarks, for example through EUIPO's TMview.
 
@@ -239,5 +250,6 @@ The fee is kr 3 800 including one class, plus kr 1 000 for each extra class ([pa
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
 - `docs/screenshots/juridisk-vurdering.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
+- `docs/screenshots/rapport-pdf.png`: page 1 of the PDF report for «Bergen Kaffe», rule-based, from a test run where Patentstyret didn't answer (the report says so)
 - `docs/screenshots/klar-til-soknad.png`: «Klar til å søke?» for «Bergen Kaffe» in class 30, rule-based
 - `docs/screenshots/klassevalg.png`: class suggestions for a clothing brand, rule-based (no AI key in the test environment)

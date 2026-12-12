@@ -1,0 +1,60 @@
+import { buildReport, checkLimits, clientIp, guardConfigFromEnv, logSearch, validateReport } from "@navnesok/engine";
+import { getStore } from "@/lib/store";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+/** Største tillatte forespørsel (byte). Et søk med mange treff er godt under dette. */
+const MAX_BODY = 512 * 1024;
+
+/**
+ * POST /api/report
+ * Body: resultatet av et søk slik nettleseren har det (se reportSchema).
+ * Svar: PDF-rapport (application/pdf). Søket kjøres ikke på nytt.
+ */
+export async function POST(request: Request): Promise<Response> {
+  const started = Date.now();
+  const store = getStore();
+
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return Response.json({ error: "Rapportdataene er for store." }, { status: 413 });
+
+  let data;
+  try {
+    data = validateReport(JSON.parse(raw));
+  } catch {
+    logSearch({ event: "report", outcome: "invalid" });
+    return Response.json({ error: "Ugyldige rapportdata." }, { status: 400 });
+  }
+
+  let decision;
+  try {
+    decision = await checkLimits(store, guardConfigFromEnv(), clientIp(request.headers), false, "pdf:");
+  } catch {
+    decision = { allowed: true as const, ai: false };
+  }
+  if (!decision.allowed) {
+    logSearch({ event: "report", outcome: "rate_limited", store: store.kind });
+    return Response.json(
+      { error: "For mange forespørsler på kort tid. Vent litt og prøv igjen." },
+      { status: 429, headers: { "Retry-After": String(decision.retryAfterSeconds) } },
+    );
+  }
+
+  try {
+    const pdf = await buildReport(data);
+    logSearch({ event: "report", outcome: "ok", durationMs: Date.now() - started, store: store.kind });
+    const file = `navnesok-${data.query.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rapport"}.pdf`;
+    return new Response(Buffer.from(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${file}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (e) {
+    logSearch({ event: "report", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
+    return Response.json({ error: "Rapporten kunne ikke lages. Prøv igjen." }, { status: 500 });
+  }
+}
