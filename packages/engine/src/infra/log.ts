@@ -6,7 +6,7 @@ import type { SearchSummary } from "../types";
  * avsløre forretningsplaner før et navn er registrert.
  */
 export interface SearchLogEntry {
-  event: "search" | "classes";
+  event: "search" | "classes" | "report";
   outcome: "ok" | "cached" | "rate_limited" | "invalid" | "error";
   durationMs?: number;
   aiRequested?: boolean;

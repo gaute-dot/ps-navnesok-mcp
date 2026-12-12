@@ -7,6 +7,7 @@ import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
 import type { ConflictFactors, SearchRequest } from "@navnesok/engine";
 import { ApplyPanel } from "./ApplyPanel";
 import { ClassPicker } from "./ClassPicker";
+import { ReportButton } from "./ReportButton";
 import { useSearch, type SearchState } from "./useSearch";
 
 type Hit = ScoredHit & { via: "baseline" | "ai" };
@@ -243,6 +244,7 @@ function Results({ state, terms }: { state: SearchState; terms: Record<number, s
             )}
             <LegalParts state={state} />
             <SourceStatus state={state} />
+            <ReportButton state={state} terms={terms} />
           </div>
         </div>
       </section>

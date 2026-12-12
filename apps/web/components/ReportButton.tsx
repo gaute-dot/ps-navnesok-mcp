@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import type { SearchState } from "./useSearch";
+
+/** Laster ned søket som PDF. Rapporten lages på serveren av resultatet som allerede vises. */
+export function ReportButton({ state, terms }: { state: SearchState; terms: Record<number, string[]> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (state.phase !== "done" || !state.request) return null;
+  const request = state.request;
+
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const conflictIds = new Set(state.analysis?.conflicts.map((c) => c.hitId));
+      // Bare treffene rapporten bruker: varemerker og foretak med risiko, og alle domener.
+      const hits = [...state.hits.values()]
+        .filter((h) => h.source === "norid" || h.source === "domains" || h.risk !== "none" || conflictIds.has(h.id))
+        .slice(0, 200)
+        .map(({ via: _via, ...h }) => h);
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: request.query,
+          description: request.description,
+          classes: request.niceClasses ?? [],
+          terms,
+          overallRisk: state.overallRisk ?? "none",
+          relativeRisk: state.relativeRisk ?? "none",
+          absoluteRisk: state.absoluteRisk ?? "none",
+          absolute: state.absolute,
+          analysis: state.analysis,
+          model: state.model,
+          hits,
+          errors: state.errors.slice(0, 20),
+          sources: Object.fromEntries(
+            Object.entries(state.sources)
+              .filter(([k]) => ["patentstyret", "brreg", "norid", "domains"].includes(k))
+              .map(([k, v]) => [k, { ok: v.ok }]),
+          ),
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Rapporten feilet (${res.status})`);
+      }
+      const blob = await res.blob();
+      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "navnesok.pdf";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Rapporten feilet.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="report-action">
+      <button type="button" className="btn btn--secondary btn--small" onClick={download} disabled={busy}>
+        {busy ? "Lager rapport …" : "Last ned rapport (PDF)"}
+      </button>
+      {error && <span className="notice notice--error">{error}</span>}
+    </div>
+  );
+}

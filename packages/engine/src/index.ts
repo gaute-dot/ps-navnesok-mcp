@@ -29,3 +29,4 @@ export {
   type ClassEngineOptions,
 } from "./classes";
 export { runToolLoop, type AgentOptions, type Effort } from "./toolLoop";
+export { buildReport, validateReport, reportSchema, makeSanitizer, type ReportData } from "./report";
