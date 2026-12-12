@@ -326,3 +326,11 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 @media (max-width: 640px) { .apply-list > div { grid-template-columns: 1fr; gap: 4px; } }
 
 .report-action { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+
+/* Norden */
+.nordic-copy { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.nordic-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.nordic-list li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.nordic-region { font-weight: 500; }
+.nordic-note { display: block; font-size: 14px; color: var(--ps-dark-grey, #555); }
+@media (max-width: 640px) { .nordic-list li { grid-template-columns: 1fr; gap: 2px; } }

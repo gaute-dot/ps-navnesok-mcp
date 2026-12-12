@@ -239,10 +239,26 @@ When a search is done, «Last ned rapport (PDF)» under the overall assessment d
 
 The PDF is generated on the server with [pdf-lib](https://pdf-lib.js.org/) (`packages/engine/src/report.ts`, route `POST /api/report`). It is built from the result the browser already shows, so the search isn't run again and no AI quota is used. The input is validated and capped (zod schema, at most 200 hits, 512 KB), and the route has the same per-minute limit as search. The report uses the built-in Helvetica font, so characters outside Western European text are replaced with «?».
 
+## Sweden, Denmark, Finland and the EU
+
+The search covers Norwegian registers only. After a search, the section «Skal navnet brukes i Sverige, Danmark eller Finland?» says plainly that those countries and EU trademarks are **not checked**. EU trademarks apply in Sweden, Denmark and Finland, but not in Norway. The section links to PRV, PVSonline (DKPTO), PRH's Tavaramerkkitietopalvelu, EUIPO eSearch plus and TMview, with a button to copy the name. The PDF report has the same list. The links live in `packages/core/src/nordic.ts` (checked 12.12.2026).
+
+Why links and not automatic searches (checked December 2026):
+
+| Source | Access | Terms |
+|---|---|---|
+| Sweden, PRV | Whole register as XML, downloaded from PRV's open data; no API | CC0 |
+| Denmark, DKPTO | PVSonline web search only | Commercial use beyond normal use needs permission |
+| Finland, PRH | Web search with basic data; the open-data API covers companies, not trademarks | No bulk data found |
+| TMview, WIPO Global Brand Database | No public API | Automated queries not allowed |
+| EUIPO Trademark Search API | Official API for EU trademarks | Free, needs registration and approval for production |
+
+Possible next steps: a daily import of PRV's open data into a name index (Sweden), and EUIPO's API (EU trademarks), once there is an EUIPO account. Denmark and Finland need permission from DKPTO or PRH.
+
 ## Roadmap
 
 - **Monitoring:** an alert when someone files a similar trademark or registers a similar company name.
-- **Nordic coverage (optional):** Swedish, Danish and Finnish trademarks, for example through EUIPO's TMview.
+- **Nordic coverage, automatic (optional):** Swedish trademarks from PRV's open data and EU trademarks through EUIPO's API (see above).
 
 ## Screenshots
 
@@ -250,6 +266,7 @@ The PDF is generated on the server with [pdf-lib](https://pdf-lib.js.org/) (`pac
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
 - `docs/screenshots/juridisk-vurdering.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
+- `docs/screenshots/norden.png`: links to the Swedish, Danish, Finnish and EU registers after a search for «Fjellbris»
 - `docs/screenshots/rapport-pdf.png`: page 1 of the PDF report for «Bergen Kaffe», rule-based, from a test run where Patentstyret didn't answer (the report says so)
 - `docs/screenshots/klar-til-soknad.png`: «Klar til å søke?» for «Bergen Kaffe» in class 30, rule-based
 - `docs/screenshots/klassevalg.png`: class suggestions for a clothing brand, rule-based (no AI key in the test environment)

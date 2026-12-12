@@ -4,6 +4,7 @@ import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "
 import { FILING_LINKS, FILING_PRICES, filingCost, formatNok } from "@navnesok/core/filing";
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL, niceClass } from "@navnesok/core/nice";
+import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
 import type { Analysis, ConflictFactors } from "./types";
 
 /**
@@ -497,6 +498,18 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   if (data.analysis?.nextSteps.length) {
     w.heading("Neste steg");
     data.analysis.nextSteps.forEach((s, i) => w.text(`${i + 1}. ${s}`, { indent: 0 }));
+  }
+
+  // Registre som ikke er sjekket
+  w.heading("Ikke sjekket: Sverige, Danmark, Finland og EU");
+  w.text(
+    "Søket gjelder bare norske registre. Skal navnet brukes i Sverige, Danmark eller Finland, må varemerkene der og EU-varemerker (som gjelder i disse landene, men ikke i Norge) sjekkes i registrene under.",
+  );
+  for (const r of NORDIC_REGISTERS) {
+    w.y -= 2;
+    w.text(`${r.region}: ${r.name}`, { bold: true, gap: 0 });
+    w.text(r.url, { size: 9, color: C.moss, gap: 0 });
+    w.text(r.note, { size: 9, color: C.muted });
   }
 
   // Klar til å søke

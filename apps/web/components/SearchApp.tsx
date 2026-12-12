@@ -7,6 +7,7 @@ import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
 import type { ConflictFactors, SearchRequest } from "@navnesok/engine";
 import { ApplyPanel } from "./ApplyPanel";
 import { ClassPicker } from "./ClassPicker";
+import { NordicPanel } from "./NordicPanel";
 import { ReportButton } from "./ReportButton";
 import { useSearch, type SearchState } from "./useSearch";
 
@@ -293,6 +294,8 @@ function Results({ state, terms }: { state: SearchState; terms: Record<number, s
           </ol>
         </section>
       )}
+
+      {state.phase === "done" && state.request && <NordicPanel name={state.request.query} />}
 
       {state.phase === "done" && state.request && (
         <ApplyPanel

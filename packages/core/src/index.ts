@@ -6,3 +6,4 @@ export * from "./score";
 export * from "./nice";
 export * from "./legal";
 export * from "./filing";
+export * from "./nordic";
