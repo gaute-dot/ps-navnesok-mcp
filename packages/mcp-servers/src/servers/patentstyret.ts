@@ -133,6 +133,7 @@ export async function searchTrademarks(
       source: "patentstyret",
       query,
       ok: false,
+      errorKind: "config",
       error: "PATENTSTYRET_API_KEY er ikke satt. Hent nøkkel på developer.patentstyret.no (Products → OpenData-external).",
       hits: [],
     };

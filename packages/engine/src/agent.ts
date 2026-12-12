@@ -3,7 +3,7 @@ import { z } from "zod";
 import { scoreHit, type SourceResult } from "@navnesok/core";
 import { asSourceResult, emitSource } from "./baseline";
 import type { McpHub } from "./hub";
-import type { Analysis, Emit, SearchRequest } from "./types";
+import type { AiUsage, Analysis, Emit, SearchRequest } from "./types";
 
 type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type BetaTool = Anthropic.Beta.Messages.BetaTool;
@@ -136,7 +136,8 @@ export async function runAgent(
   baseline: SourceResult[],
   emit: Emit,
   opts: AgentOptions = {},
-): Promise<{ analysis: Analysis; model: string }> {
+  usage: AiUsage = emptyUsage(),
+): Promise<{ analysis: Analysis; model: string; usage: AiUsage }> {
   const client = opts.client ?? new Anthropic();
   const model = opts.model ?? process.env.NAVNESOK_MODEL ?? DEFAULT_MODEL;
   const maxTurns = opts.maxTurns ?? MAX_TURNS;
@@ -178,6 +179,12 @@ export async function runAgent(
       { signal: opts.signal },
     );
 
+    usage.turns += 1;
+    usage.inputTokens += response.usage?.input_tokens ?? 0;
+    usage.outputTokens += response.usage?.output_tokens ?? 0;
+    usage.cacheReadTokens += response.usage?.cache_read_input_tokens ?? 0;
+    usage.cacheCreationTokens += response.usage?.cache_creation_input_tokens ?? 0;
+
     if (response.stop_reason === "refusal") {
       throw new Error("AI-modellen avslo forespørselen.");
     }
@@ -193,10 +200,11 @@ export async function runAgent(
         .join("");
       const parsed = AnalysisSchema.safeParse(safeJson(text));
       if (!parsed.success) throw new Error("AI-svaret hadde ikke forventet format.");
-      return { analysis: parsed.data, model: response.model };
+      return { analysis: parsed.data, model: response.model, usage };
     }
 
     messages.push({ role: "assistant", content: response.content });
+    usage.toolCalls += toolUses.length;
 
     // Alle verktøykall i samme tur kjøres parallelt, og alle svar sendes i én melding.
     const results: BetaToolResultBlockParam[] = await Promise.all(
@@ -217,6 +225,10 @@ export async function runAgent(
     messages.push({ role: "user", content: results });
   }
   throw new Error("AI-analysen ble ikke ferdig innen grensen for antall runder.");
+}
+
+export function emptyUsage(): AiUsage {
+  return { turns: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
 }
 
 function safeJson(text: string): unknown {

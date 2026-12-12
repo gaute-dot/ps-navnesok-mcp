@@ -78,6 +78,8 @@ export interface SourceResult<T extends Hit = Hit> {
   ok: boolean;
   /** Satt når kilden ikke kunne svare (manglende nøkkel, nettverksfeil, rate limit). */
   error?: string;
+  /** «config» = oppsettfeil (f.eks. manglende nøkkel), «transient» = midlertidig feil hos kilden. */
+  errorKind?: "config" | "transient";
   total?: number;
   hits: T[];
 }

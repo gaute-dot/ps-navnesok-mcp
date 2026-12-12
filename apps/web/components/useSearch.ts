@@ -22,6 +22,7 @@ export interface SearchState {
   aiUsed?: boolean;
   errors: string[];
   durationMs?: number;
+  cached?: boolean;
 }
 
 const initial = (): SearchState => ({ phase: "idle", hits: new Map(), sources: {}, activity: [], errors: [] });
@@ -72,7 +73,7 @@ function reduce(state: SearchState, e: SearchEvent): SearchState {
     case "error":
       return { ...state, errors: [...state.errors, e.message], phase: e.recoverable ? state.phase : "error" };
     case "done":
-      return { ...state, phase: "done", overallRisk: e.overallRisk, aiUsed: e.aiUsed, durationMs: e.durationMs };
+      return { ...state, phase: "done", overallRisk: e.overallRisk, aiUsed: e.aiUsed, durationMs: e.durationMs, cached: e.cached };
   }
 }
 

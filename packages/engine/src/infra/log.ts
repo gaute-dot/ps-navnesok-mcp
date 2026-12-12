@@ -1,0 +1,43 @@
+import type { SearchSummary } from "../types";
+
+/**
+ * Strukturert logging uten personopplysninger: én JSON-linje per søk.
+ * Søkeordet, beskrivelsen, IP-adressen og treffene logges aldri. Søkeord kan
+ * avsløre forretningsplaner før et navn er registrert.
+ */
+export interface SearchLogEntry {
+  event: "search";
+  outcome: "ok" | "cached" | "rate_limited" | "invalid" | "error";
+  durationMs?: number;
+  aiRequested?: boolean;
+  aiUsed?: boolean;
+  aiDenied?: string;
+  aiError?: string;
+  overallRisk?: string;
+  queryLength?: number;
+  sources?: SearchSummary["sources"];
+  usage?: SearchSummary["usage"];
+  store?: string;
+  error?: string;
+}
+
+export function logSearch(entry: SearchLogEntry): void {
+  if (process.env.NAVNESOK_LOG === "off") return;
+  // eslint-disable-next-line no-console
+  console.log(JSON.stringify({ ts: new Date().toISOString(), ...entry }));
+}
+
+export function summaryToLog(s: SearchSummary): Pick<
+  SearchLogEntry,
+  "durationMs" | "aiRequested" | "aiUsed" | "aiError" | "overallRisk" | "sources" | "usage"
+> {
+  return {
+    durationMs: s.durationMs,
+    aiRequested: s.aiRequested,
+    aiUsed: s.aiUsed,
+    aiError: s.aiError,
+    overallRisk: s.overallRisk,
+    sources: s.sources,
+    usage: s.usage,
+  };
+}

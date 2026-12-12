@@ -1,0 +1,140 @@
+/**
+ * Enkel nøkkel/verdi-lagring for rate limiting og cache.
+ *
+ * - I produksjon på Vercel: Upstash Redis via REST (Vercel Marketplace setter
+ *   KV_REST_API_URL/KV_REST_API_TOKEN eller UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN).
+ *   Delt mellom alle funksjonsinstanser.
+ * - Ellers: i minnet, per instans. Godt nok lokalt og på én server.
+ */
+export interface KvStore {
+  readonly kind: "redis" | "memory";
+  /** Øker telleren og setter utløpstid første gang. Returnerer ny verdi. */
+  incr(key: string, ttlSeconds: number): Promise<number>;
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, ttlSeconds: number): Promise<void>;
+}
+
+export class MemoryStore implements KvStore {
+  readonly kind = "memory" as const;
+  private data = new Map<string, { value: string; expires: number }>();
+  constructor(private maxEntries = 5000) {}
+
+  private live(key: string) {
+    const e = this.data.get(key);
+    if (e && e.expires <= Date.now()) {
+      this.data.delete(key);
+      return undefined;
+    }
+    return e;
+  }
+
+  private put(key: string, value: string, ttlSeconds: number) {
+    if (!this.data.has(key) && this.data.size >= this.maxEntries) {
+      const oldest = this.data.keys().next().value;
+      if (oldest !== undefined) this.data.delete(oldest);
+    }
+    this.data.set(key, { value, expires: Date.now() + ttlSeconds * 1000 });
+  }
+
+  async incr(key: string, ttlSeconds: number): Promise<number> {
+    const e = this.live(key);
+    if (!e) {
+      this.put(key, "1", ttlSeconds);
+      return 1;
+    }
+    const next = Number(e.value) + 1;
+    e.value = String(next);
+    return next;
+  }
+
+  async get(key: string): Promise<string | null> {
+    return this.live(key)?.value ?? null;
+  }
+
+  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
+    this.put(key, value, ttlSeconds);
+  }
+}
+
+/** Upstash Redis over REST (ingen ekstra avhengigheter, fungerer i serverløse funksjoner). */
+export class UpstashStore implements KvStore {
+  readonly kind = "redis" as const;
+  constructor(
+    private url: string,
+    private token: string,
+    private timeoutMs = 2000,
+  ) {}
+
+  private async pipeline(commands: (string | number)[][]): Promise<unknown[]> {
+    const res = await fetch(`${this.url.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(commands),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    if (!res.ok) throw new Error(`Redis svarte ${res.status}`);
+    const body = (await res.json()) as { result?: unknown; error?: string }[];
+    const failed = body.find((r) => r.error);
+    if (failed) throw new Error(`Redis-feil: ${failed.error}`);
+    return body.map((r) => r.result);
+  }
+
+  async incr(key: string, ttlSeconds: number): Promise<number> {
+    // EXPIRE … NX setter bare utløpstid når nøkkelen ikke har en fra før.
+    const [count] = await this.pipeline([
+      ["INCR", key],
+      ["EXPIRE", key, ttlSeconds, "NX"],
+    ]);
+    return Number(count);
+  }
+
+  async get(key: string): Promise<string | null> {
+    const [v] = await this.pipeline([["GET", key]]);
+    return typeof v === "string" ? v : null;
+  }
+
+  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
+    await this.pipeline([["SET", key, value, "EX", ttlSeconds]]);
+  }
+}
+
+/**
+ * Lagring som faller tilbake til minnet hvis Redis feiler, slik at en
+ * Redis-feil aldri tar ned selve søket.
+ */
+export class FallbackStore implements KvStore {
+  get kind() {
+    return this.primary.kind;
+  }
+  constructor(
+    private primary: KvStore,
+    private fallback: KvStore = new MemoryStore(),
+    private onError: (e: unknown) => void = () => undefined,
+  ) {}
+
+  private async run<T>(fn: (s: KvStore) => Promise<T>): Promise<T> {
+    try {
+      return await fn(this.primary);
+    } catch (e) {
+      this.onError(e);
+      return fn(this.fallback);
+    }
+  }
+
+  incr(key: string, ttl: number) {
+    return this.run((s) => s.incr(key, ttl));
+  }
+  get(key: string) {
+    return this.run((s) => s.get(key));
+  }
+  set(key: string, value: string, ttl: number) {
+    return this.run((s) => s.set(key, value, ttl));
+  }
+}
+
+export function storeFromEnv(env: NodeJS.ProcessEnv = process.env, onError?: (e: unknown) => void): KvStore {
+  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
+  if (url && token) return new FallbackStore(new UpstashStore(url, token), new MemoryStore(), onError);
+  return new MemoryStore();
+}

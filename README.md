@@ -74,6 +74,53 @@ Keys:
 
 > Node 22 behind an HTTP proxy: Node's built-in `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 
+## Deploying to Vercel
+
+The web app is in `apps/web`, inside an npm workspace. Vercel builds it from the repository root, so the shared packages come along.
+
+### 1. Create the project
+1. On vercel.com, choose **Add New → Project** and import `gaute-dot/ps-navnesok-mcp`.
+2. Set **Root Directory** to `apps/web`. Leave "Include files outside the root directory" on (the default), because the app imports `packages/*`.
+3. Framework is detected as Next.js. Leave the build and install commands at their defaults.
+4. The production branch is whichever branch you merge into (normally `main`). Every other branch and pull request gets its own preview URL.
+
+### 2. Region
+`apps/web/vercel.json` pins the functions to `arn1` (Stockholm), close to Norwegian users and inside the EU/EEA. Check under **Settings → Functions** that the region shows up.
+
+### 3. Time limit for the search route
+`/api/search` exports `maxDuration = 120`, because an AI search takes about 10–60 seconds. The longest allowed duration depends on your Vercel plan and on Fluid compute. Check **Settings → Functions**, and use a plan that allows at least 120 s. The Hobby plan is for non-commercial use only; a public service needs Pro or higher.
+
+### 4. Environment variables (Settings → Environment Variables)
+
+| Variable | Required | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | For AI | From console.anthropic.com. Set a monthly spend limit there as well. |
+| `PATENTSTYRET_API_KEY` | For trademarks | developer.patentstyret.no → Products → OpenData-external |
+| `RATE_LIMIT_SALT` | Yes | A long random string, used to hash IP addresses |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Strongly recommended | Added automatically when you install **Upstash Redis** from the Vercel Marketplace (Storage tab). Choose an EU region (Frankfurt or Ireland). Without it, rate limits and cache are per function instance and easy to get around. |
+| `AI_SEARCHES_GLOBAL_PER_DAY` | Recommended | Hard cap on AI analyses per day, so a traffic spike can't run up the AI bill |
+| `RATE_LIMIT_PER_MINUTE`, `AI_SEARCHES_PER_IP_PER_DAY`, `SEARCH_CACHE_TTL_SECONDS`, `NAVNESOK_EFFORT` | Optional | See `.env.example` |
+
+Scope the keys to **Production** (and Preview if you want AI on preview URLs). Redeploy after changing variables.
+
+### 5. Domain
+Under **Settings → Domains**, add the domain (for example `navnesok.no` or a subdomain). Vercel shows the DNS records to set at your DNS provider, and issues HTTPS automatically.
+
+### 6. Check that it's working
+- `https://<domain>/api/health` should show `"ai": true`, `"patentstyretKey": true` and `"store": "redis"`.
+- `https://<domain>/api/health?deep=1` also checks that the MCP servers and Redis answer. Use this URL in an uptime monitor.
+- Logs (**Project → Logs**) have one JSON line per search: duration, sources, AI tokens, outcome. They never contain the search term, the description or the IP address.
+
+### What the protection does
+- **Per-IP rate limit.** More than `RATE_LIMIT_PER_MINUTE` searches a minute gets HTTP 429.
+- **Daily AI quota per IP.** Beyond it, searches still run, but without AI, and the user is told why.
+- **Global daily AI cap** (optional), on all users together.
+- **Cache.** An identical search within `SEARCH_CACHE_TTL_SECONDS` is replayed from Redis, with no register or AI calls. Results are cached only when no source failed temporarily, so a Norid rate limit is never stored. Cache keys are hashes. The cached value does contain the search and its results, so keep the TTL short.
+- **IP addresses** are stored only as salted SHA-256 hashes, and only for the limit periods (one minute and one day).
+
+### Alternative: Docker
+For a host other than Vercel, use `docker compose up --build`. The same environment variables apply.
+
 ## How results are listed
 
 The UI (`apps/web/components/SearchApp.tsx`) lists results from verdict down to detail:

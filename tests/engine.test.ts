@@ -139,3 +139,38 @@ describe("runSearch med AI (Claude-klienten er en stub)", () => {
     expect(events.at(-1)).toMatchObject({ type: "done", aiUsed: false });
   });
 });
+
+describe("SearchSummary", () => {
+  it("logger ikke søkeordet og regner manglende nøkkel som oppsett, ikke midlertidig feil", async () => {
+    const summary = await runSearch(validateRequest({ query: "Summerbris" }), () => undefined, { hub, aiAvailable: false });
+    expect(JSON.stringify(summary)).not.toMatch(/summerbris/i);
+    expect(summary.sources.patentstyret).toMatchObject({ failed: 1, errorKinds: ["config"] });
+    expect(summary.cacheable).toBe(true);
+  });
+
+  it("markerer resultatet som ikke-cachebart når en kilde feiler midlertidig", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => (String(u).includes("brreg") ? new Response("", { status: 503 }) : fakeRegistries(String(u)))));
+    const summary = await runSearch(validateRequest({ query: "Nedebris" }), () => undefined, { hub, aiAvailable: false });
+    expect(summary.sources.brreg).toMatchObject({ failed: 1, errorKinds: ["transient"] });
+    expect(summary.cacheable).toBe(false);
+  });
+
+  it("summerer tokenbruk fra AI-runder", async () => {
+    const create = vi.fn().mockResolvedValueOnce({
+      model: "claude-opus-5-5",
+      stop_reason: "end_turn",
+      usage: { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 800, cache_creation_input_tokens: 0 },
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            summary: "s", overallRisk: "low", distinctiveness: "d", conflicts: [], variantsSearched: [], suggestions: [], nextSteps: [],
+          }),
+        },
+      ],
+    });
+    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const summary = await runSearch(validateRequest({ query: "Tokenbris" }), () => undefined, { hub, aiAvailable: true, client });
+    expect(summary.usage).toMatchObject({ turns: 1, inputTokens: 1000, outputTokens: 200, cacheReadTokens: 800 });
+  });
+});

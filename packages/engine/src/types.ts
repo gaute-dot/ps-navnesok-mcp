@@ -46,12 +46,36 @@ export type SearchEvent =
       via: "baseline" | "ai";
       ok: boolean;
       error?: string;
+      errorKind?: "config" | "transient";
       total?: number;
       hits: ScoredHit[];
     }
   | { type: "tool"; tool: string; input: Record<string, unknown> }
   | { type: "analysis"; analysis: Analysis; model: string }
   | { type: "error"; message: string; recoverable: boolean }
-  | { type: "done"; overallRisk: RiskLevel; aiUsed: boolean; durationMs: number };
+  | { type: "done"; overallRisk: RiskLevel; aiUsed: boolean; durationMs: number; cached?: boolean };
+
+/** Bruk av AI-modellen i ett søk (til logging og kostnadsoppfølging). */
+export interface AiUsage {
+  turns: number;
+  toolCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+}
+
+/** Oppsummering av ett søk uten søkeordet, trygt å logge. */
+export interface SearchSummary {
+  durationMs: number;
+  aiRequested: boolean;
+  aiUsed: boolean;
+  aiError?: string;
+  overallRisk: RiskLevel;
+  sources: Record<string, { calls: number; ok: number; failed: number; hits: number; errorKinds: string[] }>;
+  usage?: AiUsage;
+  /** Om resultatet kan caches (ingen midlertidige feil hos kildene eller AI-en). */
+  cacheable: boolean;
+}
 
 export type Emit = (event: SearchEvent) => void;

@@ -336,6 +336,7 @@ function Results({ state, onSearch }: { state: SearchState; onSearch: (name: str
         uten registrering, og EU-varemerker og internasjonale registreringer kan gjelde i Norge.
         {state.model ? ` AI-vurderingen er laget med ${state.model}.` : ""}
         {state.durationMs ? ` Søket tok ${(state.durationMs / 1000).toFixed(1)} s.` : ""}
+        {state.cached ? " Resultatet er hentet fra et nylig identisk søk." : ""}
       </p>
     </>
   );

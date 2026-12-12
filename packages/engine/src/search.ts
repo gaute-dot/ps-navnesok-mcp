@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { overallRisk, RISK_ORDER, scoreHit, type RiskLevel, type ScoredHit } from "@navnesok/core";
-import { runAgent, type AgentOptions } from "./agent";
+import { emptyUsage, runAgent, type AgentOptions } from "./agent";
 import { runBaseline } from "./baseline";
 import { McpHub, remoteServersFromEnv } from "./hub";
-import type { Emit, SearchRequest } from "./types";
+import type { Emit, SearchRequest, SearchSummary } from "./types";
 
 export interface EngineOptions extends AgentOptions {
   hub?: McpHub;
@@ -50,12 +50,27 @@ export function validateRequest(raw: unknown): SearchRequest {
  * 1. Første runde mot alle kilder (raskt, uten AI).
  * 2. AI-analyse med variantsøk, risikovurdering og navneforslag.
  */
-export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOptions = {}): Promise<void> {
+export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOptions = {}): Promise<SearchSummary> {
   const started = Date.now();
   const hub = opts.hub ?? (await getHub());
   const collected: ScoredHit[] = [];
+  const sources: SearchSummary["sources"] = {};
+  let transientFailure = false;
   const tap: Emit = (e) => {
-    if (e.type === "source") collected.push(...e.hits);
+    if (e.type === "source") {
+      collected.push(...e.hits);
+      const s = (sources[e.source] ??= { calls: 0, ok: 0, failed: 0, hits: 0, errorKinds: [] });
+      s.calls += 1;
+      s.hits += e.hits.length;
+      if (e.ok) s.ok += 1;
+      else {
+        s.failed += 1;
+        if (e.errorKind && !s.errorKinds.includes(e.errorKind)) s.errorKinds.push(e.errorKind);
+        if (e.errorKind !== "config") transientFailure = true;
+      }
+      // Domener som ikke kunne avgjøres (rate limit, tidsavbrudd) skal ikke caches.
+      if (e.hits.some((h) => "domain" in h && h.status === "unknown" && h.method === "rdap")) transientFailure = true;
+    }
     emit(e);
   };
 
@@ -64,7 +79,9 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
 
   const useAi = req.ai !== false && (opts.aiAvailable ?? aiConfigured());
   let aiUsed = false;
+  let aiError: string | undefined;
   let risk: RiskLevel = overallRisk(collected);
+  const usage = emptyUsage();
 
   if (req.ai !== false && !useAi) {
     emit({
@@ -77,7 +94,7 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   if (useAi) {
     emit({ type: "status", phase: "ai", message: "AI søker etter varianter og vurderer treffene …" });
     try {
-      const { analysis, model } = await runAgent(hub, req, baseline, tap, opts);
+      const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage);
       aiUsed = true;
       emit({ type: "analysis", analysis, model });
       // AI-vurderingen er normalt mer presis enn regelverket, men den kan ikke senke risikoen
@@ -93,12 +110,24 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
           : e instanceof Anthropic.RateLimitError
             ? "AI-analysen er midlertidig overbelastet. Viser treff uten AI-vurdering."
             : `AI-analysen feilet: ${e instanceof Error ? e.message : String(e)}`;
+      aiError = e instanceof Anthropic.APIError ? `api_${e.status ?? "error"}` : e instanceof Error ? e.name : "unknown";
       emit({ type: "error", message, recoverable: true });
     }
   }
 
+  const durationMs = Date.now() - started;
   emit({ type: "status", phase: "done", message: "Ferdig" });
-  emit({ type: "done", overallRisk: risk, aiUsed, durationMs: Date.now() - started });
+  emit({ type: "done", overallRisk: risk, aiUsed, durationMs });
+  return {
+    durationMs,
+    aiRequested: req.ai !== false,
+    aiUsed,
+    aiError,
+    overallRisk: risk,
+    sources,
+    usage: usage.turns > 0 ? usage : undefined,
+    cacheable: !transientFailure && !aiError,
+  };
 }
 
 export { scoreHit };

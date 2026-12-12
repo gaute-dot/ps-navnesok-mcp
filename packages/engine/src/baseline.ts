@@ -19,6 +19,7 @@ export function emitSource(emit: Emit, originalQuery: string, result: SourceResu
     via,
     ok: result.ok,
     error: result.error,
+    errorKind: result.ok ? undefined : (result.errorKind ?? "transient"),
     total: result.total,
     hits: result.hits.map((h) => scoreHit(originalQuery, h, result.query)),
   });
