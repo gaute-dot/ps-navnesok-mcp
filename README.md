@@ -299,6 +299,23 @@ Besides Claude, any service that speaks the OpenAI-compatible format (`/chat/com
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
 
+## Sharing a search
+
+The address follows the search on screen, for example `/?q=Fjellbris&klasser=30,43`. Opening such a link fills in the form and runs the search at once. **Kopier lenke til søket** next to the PDF button copies it.
+
+| Parameter | Meaning | Default |
+|---|---|---|
+| `q` | The name (2–120 characters) | required |
+| `beskrivelse` | Description of goods and services | none |
+| `klasser` | Nice classes, comma-separated | none |
+| `kilder` | `patentstyret`, `brreg`, `norid`, `domains`, comma-separated | all |
+| `ai` | `0` turns off the AI assessment | on |
+
+- Invalid values are dropped, with the same limits as the search API.
+- Classes chosen automatically from the description are written into the address. The link therefore gives the same search, and usually a cache hit.
+- A link that isn't in the cache uses one of the visitor's AI searches for the day, like any other search.
+- Suggested terms are not part of the link.
+
 ## Ready to apply
 
 When a search is done, the section «Klar til å søke?» gathers what the application needs: the mark text, the chosen classes with the suggested terms, and the application fee. Patentstyret takes applications through a form in Altinn that needs a login, so it can't be filled in from a link. Each part has a copy button, and «Kopier alt» copies everything as plain text. Buttons link to the Altinn form and to Patentstyret's advice on preparing an application. With medium or high risk, the section shows a warning first.

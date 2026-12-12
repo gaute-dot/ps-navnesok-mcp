@@ -13,6 +13,7 @@
     "./url": "./src/url.ts",
     "./labels": "./src/labels.ts",
     "./results": "./src/results.ts",
-    "./theme": "./src/theme.ts"
+    "./theme": "./src/theme.ts",
+    "./share": "./src/share.ts"
   }
 }

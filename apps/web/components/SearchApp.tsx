@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
+import { ALL_SOURCES, fromSearchParams, toSearchParams } from "@navnesok/core/share";
 import type { SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
 import { Intro } from "./Intro";
@@ -28,16 +29,19 @@ export function SearchApp() {
   /** Klasser søket valgte selv ut fra beskrivelsen (vises som merknad i resultatet). */
   const [autoClasses, setAutoClasses] = useState<AutoClasses | null>(null);
 
-  const run = async (q: string) => {
+  /** Skjemaet slik det er nå. Lenker gir verdiene direkte, før tilstanden er oppdatert. */
+  type Form = { description: string; classes: number[]; sources: Record<SourceKey, boolean>; ai: boolean };
+
+  const run = async (q: string, form: Form = { description, classes, sources, ai }) => {
     if (q.trim().length < 2) return;
-    const desc = description.trim();
-    let niceClasses = classes;
+    const desc = form.description.trim();
+    let niceClasses = form.classes;
     let auto: AutoClasses | null = null;
     // Beskrivelse uten valgte klasser, og «Foreslå klasser» er ikke brukt for denne beskrivelsen:
     // hent forslag først, så søket vurderes mot klassene. Har brukeren fått forslag og fjernet
     // alle klassene, respekteres det.
-    if (!classes.length && desc.length >= MIN_DESCRIPTION && !suggestions.result) {
-      const r = await suggestions.suggest(desc, ai);
+    if (!form.classes.length && desc.length >= MIN_DESCRIPTION && !suggestions.result) {
+      const r = await suggestions.suggest(desc, form.ai);
       if (r) {
         niceClasses = likelyClasses(r).sort((a, b) => a - b);
         setClasses(niceClasses);
@@ -52,12 +56,51 @@ export function SearchApp() {
       query: q.trim(),
       description: desc || undefined,
       niceClasses,
-      sources: (Object.keys(sources) as SourceKey[]).filter((k) => sources[k]),
+      sources: (Object.keys(form.sources) as SourceKey[]).filter((k) => form.sources[k]),
       tlds: DEFAULT_TLDS,
-      ai,
+      ai: form.ai,
     };
     void search(req);
   };
+
+  // Et søk fra en lenke (/?q=…) starter med en gang. Ref-en hindrer dobbel start i utviklingsmodus.
+  const fromLink = useRef(false);
+  useEffect(() => {
+    if (fromLink.current) return;
+    fromLink.current = true;
+    const shared = fromSearchParams(new URLSearchParams(window.location.search));
+    if (!shared) return;
+    const form: Form = {
+      description: shared.description ?? "",
+      classes: shared.niceClasses,
+      sources: Object.fromEntries((Object.keys(sources) as SourceKey[]).map((k) => [k, shared.sources.includes(k)])) as Record<SourceKey, boolean>,
+      ai: shared.ai,
+    };
+    setQuery(shared.query);
+    setDescription(form.description);
+    setClasses(form.classes);
+    setSources(form.sources);
+    setAi(form.ai);
+    void run(shared.query, form);
+    // Kjøres bare ved første visning.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Adressen følger søket som vises, så den kan kopieres eller bokmerkes. replaceState: Tilbake-knappen
+  // skal ikke gå gjennom hvert søk.
+  useEffect(() => {
+    const r = state.request;
+    if (!r) return;
+    const params = toSearchParams({
+      query: r.query,
+      description: r.description,
+      niceClasses: r.niceClasses ?? [],
+      sources: r.sources ?? [...ALL_SOURCES],
+      ai: r.ai !== false,
+    });
+    // Kommaer er lov i adressen og gjør lenken lettere å lese.
+    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString().replace(/%2C/g, ",")}`);
+  }, [state.request]);
 
   /** Samme søk med andre klasser, startet fra listen «Alle treff». */
   const searchWithClasses = (cls: number[]) => {
