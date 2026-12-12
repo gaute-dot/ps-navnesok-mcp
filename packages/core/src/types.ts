@@ -93,6 +93,10 @@ export interface SourceResult<T extends Hit = Hit> {
   /** «config» = oppsettfeil (f.eks. manglende nøkkel), «transient» = midlertidig feil hos kilden. */
   errorKind?: "config" | "transient";
   total?: number;
+  /** Kilden har flere treff enn som ble hentet. Treff kan mangle. */
+  truncated?: boolean;
+  /** Merknad om resultatet, f.eks. at en side ikke kunne hentes. */
+  note?: string;
   hits: T[];
 }
 

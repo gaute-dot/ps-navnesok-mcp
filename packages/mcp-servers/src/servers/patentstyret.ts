@@ -160,9 +160,31 @@ export function mapTrademark(caseObj: Json): TrademarkHit | null {
   };
 }
 
+/** Treff per side mot Patentstyret, og hvor mange treff som hentes totalt per søk. */
+export const PAGE_SIZE = 50;
+export const DEFAULT_MAX_HITS = 150;
+const MAX_HITS_LIMIT = 300;
+
+/** Registerets totale antall treff, hvis svaret oppgir det i et felt på toppnivå. */
+export function registerTotal(data: unknown): number | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  for (const [k, v] of Object.entries(data as Json)) {
+    if (/^(total|totalcount|totalhits|totalelements|totalresults|numberofhits|hitcount|count)$/i.test(k)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0) return n;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Søker i varemerkeregisteret og blar gjennom sidene til `maxHits` treff er hentet eller
+ * registeret ikke har flere. Klassefilteret brukes etter at sidene er hentet.
+ * Mislykkede og ufullstendige svar caches ikke.
+ */
 export async function searchTrademarks(
   query: string,
-  opts: { pageSize?: number; niceClasses?: number[]; apiKey?: string } = {},
+  opts: { maxHits?: number; niceClasses?: number[]; apiKey?: string; pageSize?: number } = {},
 ): Promise<SourceResult<TrademarkHit>> {
   const apiKey = opts.apiKey ?? process.env.PATENTSTYRET_API_KEY;
   if (!apiKey) {
@@ -175,33 +197,70 @@ export async function searchTrademarks(
       hits: [],
     };
   }
-  const pageSize = Math.min(Math.max(opts.pageSize ?? 25, 1), 100);
-  const key = `${query.toLowerCase()}|${pageSize}|${(opts.niceClasses ?? []).join(",")}`;
-  return cache.wrap(key, async () => {
-    try {
-      const res = await fetchWithTimeout(API_URL, {
-        method: "POST",
-        timeoutMs: 12_000,
-        headers: { "Ocp-Apim-Subscription-Key": apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ trademarkText: query, pageSize, pageNumber: 0 }),
-      });
-      if (res.status === 404) return { source: "patentstyret" as const, query, ok: true, total: 0, hits: [] };
-      if (!res.ok) throw new HttpError(res.status, `Patentstyret svarte ${res.status}`);
-      const data = (await res.json()) as unknown;
-      let hits = extractCases(data)
-        .map(mapTrademark)
-        .filter((h): h is TrademarkHit => h !== null);
+  const maxHits = Math.min(Math.max(opts.maxHits ?? DEFAULT_MAX_HITS, 1), MAX_HITS_LIMIT);
+  const pageSize = Math.min(Math.max(opts.pageSize ?? PAGE_SIZE, 1), 100, maxHits);
+  const key = `${query.toLowerCase()}|${maxHits}|${pageSize}|${(opts.niceClasses ?? []).join(",")}`;
+
+  return cache.wrap(
+    key,
+    async () => {
+      const byId = new Map<string, TrademarkHit>();
+      let total: number | undefined;
+      let more = false;
+      let note: string | undefined;
+      try {
+        for (let page = 0; byId.size < maxHits; page++) {
+          const res = await fetchWithTimeout(API_URL, {
+            method: "POST",
+            timeoutMs: 12_000,
+            headers: { "Ocp-Apim-Subscription-Key": apiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ trademarkText: query, pageSize, pageNumber: page }),
+          });
+          if (res.status === 404) break;
+          if (!res.ok) throw new HttpError(res.status, `Patentstyret svarte ${res.status}`);
+          const data = (await res.json()) as unknown;
+          total ??= registerTotal(data);
+          const cases = extractCases(data);
+          const before = byId.size;
+          for (const h of cases.map(mapTrademark)) if (h && !byId.has(h.id)) byId.set(h.id, h);
+          const full = cases.length >= pageSize;
+          // Stopp når siden ikke er full, eller når en side bare ga treff vi allerede har
+          // (da ignorerer API-et trolig sidenummeret).
+          if (!full || byId.size === before) break;
+          more = byId.size >= maxHits;
+        }
+      } catch (e) {
+        if (byId.size === 0) {
+          return { source: "patentstyret" as const, query, ok: false, error: errorMessage(e), hits: [] };
+        }
+        // Første side(r) kom, en senere side feilet: vis det vi har, men si fra.
+        more = true;
+        note = `Ikke alle sider fra Patentstyret kunne hentes (${errorMessage(e)}). Treff kan mangle.`;
+      }
+
+      let hits = [...byId.values()].slice(0, maxHits);
+      const fetched = hits.length;
       if (opts.niceClasses?.length) {
         // Ta med beslektede klasser: forvekslingsfare kan oppstå på tvers av klasser.
-        const wanted = new Set(opts.niceClasses.flatMap((c) => [c, ...relatedClasses(c).filter((r) => r.strength === "close").map((r) => r.class)]));
+        const wanted = new Set(
+          opts.niceClasses.flatMap((c) => [c, ...relatedClasses(c).filter((r) => r.strength === "close").map((r) => r.class)]),
+        );
         // Behold merker uten klasseinformasjon, de kan fortsatt være relevante.
         hits = hits.filter((h) => !h.classes.length || h.classes.some((c) => wanted.has(c)));
       }
-      return { source: "patentstyret" as const, query, ok: true, total: hits.length, hits };
-    } catch (e) {
-      return { source: "patentstyret" as const, query, ok: false, error: errorMessage(e), hits: [] };
-    }
-  });
+      const truncated = more || (total !== undefined && total > fetched);
+      return {
+        source: "patentstyret" as const,
+        query,
+        ok: true,
+        total: total ?? fetched,
+        ...(truncated ? { truncated: true } : {}),
+        ...(note ? { note } : truncated ? { note: `Viser de første ${fetched} treffene fra Patentstyret. Registeret har flere.` } : {}),
+        hits,
+      };
+    },
+    (r) => r.ok && !r.note?.startsWith("Ikke alle sider"),
+  );
 }
 
 export function createPatentstyretServer(): McpServer {
@@ -221,7 +280,13 @@ export function registerPatentstyretTools(server: McpServer): void {
         "Registerets tekstsøk er ikke fonetisk: søk derfor også på stavevarianter, lydlike former og deler av sammensatte navn.",
       inputSchema: {
         text: z.string().min(1).describe("Merketeksten det skal søkes etter"),
-        pageSize: z.number().int().min(1).max(100).optional().describe("Maks antall treff (standard 25)"),
+        maxHits: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_HITS_LIMIT)
+          .optional()
+          .describe(`Maks antall treff som hentes, side for side (standard ${DEFAULT_MAX_HITS}). Svaret sier fra (truncated) hvis registeret har flere.`),
         niceClasses: z
           .array(z.number().int().min(1).max(45))
           .optional()
@@ -229,7 +294,7 @@ export function registerPatentstyretTools(server: McpServer): void {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ text: q, pageSize, niceClasses }) => toolResult(await searchTrademarks(q, { pageSize, niceClasses })),
+    async ({ text: q, maxHits, niceClasses }) => toolResult(await searchTrademarks(q, { maxHits, niceClasses })),
   );
 
 }

@@ -65,6 +65,9 @@ export type SearchEvent =
       error?: string;
       errorKind?: "config" | "transient";
       total?: number;
+      /** Kilden har flere treff enn som ble hentet. */
+      truncated?: boolean;
+      note?: string;
       hits: ScoredHit[];
     }
   | { type: "tool"; tool: string; input: Record<string, unknown> }

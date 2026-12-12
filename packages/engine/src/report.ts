@@ -147,7 +147,7 @@ export const reportSchema = z.object({
   errors: list(cut(400), 20).optional(),
   /** Hvilke kilder som svarte. En kilde som ikke svarte, betyr at treff kan mangle. */
   sources: z
-    .partialRecord(z.enum(["patentstyret", "brreg", "norid", "domains"]), z.object({ ok: z.boolean() }))
+    .partialRecord(z.enum(["patentstyret", "brreg", "norid", "domains"]), z.object({ ok: z.boolean(), truncated: optBool.optional() }))
     .optional()
     .catch(undefined),
   /** Tidspunktet søket ble gjort (ISO). */
@@ -430,6 +430,12 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   const down = (Object.entries(data.sources ?? {}) as [keyof typeof SOURCE_NAME, { ok: boolean }][])
     .filter(([, v]) => !v.ok)
     .map(([k]) => SOURCE_NAME[k]);
+  const partial = (Object.entries(data.sources ?? {}) as [keyof typeof SOURCE_NAME, { ok: boolean; truncated?: boolean }][])
+    .filter(([, v]) => v.ok && v.truncated)
+    .map(([k]) => SOURCE_NAME[k]);
+  if (partial.length) {
+    w.text(`${partial.join(" og ")} hadde flere treff enn søket hentet. Treff kan mangle.`, { bold: true, color: C.medium });
+  }
   if (down.length) {
     w.text(`Svarte ikke: ${down.join(", ")}. Treff derfra mangler, og vurderingen er ufullstendig.`, { bold: true, color: C.high });
   }

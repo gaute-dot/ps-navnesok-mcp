@@ -359,8 +359,8 @@ function SourceStatus({ state }: { state: SearchState }) {
       {keys.map((k) => {
         const s = state.sources[k]!;
         return (
-          <span key={k} className={`tag ${s.ok ? "tag--low" : "tag--high"}`} title={s.error}>
-            {SOURCE_NAMES[k]}: {s.ok ? "svarte" : "ikke tilgjengelig"}
+          <span key={k} className={`tag ${!s.ok ? "tag--high" : s.truncated ? "tag--medium" : "tag--low"}`} title={s.error ?? s.notes?.join(" ")}>
+            {SOURCE_NAMES[k]}: {s.ok ? (s.truncated ? "svarte, flere treff finnes" : "svarte") : "ikke tilgjengelig"}
           </span>
         );
       })}
@@ -370,11 +370,28 @@ function SourceStatus({ state }: { state: SearchState }) {
 
 function SourceNotice({ state, source }: { state: SearchState; source: SourceKey }) {
   const s = state.sources[source];
-  if (!s || s.ok || !s.error) return null;
+  if (!s) return null;
+  if (!s.ok && s.error) {
+    return (
+      <p className="notice">
+        <strong>{SOURCE_NAMES[source]} svarte ikke:</strong> {s.error}
+      </p>
+    );
+  }
+  if (!s.notes?.length) return null;
   return (
-    <p className="notice">
-      <strong>{SOURCE_NAMES[source]} svarte ikke:</strong> {s.error}
-    </p>
+    <div className="notice">
+      <strong>{SOURCE_NAMES[source]}:</strong>
+      {s.notes.length === 1 ? (
+        ` ${s.notes[0]}`
+      ) : (
+        <ul>
+          {s.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

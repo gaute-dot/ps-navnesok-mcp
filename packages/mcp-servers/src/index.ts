@@ -13,6 +13,9 @@ export {
   searchTrademarks,
   mapTrademark,
   extractCases,
+  registerTotal,
+  PAGE_SIZE,
+  DEFAULT_MAX_HITS,
 } from "./servers/patentstyret";
 export { createNoridServer, registerNoridTools, checkNoDomains, noDomainsForName } from "./servers/norid";
 export { createDomainsServer, registerDomainsTools, checkDomains } from "./servers/domains";

@@ -27,6 +27,8 @@ export function emitSource(
     error: result.error,
     errorKind: result.ok ? undefined : (result.errorKind ?? "transient"),
     total: result.total,
+    ...(result.truncated ? { truncated: true } : {}),
+    ...(result.note ? { note: result.note } : {}),
     hits: result.hits.map((h) => scoreHit(originalQuery, h, result.query, ctx)),
   });
 }

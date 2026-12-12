@@ -51,11 +51,15 @@ export class TtlCache<V> {
     this.store.set(key, { value, expires: Date.now() + this.ttlMs });
   }
 
-  async wrap(key: string, fn: () => Promise<V>): Promise<V> {
+  /**
+   * Henter fra cachen, eller kjører `fn` og lagrer svaret. `shouldCache` avgjør om svaret lagres:
+   * feil og ufullstendige svar skal ikke caches, ellers ser alle søk etter samme navn feilen til TTL-en går ut.
+   */
+  async wrap(key: string, fn: () => Promise<V>, shouldCache: (v: V) => boolean = () => true): Promise<V> {
     const hit = this.get(key);
     if (hit !== undefined) return hit;
     const v = await fn();
-    this.set(key, v);
+    if (shouldCache(v)) this.set(key, v);
     return v;
   }
 }

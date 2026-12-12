@@ -43,7 +43,7 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
           sources: Object.fromEntries(
             Object.entries(state.sources)
               .filter(([k]) => ["patentstyret", "brreg", "norid", "domains"].includes(k))
-              .map(([k, v]) => [k, { ok: v.ok }]),
+              .map(([k, v]) => [k, { ok: v.ok, truncated: v.truncated }]),
           ),
         }),
       });
