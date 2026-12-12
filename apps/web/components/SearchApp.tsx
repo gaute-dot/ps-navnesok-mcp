@@ -5,6 +5,7 @@ import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
 import type { ConflictFactors, SearchRequest } from "@navnesok/engine";
+import { ApplyPanel } from "./ApplyPanel";
 import { ClassPicker } from "./ClassPicker";
 import { useSearch, type SearchState } from "./useSearch";
 
@@ -41,6 +42,7 @@ export function SearchApp() {
   const [query, setQuery] = useState("");
   const [description, setDescription] = useState("");
   const [classes, setClasses] = useState<number[]>([]);
+  const [terms, setTerms] = useState<Record<number, string[]>>({});
   const [sources, setSources] = useState<Record<SourceKey, boolean>>({
     patentstyret: true,
     brreg: true,
@@ -102,6 +104,7 @@ export function SearchApp() {
               onDescription={setDescription}
               classes={classes}
               onClasses={setClasses}
+              onTerms={setTerms}
               ai={ai}
             />
 
@@ -140,7 +143,7 @@ export function SearchApp() {
       </section>
 
       <main className="results container" aria-live="polite">
-        {state.phase === "idle" ? <Intro /> : <Results state={state} />}
+        {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} />}
       </main>
     </>
   );
@@ -171,7 +174,7 @@ function Intro() {
   );
 }
 
-function Results({ state }: { state: SearchState }) {
+function Results({ state, terms }: { state: SearchState; terms: Record<number, string[]> }) {
   const hits = useMemo(() => [...state.hits.values()], [state.hits]);
   const byId = useMemo(() => new Map(hits.map((h) => [h.id, h])), [hits]);
 
@@ -287,6 +290,15 @@ function Results({ state }: { state: SearchState }) {
             ))}
           </ol>
         </section>
+      )}
+
+      {state.phase === "done" && state.request && (
+        <ApplyPanel
+          name={state.request.query}
+          classes={state.request.niceClasses ?? []}
+          terms={terms}
+          risk={state.overallRisk ?? "none"}
+        />
       )}
 
       <p className="disclaimer">

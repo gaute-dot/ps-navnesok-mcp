@@ -21,12 +21,15 @@ export function ClassPicker({
   onDescription,
   classes,
   onClasses,
+  onTerms,
   ai,
 }: {
   description: string;
   onDescription: (d: string) => void;
   classes: number[];
   onClasses: (c: number[]) => void;
+  /** Betegnelsene per klasse fra siste forslag, til «Klar til å søke?». */
+  onTerms?: (t: Record<number, string[]>) => void;
   ai: boolean;
 }) {
   const [result, setResult] = useState<Result | null>(null);
@@ -49,6 +52,7 @@ export function ClassPicker({
       const body = (await res.json()) as Result & { error?: string };
       if (!res.ok) throw new Error(body.error ?? `Klasseforslaget feilet (${res.status})`);
       setResult(body);
+      onTerms?.(Object.fromEntries(body.suggestions.map((s) => [s.class, s.terms])));
       // Klassene som åpenbart eller trolig trengs, velges automatisk.
       onClasses(
         [...new Set([...classes, ...body.suggestions.filter((s) => s.confidence !== "low").map((s) => s.class)])].sort(
