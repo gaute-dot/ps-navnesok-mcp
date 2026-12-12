@@ -1,4 +1,4 @@
-import { buildReport, checkLimits, clientIp, guardConfigFromEnv, logSearch, validateReport } from "@navnesok/engine";
+import { ReportValidationError, buildReport, checkLimits, clientIp, guardConfigFromEnv, logSearch, validateReport } from "@navnesok/engine";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /** Største tillatte forespørsel (byte). Et søk med mange treff er godt under dette. */
-const MAX_BODY = 512 * 1024;
+const MAX_BODY = 2 * 1024 * 1024;
 
 /**
  * POST /api/report
@@ -23,9 +23,10 @@ export async function POST(request: Request): Promise<Response> {
   let data;
   try {
     data = validateReport(JSON.parse(raw));
-  } catch {
-    logSearch({ event: "report", outcome: "invalid" });
-    return Response.json({ error: "Ugyldige rapportdata." }, { status: 400 });
+  } catch (e) {
+    const field = e instanceof ReportValidationError ? e.path : "json";
+    logSearch({ event: "report", outcome: "invalid", error: field });
+    return Response.json({ error: `Rapporten kunne ikke lages: ugyldige data${field ? ` i «${field}»` : ""}.` }, { status: 400 });
   }
 
   let decision;

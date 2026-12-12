@@ -106,12 +106,57 @@ describe("PDF-rapport", () => {
 
   it("avviser ugyldige data", () => {
     expect(() => validateReport({ query: "x" })).toThrow();
-    expect(() => validateReport({ ...sample(), classes: [99] })).toThrow();
+    expect(validateReport({ ...sample(), classes: [99] }).classes).toEqual([]);
     expect(() => validateReport({ ...sample(), query: "a".repeat(500) })).toThrow();
   });
 
   it("fjerner ukjente felt", () => {
     const d = validateReport({ ...sample(), evil: "<script>" } as unknown);
     expect("evil" in d).toBe(false);
+  });
+});
+
+describe("tolerant validering", () => {
+  it("godtar null-felt, lange tekster og ukjente verdier", () => {
+    const d = validateReport({
+      query: "Fjellbris",
+      classes: [3, 0, 99],
+      overallRisk: "high",
+      relativeRisk: "noe rart",
+      absoluteRisk: "medium",
+      absolute: null,
+      model: null,
+      errors: ["x".repeat(2000)],
+      analysis: {
+        summary: "s".repeat(10000),
+        relativeRisk: "high",
+        absoluteGrounds: { risk: "medium", assessment: "a", findings: [{ word: "bris", issue: "descriptive_scent", explanation: "e" }] },
+        conflicts: Array.from({ length: 50 }, (_, i) => ({
+          hitId: `tm-${i}`,
+          risk: "medium",
+          reason: "r",
+          factors: { visual: "high", aural: "very high", conceptual: "low", goodsServices: "identical", earlierMarkStrength: "normal" },
+        })),
+        variantsSearched: Array.from({ length: 60 }, (_, i) => `v${i}`),
+        nextSteps: ["a"],
+      },
+      hits: [
+        { source: "patentstyret", id: "t1", name: "FJELLBRIS", owner: null, status: null, active: true, classes: [3], markType: "annet", similarity: { kind: "identical", score: 1, reason: "Identisk" }, risk: "high", matchedQuery: "Fjellbris", goods: [{ class: 3, text: "y".repeat(1000) }] },
+        { source: "patentstyret", id: "bad" },
+      ],
+    });
+    expect(d.classes).toEqual([3]);
+    expect(d.relativeRisk).toBe("none");
+    expect(d.absolute).toBeUndefined();
+    expect(d.errors![0]!.length).toBeLessThanOrEqual(400);
+    expect(d.analysis!.summary.length).toBeLessThanOrEqual(4000);
+    expect(d.analysis!.conflicts.length).toBe(40);
+    expect(d.analysis!.conflicts[0]!.factors.aural).toBe("none");
+    expect(d.hits).toHaveLength(1);
+    expect(d.hits[0]!.source).toBe("patentstyret");
+  });
+
+  it("navngir feltet når navnet mangler", () => {
+    expect(() => validateReport({ hits: [] })).toThrow(/query/);
   });
 });

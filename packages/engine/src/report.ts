@@ -14,124 +14,162 @@ import type { Analysis, ConflictFactors } from "./types";
  * slik at søket ikke kjøres på nytt. Innholdet valideres og begrenses før det tegnes.
  */
 
-const risk = z.enum(["high", "medium", "low", "none"]);
-const str = (max: number) => z.string().max(max);
-const optStr = (max: number) => z.string().max(max).optional();
+// Skjemaet er tolerant: data kommer fra våre egne kilder og AI-en via nettleseren, og formen kan
+// variere (tomme felt, lange tekster). For lang tekst kortes av, tomme verdier blir utelatt, og et
+// enkelt treff som ikke passer, hoppes over i stedet for at hele rapporten avvises.
+const cut = (max: number) => z.string().transform((s) => s.slice(0, max));
+const optCut = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => (v == null ? undefined : v.slice(0, max)))
+    .catch(undefined);
+const optBool = z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined);
 
-const similarity = z.object({ kind: str(20), score: z.number().min(0).max(1), reason: str(400) });
+/** Liste der elementer som ikke passer, hoppes over, og som kortes av til `max`. */
+function list<T extends z.ZodType>(item: T, max: number) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .transform((a) =>
+      a.flatMap((x) => {
+        const r = item.safeParse(x);
+        return r.success ? [r.data as z.output<T>] : [];
+      }).slice(0, max),
+    );
+}
+
+const riskLevel = z.enum(["high", "medium", "low", "none"]);
+const classNo = z.number().int().min(1).max(45);
+const similarity = z.object({ kind: cut(20), score: z.number(), reason: cut(400) });
 const hitBase = {
-  id: str(200),
+  id: cut(300),
   similarity,
-  risk,
-  matchedQuery: str(200),
-  classRelation: z.enum(["same", "related", "weak", "unrelated", "unknown"]).optional(),
+  risk: riskLevel,
+  matchedQuery: cut(200).catch(""),
+  classRelation: z.enum(["same", "related", "weak", "unrelated", "unknown"]).optional().catch(undefined),
 };
 const trademark = z.object({
   ...hitBase,
   source: z.literal("patentstyret"),
-  name: str(300),
-  applicationNumber: optStr(40),
-  registrationNumber: optStr(40),
-  status: optStr(100),
-  active: z.boolean(),
-  classes: z.array(z.number().int().min(1).max(45)).max(45),
-  owner: optStr(300),
-  markType: z.enum(["ord", "kombinert", "figur", ""]).optional(),
-  url: optStr(500),
-  applicationDate: optStr(40),
-  registrationDate: optStr(40),
-  expiryDate: optStr(40),
-  international: z.boolean().optional(),
-  goods: z.array(z.object({ class: z.number().int(), text: str(400) })).max(45).optional(),
-  disclaimer: optStr(500),
-  acquiredDistinctiveness: z.boolean().optional(),
+  name: cut(300),
+  applicationNumber: optCut(40),
+  registrationNumber: optCut(40),
+  status: optCut(100),
+  active: z.boolean().catch(true),
+  classes: list(classNo, 45),
+  owner: optCut(300),
+  url: optCut(500),
+  applicationDate: optCut(40),
+  registrationDate: optCut(40),
+  expiryDate: optCut(40),
+  international: optBool,
+  goods: list(z.object({ class: z.number().int(), text: cut(400) }), 45).optional(),
+  disclaimer: optCut(500),
+  acquiredDistinctiveness: optBool,
 });
 const company = z.object({
   ...hitBase,
   source: z.literal("brreg"),
-  name: str(300),
-  orgnr: str(20),
-  orgForm: optStr(20),
-  municipality: optStr(100),
-  industry: optStr(300),
-  industryCode: optStr(20),
-  registered: optStr(40),
-  active: z.boolean(),
-  status: z.enum(["aktiv", "konkurs", "under avvikling", "slettet"]),
-  subunit: z.boolean(),
-  url: str(500),
+  name: cut(300),
+  orgnr: cut(20),
+  orgForm: optCut(40),
+  municipality: optCut(100),
+  industry: optCut(300),
+  industryCode: optCut(20),
+  registered: optCut(40),
+  active: z.boolean().catch(true),
+  status: cut(40).catch("aktiv"),
+  subunit: z.boolean().catch(false),
+  url: cut(500).catch(""),
 });
 const domain = z.object({
   ...hitBase,
   source: z.enum(["norid", "domains"]),
-  domain: str(300),
-  tld: str(40),
-  status: z.enum(["available", "taken", "unknown"]),
-  method: z.enum(["rdap", "dns", "none"]),
-  registrar: optStr(200),
-  registered: optStr(40),
-  note: optStr(300),
+  domain: cut(300),
+  tld: cut(40).catch(""),
+  status: z.enum(["available", "taken", "unknown"]).catch("unknown"),
+  method: cut(20).catch("none"),
+  registrar: optCut(200),
+  registered: optCut(40),
+  note: optCut(300),
 });
-const level = z.enum(["identical", "high", "medium", "low", "none"]);
+const level = z.enum(["identical", "high", "medium", "low", "none"]).catch("none");
+const finding = z.object({ word: cut(100), issue: cut(40), explanation: cut(600) });
 const analysis = z.object({
-  summary: str(3000),
-  relativeRisk: z.enum(["high", "medium", "low"]),
+  summary: cut(4000),
+  relativeRisk: z.enum(["high", "medium", "low"]).catch("medium"),
   absoluteGrounds: z.object({
-    risk: z.enum(["high", "medium", "low"]),
-    assessment: str(3000),
-    findings: z.array(z.object({ word: str(100), issue: str(40), explanation: str(600) })).max(20),
+    risk: z.enum(["high", "medium", "low"]).catch("medium"),
+    assessment: cut(4000),
+    findings: list(finding, 20),
   }),
-  conflicts: z
-    .array(
-      z.object({
-        hitId: str(200),
-        risk: z.enum(["high", "medium", "low"]),
-        reason: str(1500),
-        factors: z.object({
-          visual: level,
-          aural: level,
-          conceptual: level,
-          goodsServices: z.enum(["identical", "similar", "weak", "dissimilar", "unknown"]),
-          earlierMarkStrength: z.enum(["high", "normal", "low", "unknown"]),
-        }),
+  conflicts: list(
+    z.object({
+      hitId: cut(300),
+      risk: z.enum(["high", "medium", "low"]),
+      reason: cut(2000),
+      factors: z.object({
+        visual: level,
+        aural: level,
+        conceptual: level,
+        goodsServices: z.enum(["identical", "similar", "weak", "dissimilar", "unknown"]).catch("unknown"),
+        earlierMarkStrength: z.enum(["high", "normal", "low", "unknown"]).catch("unknown"),
       }),
-    )
-    .max(30),
-  variantsSearched: z.array(str(200)).max(30),
-  nextSteps: z.array(str(600)).max(15),
+    }),
+    40,
+  ),
+  variantsSearched: list(cut(200), 40),
+  nextSteps: list(cut(800), 15),
 });
 
 export const reportSchema = z.object({
   query: z.string().trim().min(2).max(120),
-  description: optStr(2000),
-  classes: z.array(z.number().int().min(1).max(45)).max(45),
-  terms: z.record(z.string(), z.array(str(300)).max(40)).optional(),
-  overallRisk: risk,
-  relativeRisk: risk,
-  absoluteRisk: risk,
+  description: optCut(2000),
+  classes: list(classNo, 45),
+  terms: z.record(z.string(), list(cut(300), 40)).optional().catch(undefined),
+  overallRisk: riskLevel.catch("none"),
+  relativeRisk: riskLevel.catch("none"),
+  absoluteRisk: riskLevel.catch("none"),
   absolute: z
     .object({
       risk: z.enum(["high", "medium", "low"]),
-      summary: str(2000),
-      findings: z.array(z.object({ word: str(100), issue: str(40), explanation: str(600) })).max(20),
-      classes: z.array(z.number().int()).max(45),
+      summary: cut(3000),
+      findings: list(finding, 20),
+      classes: list(z.number().int(), 45),
     })
-    .optional(),
-  analysis: analysis.optional(),
-  model: optStr(100),
-  hits: z.array(z.discriminatedUnion("source", [trademark, company, domain])).max(200),
-  errors: z.array(str(300)).max(20).optional(),
+    .nullish()
+    .transform((v) => v ?? undefined)
+    .catch(undefined),
+  analysis: analysis.nullish().transform((v) => v ?? undefined).catch(undefined),
+  model: optCut(100),
+  hits: list(z.discriminatedUnion("source", [trademark, company, domain]), 200),
+  errors: list(cut(400), 20).optional(),
   /** Hvilke kilder som svarte. En kilde som ikke svarte, betyr at treff kan mangle. */
-  sources: z.partialRecord(z.enum(["patentstyret", "brreg", "norid", "domains"]), z.object({ ok: z.boolean() })).optional(),
+  sources: z
+    .partialRecord(z.enum(["patentstyret", "brreg", "norid", "domains"]), z.object({ ok: z.boolean() }))
+    .optional()
+    .catch(undefined),
   /** Tidspunktet søket ble gjort (ISO). */
-  searchedAt: optStr(40),
+  searchedAt: optCut(40),
 });
 
 export type ReportData = z.infer<typeof reportSchema>;
 
+export class ReportValidationError extends Error {
+  constructor(readonly path: string) {
+    super(`Ugyldige rapportdata${path ? ` (${path})` : ""}`);
+    this.name = "ReportValidationError";
+  }
+}
+
 export function validateReport(body: unknown): ReportData {
   const r = reportSchema.safeParse(body);
-  if (!r.success) throw new Error("Ugyldige rapportdata");
+  if (!r.success) {
+    // Bare stien til feltet, aldri verdien (den kan inneholde søkeordet).
+    const path = r.error.issues[0]?.path.join(".") ?? "";
+    throw new ReportValidationError(path);
+  }
   return r.data;
 }
 
