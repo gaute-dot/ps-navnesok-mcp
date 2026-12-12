@@ -14,6 +14,7 @@ import {
   type SearchRequest,
 } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
+import { getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -48,6 +49,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = clientIp(request.headers);
+  const model = resolveModels(await getSettingsCached(store)).search;
 
   // 1. Minuttgrense (gjelder også svar fra cachen)
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
@@ -61,7 +63,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const cached = async (r: SearchRequest, notices: SearchEvent[] = []): Promise<Response | null> => {
     if (cfg.cacheTtlSeconds <= 0) return null;
-    const hit = await store.get(cacheKey(r, r.ai !== false)).catch(() => null);
+    const hit = await store.get(cacheKey(r, r.ai !== false, model)).catch(() => null);
     if (!hit) return null;
     const events = (JSON.parse(hit) as SearchEvent[]).map((e) => (e.type === "done" ? { ...e, cached: true } : e));
     logSearch({ event: "search", outcome: "cached", queryLength: r.query.length, aiRequested: r.ai !== false, store: store.kind });
@@ -95,7 +97,7 @@ export async function POST(request: Request): Promise<Response> {
       if (ruleCached) return ruleCached;
     }
   }
-  const key = cacheKey(req, req.ai !== false);
+  const key = cacheKey(req, req.ai !== false, model);
 
   // 3. Kjør søket og strøm hendelsene
   const encoder = new TextEncoder();
@@ -116,7 +118,7 @@ export async function POST(request: Request): Promise<Response> {
       };
       notices.forEach(emit);
       try {
-        const summary = await runSearch(req, emit, { signal: abort.signal });
+        const summary = await runSearch(req, emit, { signal: abort.signal, model });
         logSearch({
           event: "search",
           outcome: "ok",

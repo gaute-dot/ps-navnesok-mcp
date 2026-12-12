@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { contrastProblems, isHexColor, resolveColors, THEME_COLORS, type ThemeColor } from "@navnesok/core/theme";
+import type { ClaudeModel } from "@navnesok/engine";
 import type { SiteSettings } from "@/lib/settings";
 
 type Status = "loading" | "login" | "disabled" | "ready";
-type Loaded = { settings: SiteSettings; store: "redis" | "memory" };
+type AiInfo = { configured: boolean; models: ClaudeModel[]; defaultModel: string; inUse: { search: string; classes: string } };
+type Loaded = { settings: SiteSettings; store: "redis" | "memory"; ai?: AiInfo };
 
 const GROUPS = [...new Set(THEME_COLORS.map((c) => c.group))];
 
@@ -61,6 +63,9 @@ export function AdminPanel() {
   if (status === "login") return <Login onDone={load} />;
   if (!loaded) return null;
 
+  // Svarene fra fontruten har ikke modellinformasjonen; behold den.
+  const save = (l: Loaded) => setLoaded((prev) => ({ ...prev, ...l, ai: l.ai ?? prev?.ai }));
+
   const logout = async () => {
     await api("/api/admin/logout", { method: "POST" });
     clearPreview();
@@ -85,8 +90,9 @@ export function AdminPanel() {
           Upstash Redis for å lagre dem varig.
         </p>
       )}
-      <Colors loaded={loaded} onSaved={setLoaded} />
-      <Font loaded={loaded} onSaved={setLoaded} />
+      <Colors loaded={loaded} onSaved={save} />
+      <Font loaded={loaded} onSaved={save} />
+      {loaded.ai && <Models loaded={loaded} ai={loaded.ai} onSaved={save} />}
     </>
   );
 }
@@ -150,7 +156,7 @@ function Colors({ loaded, onSaved }: { loaded: Loaded; onSaved: (l: Loaded) => v
     const r = await api<Loaded>("/api/admin/settings", { method: "PUT", body: JSON.stringify({ colors }) });
     setBusy(false);
     if (!r.ok) return setMessage(r.body.error ?? "Lagringen feilet.");
-    onSaved({ settings: r.body.settings, store: r.body.store });
+    onSaved(r.body);
     reloadThemeCss();
     setMessage("Fargene er lagret.");
   };
@@ -315,6 +321,78 @@ function Font({ loaded, onSaved }: { loaded: Loaded; onSaved: (l: Loaded) => voi
       </form>
       {message && <p className={`notice ${message.error ? "notice--error" : ""}`}>{message.text}</p>}
       <p className="admin-font-sample">Æ Ø Å æ ø å – Fjellbris AS søker varemerke i klasse 30 og 43.</p>
+    </section>
+  );
+}
+
+const price = (m: ClaudeModel) =>
+  `${m.priceIn.toLocaleString("nb-NO")} / ${m.priceOut.toLocaleString("nb-NO")} USD per million tokens inn / ut`;
+
+function Models({ loaded, ai, onSaved }: { loaded: Loaded; ai: AiInfo; onSaved: (l: Loaded) => void }) {
+  const saved = loaded.settings.ai ?? {};
+  const [search, setSearch] = useState(saved.searchModel ?? "");
+  const [classes, setClasses] = useState(saved.classModel ?? "");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const dirty = search !== (saved.searchModel ?? "") || classes !== (saved.classModel ?? "");
+  const byId = (id: string) => ai.models.find((m) => m.id === id);
+
+  const save = async () => {
+    setBusy(true);
+    setMessage(null);
+    const body = { ai: { ...(search ? { searchModel: search } : {}), ...(classes ? { classModel: classes } : {}) } };
+    const r = await api<Loaded>("/api/admin/settings", { method: "PUT", body: JSON.stringify(body) });
+    setBusy(false);
+    if (!r.ok) return setMessage(r.body.error ?? "Lagringen feilet.");
+    onSaved(r.body);
+    setMessage("Modellvalget er lagret. Det gjelder nye søk innen et halvt minutt.");
+  };
+
+  const field = (id: string, label: string, help: string, value: string, set: (v: string) => void) => {
+    const chosen = byId(value || ai.defaultModel);
+    return (
+      <div className="field admin-model">
+        <label htmlFor={id}>{label}</label>
+        <p className="hint">{help}</p>
+        <select id={id} value={value} onChange={(e) => set(e.target.value)}>
+          <option value="">Standard ({byId(ai.defaultModel)?.label ?? ai.defaultModel})</option>
+          {ai.models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        {chosen && (
+          <p className="hint">
+            {chosen.note} Pris: {price(chosen)}.
+            {!chosen.serverFallback && " Har ikke automatisk reservemodell hvis forespørselen avslås."}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <section className="section admin-section" aria-labelledby="models-title">
+      <h2 id="models-title">AI-modell</h2>
+      {!ai.configured && (
+        <p className="notice notice--error">
+          ANTHROPIC_API_KEY er ikke satt. Søkene bruker bare regelbasert vurdering, uansett modellvalg.
+        </p>
+      )}
+      <p className="hint">
+        I bruk nå: søk med {byId(ai.inUse.search)?.label ?? ai.inUse.search}, klasseforslag med{" "}
+        {byId(ai.inUse.classes)?.label ?? ai.inUse.classes}. Svar som allerede ligger i hurtigbufferen, gjelder bare for
+        modellen de ble laget med.
+      </p>
+      {field("model-search", "Vurdering av søk", "Søker etter varianter og vurderer forvekslingsfare og særpreg.", search, setSearch)}
+      {field("model-classes", "Klasseforslag", "Foreslår Nice-klasser ut fra beskrivelsen.", classes, setClasses)}
+      <div className="admin-actions">
+        <button type="button" className="btn btn--primary" onClick={save} disabled={busy || !dirty}>
+          {busy ? "Lagrer …" : "Lagre modellvalg"}
+        </button>
+        {message && <span role="status">{message}</span>}
+      </div>
     </section>
   );
 }

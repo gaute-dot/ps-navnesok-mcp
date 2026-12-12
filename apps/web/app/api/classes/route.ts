@@ -12,6 +12,7 @@ import {
   type ClassSuggestionResult,
 } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
+import { getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -44,6 +45,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = clientIp(request.headers);
+  const model = resolveModels(await getSettingsCached(store)).classes;
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
   if (!rate.allowed) {
     logSearch({ event: "classes", outcome: "rate_limited", store: store.kind });
@@ -55,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const cached = async (ai: boolean, notice?: string): Promise<Response | null> => {
     if (cfg.cacheTtlSeconds <= 0) return null;
-    const hit = await store.get(classCacheKey(req.description, ai)).catch(() => null);
+    const hit = await store.get(classCacheKey(req.description, ai, model)).catch(() => null);
     if (!hit) return null;
     logSearch({ event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
     return Response.json({ ...(JSON.parse(hit) as ClassSuggestionResult), notice, cached: true }, {
@@ -78,10 +80,10 @@ export async function POST(request: Request): Promise<Response> {
       if (ruleCached) return ruleCached;
     }
   }
-  const key = classCacheKey(req.description, ai);
+  const key = classCacheKey(req.description, ai, model);
 
   try {
-    const result = await suggestClasses({ ...req, ai }, { signal: request.signal });
+    const result = await suggestClasses({ ...req, ai }, { signal: request.signal, model });
     logSearch({
       event: "classes",
       outcome: "ok",

@@ -1,5 +1,5 @@
 import { isFontFamily, isHexColor, THEME_COLORS } from "@navnesok/core/theme";
-import type { KvStore } from "@navnesok/engine";
+import { DEFAULT_MODEL, isClaudeModel, type KvStore } from "@navnesok/engine";
 
 /** Én fil i en kopiert font. Filen ligger i lagringen under font:<id>:<index>. */
 export interface FontFaceSetting {
@@ -16,9 +16,18 @@ export interface FontSetting {
   copiedAt: string;
 }
 
+/** Modellvalg fra adminsiden. Uten valg brukes NAVNESOK_MODEL eller standardmodellen. */
+export interface AiSettings {
+  /** Modellen som vurderer søk. */
+  searchModel?: string;
+  /** Modellen som foreslår klasser. */
+  classModel?: string;
+}
+
 export interface SiteSettings {
   /** Bare fargene som avviker fra standard. */
   colors: Record<string, string>;
+  ai?: AiSettings;
   /** Uten font brukes Roboto fra bygget. */
   font?: FontSetting;
   updatedAt?: string;
@@ -37,6 +46,23 @@ export function cleanColors(input: unknown): Record<string, string> {
     if (isHexColor(v) && v.toLowerCase() !== c.default.toLowerCase()) out[c.key] = v.toLowerCase();
   }
   return out;
+}
+
+/** Bare kjente Claude-modeller godtas. */
+export function cleanAi(input: unknown): AiSettings | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const { searchModel, classModel } = input as Record<string, unknown>;
+  const out: AiSettings = {
+    ...(isClaudeModel(searchModel) ? { searchModel } : {}),
+    ...(isClaudeModel(classModel) ? { classModel } : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Modellene som faktisk brukes: adminvalg, så NAVNESOK_MODEL, så standard. */
+export function resolveModels(settings: SiteSettings, env: NodeJS.ProcessEnv = process.env) {
+  const fallback = env.NAVNESOK_MODEL || DEFAULT_MODEL;
+  return { search: settings.ai?.searchModel ?? fallback, classes: settings.ai?.classModel ?? fallback };
 }
 
 const UNICODE_RANGE = /^[Uu+0-9A-Fa-f?, -]{1,2000}$/;
@@ -68,7 +94,8 @@ export function parseSettings(raw: string | null): SiteSettings {
               .slice(0, 40),
           }
         : undefined;
-    return { colors, ...(font?.faces.length ? { font } : {}), updatedAt: data.updatedAt };
+    const ai = cleanAi(data.ai);
+    return { colors, ...(font?.faces.length ? { font } : {}), ...(ai ? { ai } : {}), updatedAt: data.updatedAt };
   } catch {
     return { colors: {} };
   }
@@ -78,9 +105,21 @@ export async function getSettings(store: KvStore): Promise<SiteSettings> {
   return parseSettings(await store.get(KEY));
 }
 
+/** Innstillingene holdes i minnet i 30 sekunder, så søkene ikke spør Redis hver gang. */
+const CACHE_MS = 30_000;
+let cached: { at: number; value: SiteSettings } | undefined;
+
+export async function getSettingsCached(store: KvStore, now = Date.now()): Promise<SiteSettings> {
+  if (cached && now - cached.at < CACHE_MS) return cached.value;
+  const value = await getSettings(store).catch(() => cached?.value ?? { colors: {} });
+  cached = { at: now, value };
+  return value;
+}
+
 export async function saveSettings(store: KvStore, settings: SiteSettings): Promise<SiteSettings> {
   const next = { ...settings, updatedAt: new Date().toISOString() };
   await store.set(KEY, JSON.stringify(next), FOREVER);
+  cached = { at: Date.now(), value: next };
   return next;
 }
 

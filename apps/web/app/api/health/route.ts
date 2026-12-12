@@ -1,6 +1,7 @@
 import { adminConfigured } from "@/lib/admin";
 import { timingSafeEqual } from "node:crypto";
 import { FallbackStore, aiConfigured, checkRate, clientIp, getHub, guardConfigFromEnv, storeEnvInfo } from "@navnesok/engine";
+import { getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -42,6 +43,7 @@ export async function GET(request: Request): Promise<Response> {
     }
   }
   const env = storeEnvInfo();
+  const models = resolveModels(await getSettingsCached(store));
   const body: Record<string, unknown> = {
     status: "ok",
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
@@ -53,6 +55,7 @@ export async function GET(request: Request): Promise<Response> {
       // Uten eget salt er hashede IP-adresser lettere å gjette (se README).
       rateLimitSalt: Boolean(process.env.RATE_LIMIT_SALT),
       admin: adminConfigured(),
+      models,
       // Bare variabelnavn, aldri verdier: gjør det mulig å se hvorfor Redis ikke brukes.
       storeVars: env.found,
       ...(env.using ? { storeUsing: env.using.url } : {}),

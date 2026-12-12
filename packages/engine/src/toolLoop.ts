@@ -8,7 +8,9 @@ type BetaContentBlock = Anthropic.Beta.Messages.BetaContentBlock;
 type BetaToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 type BetaToolResultBlockParam = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+import { DEFAULT_MODEL, supportsServerFallback } from "./models";
+
+export { DEFAULT_MODEL };
 /** Grenser for verktøykall: beskytter registrene (Norid har streng rate limit) og AI-kostnaden. */
 export const DEFAULT_TOOL_CALLS_PER_TURN = 8;
 export const DEFAULT_TOOL_CALLS_PER_RUN = 30;
@@ -88,8 +90,8 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
       {
         model,
         max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // Serverside-fallback der modellen støtter det (ikke Haiku).
+        ...(supportsServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
         system: p.system,
         ...(tools.length ? { tools } : {}),
         ...(lastTurn && tools.length ? { tool_choice: { type: "none" as const } } : {}),
