@@ -1,10 +1,12 @@
 import {
-  checkLimits,
+  aiConfigured,
+  checkRate,
   classCacheKey,
   clientIp,
   guardConfigFromEnv,
   logSearch,
   suggestClasses,
+  takeAiQuota,
   validateClassRequest,
   type ClassRequest,
   type ClassSuggestionResult,
@@ -33,33 +35,42 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }
 
-  let decision;
-  try {
-    decision = await checkLimits(store, cfg, clientIp(request.headers), req.ai !== false, "cls:");
-  } catch {
-    decision = { allowed: true as const, ai: req.ai !== false };
-  }
-  if (!decision.allowed) {
+  const ip = clientIp(request.headers);
+  const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
+  if (!rate.allowed) {
     logSearch({ event: "classes", outcome: "rate_limited", store: store.kind });
     return Response.json(
       { error: "For mange forespørsler på kort tid. Vent litt og prøv igjen." },
-      { status: 429, headers: { "Retry-After": String(decision.retryAfterSeconds) } },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
     );
   }
-  const ai = req.ai !== false && decision.ai;
-  const notice =
-    req.ai !== false && !decision.ai ? "Dagens kvote for AI-forslag er brukt opp. Forslagene er regelbaserte." : undefined;
 
-  const key = classCacheKey(req.description, ai);
-  if (cfg.cacheTtlSeconds > 0) {
-    const hit = await store.get(key).catch(() => null);
-    if (hit) {
-      logSearch({ event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
-      return Response.json({ ...(JSON.parse(hit) as ClassSuggestionResult), notice, cached: true }, {
-        headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
-      });
+  const cached = async (ai: boolean, notice?: string): Promise<Response | null> => {
+    if (cfg.cacheTtlSeconds <= 0) return null;
+    const hit = await store.get(classCacheKey(req.description, ai)).catch(() => null);
+    if (!hit) return null;
+    logSearch({ event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
+    return Response.json({ ...(JSON.parse(hit) as ClassSuggestionResult), notice, cached: true }, {
+      headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
+    });
+  };
+
+  // Cache først, så svar fra cachen ikke bruker av AI-kvoten.
+  let ai = req.ai !== false;
+  const fromCache = await cached(ai);
+  if (fromCache) return fromCache;
+
+  let notice: string | undefined;
+  if (ai && aiConfigured()) {
+    const quota = await takeAiQuota(store, cfg, ip, "cls:").catch(() => ({ ai: true as const }));
+    if (!quota.ai) {
+      ai = false;
+      notice = "Dagens kvote for AI-forslag er brukt opp. Forslagene er regelbaserte.";
+      const ruleCached = await cached(false, notice);
+      if (ruleCached) return ruleCached;
     }
   }
+  const key = classCacheKey(req.description, ai);
 
   try {
     const result = await suggestClasses({ ...req, ai }, { signal: request.signal });

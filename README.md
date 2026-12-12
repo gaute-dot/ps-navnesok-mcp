@@ -122,9 +122,11 @@ Under **Settings → Domains**, add the domain (for example `navnesok.no` or a s
 
 ### What the protection does
 - **Per-IP rate limit.** More than `RATE_LIMIT_PER_MINUTE` searches a minute gets HTTP 429.
-- **Daily AI quota per IP.** Beyond it, searches still run, but without AI, and the user is told why.
+- **Daily AI quota per IP.** Beyond it, searches still run, but without AI, and the user is told why. The quota is only used when the AI actually runs: a search or class suggestion answered from the cache doesn't count.
 - **Global daily AI cap** (optional), on all users together.
 - **Cache.** An identical search within `SEARCH_CACHE_TTL_SECONDS` is replayed from Redis, with no register or AI calls. Results are cached only when no source failed temporarily, so a Norid rate limit is never stored. Cache keys are hashes. The cached value does contain the search and its results, so keep the TTL short.
+- **AI tool calls are capped**: at most 8 per round and 30 per search. Calls over the cap aren't run; the AI gets an error result and continues with the hits it has. This protects the registers (Norid in particular) and the AI cost.
+- **AI errors are not shown raw.** The user sees a fixed message; the error type is logged as `aiError`.
 - **IP addresses** are stored only as salted SHA-256 hashes, and only for the limit periods (one minute and one day).
 
 ### Alternative: Docker

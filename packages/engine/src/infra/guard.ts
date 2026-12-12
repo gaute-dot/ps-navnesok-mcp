@@ -59,10 +59,43 @@ export type GuardDecision =
   | { allowed: false; retryAfterSeconds: number }
   | { allowed: true; ai: boolean; aiDeniedReason?: "ip_quota" | "global_quota" };
 
+/** Hard grense per IP per minutt (gjelder alle forespørsler, også de som besvares fra cachen). */
+export async function checkRate(
+  store: KvStore,
+  cfg: GuardConfig,
+  ip: string,
+): Promise<{ allowed: true } | { allowed: false; retryAfterSeconds: number }> {
+  if (cfg.perMinute > 0) {
+    const n = await store.incr(`rl:m:${hashKey(cfg.salt, ip)}:${minute()}`, 70);
+    if (n > cfg.perMinute) return { allowed: false, retryAfterSeconds: 60 - (Math.floor(Date.now() / 1000) % 60) };
+  }
+  return { allowed: true };
+}
+
 /**
- * `bucket` skiller AI-kvotene for ulike funksjoner (for eksempel «cls:» for klasseforslag),
- * slik at klasseforslag ikke spiser av kvoten for navnesøk. Minuttgrensen er felles.
+ * Trekker ett AI-kall fra kvotene (per IP og globalt). Kalles først når AI-en faktisk skal kjøres,
+ * slik at svar fra cachen ikke bruker av kvoten.
+ * `bucket` skiller kvotene for ulike funksjoner (for eksempel «cls:» for klasseforslag).
  */
+export async function takeAiQuota(
+  store: KvStore,
+  cfg: GuardConfig,
+  ip: string,
+  bucket = "",
+): Promise<{ ai: true } | { ai: false; aiDeniedReason: "ip_quota" | "global_quota" }> {
+  const today = day();
+  if (cfg.aiPerDay > 0) {
+    const n = await store.incr(`rl:ai:${bucket}${hashKey(cfg.salt, ip)}:${today}`, 26 * 3600);
+    if (n > cfg.aiPerDay) return { ai: false, aiDeniedReason: "ip_quota" };
+  }
+  if (cfg.aiGlobalPerDay !== undefined) {
+    const n = await store.incr(`rl:ai:global:${bucket}${today}`, 26 * 3600);
+    if (n > cfg.aiGlobalPerDay) return { ai: false, aiDeniedReason: "global_quota" };
+  }
+  return { ai: true };
+}
+
+/** Minuttgrensen og AI-kvoten i ett kall (for kall som ikke har cache). */
 export async function checkLimits(
   store: KvStore,
   cfg: GuardConfig,
@@ -70,23 +103,11 @@ export async function checkLimits(
   wantsAi: boolean,
   bucket = "",
 ): Promise<GuardDecision> {
-  const id = hashKey(cfg.salt, ip);
-  if (cfg.perMinute > 0) {
-    const n = await store.incr(`rl:m:${id}:${minute()}`, 70);
-    if (n > cfg.perMinute) return { allowed: false, retryAfterSeconds: 60 - (Math.floor(Date.now() / 1000) % 60) };
-  }
+  const rate = await checkRate(store, cfg, ip);
+  if (!rate.allowed) return rate;
   if (!wantsAi) return { allowed: true, ai: false };
-
-  const today = day();
-  if (cfg.aiPerDay > 0) {
-    const n = await store.incr(`rl:ai:${bucket}${id}:${today}`, 26 * 3600);
-    if (n > cfg.aiPerDay) return { allowed: true, ai: false, aiDeniedReason: "ip_quota" };
-  }
-  if (cfg.aiGlobalPerDay !== undefined) {
-    const n = await store.incr(`rl:ai:global:${bucket}${today}`, 26 * 3600);
-    if (n > cfg.aiGlobalPerDay) return { allowed: true, ai: false, aiDeniedReason: "global_quota" };
-  }
-  return { allowed: true, ai: true };
+  const q = await takeAiQuota(store, cfg, ip, bucket);
+  return q.ai ? { allowed: true, ai: true } : { allowed: true, ai: false, aiDeniedReason: q.aiDeniedReason };
 }
 
 /** Cachenøkkel for et søk: normalisert forespørsel, hashet. */

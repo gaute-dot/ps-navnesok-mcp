@@ -48,7 +48,7 @@ export function validateRequest(raw: unknown): SearchRequest {
 /**
  * Kjører et fullstendig navnesøk og strømmer hendelser til `emit`:
  * 1. Første runde mot alle kilder (raskt, uten AI).
- * 2. AI-analyse med variantsøk, risikovurdering og navneforslag.
+ * 2. AI-analyse med variantsøk og risikovurdering.
  */
 /** Hele ord i navnet som særpregssjekken fant svake (deler av sammensatte ord tas ikke med). */
 export function weakWordsFrom(a: { findings: { word: string; issue: string }[] } | undefined): string[] {
@@ -127,7 +127,8 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
           ? "AI-analysen er ikke tilgjengelig (ugyldig API-nøkkel). Viser treff uten AI-vurdering."
           : e instanceof Anthropic.RateLimitError
             ? "AI-analysen er midlertidig overbelastet. Viser treff uten AI-vurdering."
-            : `AI-analysen feilet: ${e instanceof Error ? e.message : String(e)}`;
+            : // Ikke vis rå feiltekst (kan inneholde API-detaljer). Feiltypen logges som aiError.
+              "AI-analysen kunne ikke fullføres. Viser treff uten AI-vurdering.";
       aiError = e instanceof Anthropic.APIError ? `api_${e.status ?? "error"}` : e instanceof Error ? e.name : "unknown";
       emit({ type: "error", message, recoverable: true });
     }

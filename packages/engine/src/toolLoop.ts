@@ -9,6 +9,9 @@ type BetaToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 type BetaToolResultBlockParam = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
+/** Grenser for verktøykall: beskytter registrene (Norid har streng rate limit) og AI-kostnaden. */
+export const DEFAULT_TOOL_CALLS_PER_TURN = 8;
+export const DEFAULT_TOOL_CALLS_PER_RUN = 30;
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -38,6 +41,10 @@ export interface ToolLoopParams<T> {
   finalPrompt?: string;
   defaultEffort?: Effort;
   defaultMaxTurns?: number;
+  /** Maks verktøykall per runde. Kall utover grensen kjøres ikke, men får et feilsvar. Standard 8. */
+  maxToolCallsPerTurn?: number;
+  /** Maks verktøykall per kjøring (alle runder). Standard 30. */
+  maxToolCalls?: number;
   opts?: AgentOptions;
   usage: AiUsage;
 }
@@ -64,6 +71,9 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
     }));
 
   const messages: BetaMessageParam[] = [{ role: "user", content: p.userMessage }];
+  const perTurn = p.maxToolCallsPerTurn ?? DEFAULT_TOOL_CALLS_PER_TURN;
+  const perRun = p.maxToolCalls ?? DEFAULT_TOOL_CALLS_PER_RUN;
+  let callsUsed = 0;
 
   for (let turn = 0; turn < maxTurns; turn++) {
     const lastTurn = turn === maxTurns - 1;
@@ -109,10 +119,25 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
     }
 
     messages.push({ role: "assistant", content: response.content });
-    p.usage.toolCalls += toolUses.length;
 
+
+    // Hvert tool_use må få et svar. Kall over grensene kjøres ikke, men får et feilsvar modellen kan forholde seg til.
+    const allowed = Math.max(0, Math.min(perTurn, perRun - callsUsed));
+    callsUsed += Math.min(toolUses.length, allowed);
+    p.usage.toolCalls += Math.min(toolUses.length, allowed);
     const results: BetaToolResultBlockParam[] = await Promise.all(
-      toolUses.map(async (use): Promise<BetaToolResultBlockParam> => {
+      toolUses.map(async (use, i): Promise<BetaToolResultBlockParam> => {
+        if (i >= allowed) {
+          return {
+            type: "tool_result",
+            tool_use_id: use.id,
+            content:
+              callsUsed >= perRun
+                ? `Ikke kjørt: grensen på ${perRun} verktøykall for dette søket er nådd. Gi vurderingen ut fra treffene du har.`
+                : `Ikke kjørt: maks ${perTurn} verktøykall per runde. Velg de viktigste søkene og prøv resten i neste runde om nødvendig.`,
+            is_error: true,
+          };
+        }
         const input = (use.input ?? {}) as Record<string, unknown>;
         p.onToolUse?.(use.name, input);
         const out = await p.hub.callQualified(use.name, input);
@@ -125,6 +150,7 @@ export async function runToolLoop<T>(p: ToolLoopParams<T>): Promise<{ value: T; 
       }),
     );
     messages.push({ role: "user", content: results });
+    p.usage.toolCallsRefused = (p.usage.toolCallsRefused ?? 0) + (toolUses.length - Math.min(toolUses.length, allowed));
   }
   throw new Error("AI-analysen ble ikke ferdig innen grensen for antall runder.");
 }

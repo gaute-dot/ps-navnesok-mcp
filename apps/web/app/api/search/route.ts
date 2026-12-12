@@ -1,12 +1,14 @@
 import {
+  aiConfigured,
   cacheableEvents,
   cacheKey,
-  checkLimits,
+  checkRate,
   clientIp,
   guardConfigFromEnv,
   logSearch,
   runSearch,
   summaryToLog,
+  takeAiQuota,
   validateRequest,
   type SearchEvent,
   type SearchRequest,
@@ -37,45 +39,55 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }
 
-  // 1. Rate limiting
-  let decision;
-  try {
-    decision = await checkLimits(store, cfg, clientIp(request.headers), req.ai !== false);
-  } catch {
-    decision = { allowed: true as const, ai: req.ai !== false };
-  }
-  if (!decision.allowed) {
+  const ip = clientIp(request.headers);
+
+  // 1. Minuttgrense (gjelder også svar fra cachen)
+  const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
+  if (!rate.allowed) {
     logSearch({ event: "search", outcome: "rate_limited", store: store.kind });
     return Response.json(
       { error: "For mange søk på kort tid. Vent litt og prøv igjen." },
-      { status: 429, headers: { "Retry-After": String(decision.retryAfterSeconds) } },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
     );
   }
-  const notices: SearchEvent[] = [];
-  if (req.ai !== false && !decision.ai) {
-    notices.push({
-      type: "error",
-      recoverable: true,
-      message:
-        decision.aiDeniedReason === "global_quota"
-          ? "Dagens kvote for AI-vurderinger er brukt opp. Viser regelbasert vurdering."
-          : "Du har brukt opp dagens AI-vurderinger. Viser regelbasert vurdering.",
-    });
-    req = { ...req, ai: false };
-  }
 
-  // 2. Cache: samme søk spilles av fra cachen i stedet for å kjøre registersøk og AI på nytt.
-  const key = cacheKey(req, req.ai !== false);
-  if (cfg.cacheTtlSeconds > 0) {
-    const hit = await store.get(key).catch(() => null);
-    if (hit) {
-      const events = (JSON.parse(hit) as SearchEvent[]).map((e) => (e.type === "done" ? { ...e, cached: true } : e));
-      logSearch({ event: "search", outcome: "cached", queryLength: req.query.length, store: store.kind });
-      return new Response(ndjson([...notices, ...events]), {
-        headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
+  const cached = async (r: SearchRequest, notices: SearchEvent[] = []): Promise<Response | null> => {
+    if (cfg.cacheTtlSeconds <= 0) return null;
+    const hit = await store.get(cacheKey(r, r.ai !== false)).catch(() => null);
+    if (!hit) return null;
+    const events = (JSON.parse(hit) as SearchEvent[]).map((e) => (e.type === "done" ? { ...e, cached: true } : e));
+    logSearch({ event: "search", outcome: "cached", queryLength: r.query.length, aiRequested: r.ai !== false, store: store.kind });
+    return new Response(ndjson([...notices, ...events]), {
+      headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
+    });
+  };
+
+  // 2. Cache først: et svar fra cachen kjører verken registersøk eller AI, og bruker ikke av AI-kvoten.
+  const fromCache = await cached(req);
+  if (fromCache) return fromCache;
+
+  // 3. AI-kvoten trekkes bare når AI-en faktisk skal kjøre.
+  let aiDenied: "ip_quota" | "global_quota" | undefined;
+  const notices: SearchEvent[] = [];
+  if (req.ai !== false && aiConfigured()) {
+    const quota = await takeAiQuota(store, cfg, ip).catch(() => ({ ai: true as const }));
+    if (!quota.ai) {
+      aiDenied = quota.aiDeniedReason;
+      notices.push({
+        type: "error",
+        recoverable: true,
+        message:
+          aiDenied === "global_quota"
+            ? "Dagens kvote for AI-vurderinger er brukt opp. Viser regelbasert vurdering."
+            : "Du har brukt opp dagens AI-vurderinger. Viser regelbasert vurdering.",
       });
+      req = { ...req, ai: false };
+      // Et regelbasert svar på samme søk kan ligge i cachen.
+      const ruleCached = await cached(req, notices);
+      if (ruleCached) return ruleCached;
     }
   }
+  const key = cacheKey(req, req.ai !== false);
 
   // 3. Kjør søket og strøm hendelsene
   const encoder = new TextEncoder();
@@ -101,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
           event: "search",
           outcome: "ok",
           queryLength: req.query.length,
-          aiDenied: decision.allowed && "aiDeniedReason" in decision ? decision.aiDeniedReason : undefined,
+          aiDenied,
           store: store.kind,
           ...summaryToLog(summary),
         });
