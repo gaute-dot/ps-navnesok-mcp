@@ -164,6 +164,30 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .check { display: flex; gap: 10px; align-items: center; margin: 6px 0; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--ps-sprout-green); }
 
+/* ---------- Klassevelger ---------- */
+.class-panel { margin-top: 24px; padding: 20px 24px; background: var(--ps-bg); color: var(--ps-black); }
+.class-panel .field label { color: var(--ps-moss-green); }
+.class-panel .field textarea { border-color: var(--ps-moss-green); }
+.class-panel .hint { opacity: 1; color: var(--ps-grey-700); margin: 0; }
+.class-panel-actions { display: flex; gap: 16px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.class-panel-actions .hint { flex: 1 1 280px; }
+.class-suggestions ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.class-suggestions li { padding: 12px 14px; background: var(--ps-white); border-left: 4px solid var(--ps-sprout-green); }
+.class-suggestions .check { margin: 0; flex-wrap: wrap; }
+.class-reason { margin: 6px 0 0 30px; font-size: 15px; }
+.class-terms { margin: 4px 0 0 30px; font-size: 14px; color: var(--ps-grey-700); }
+.class-consider { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.class-source { font-size: 13px; color: var(--ps-grey-700); margin: 12px 0 0; }
+.class-selected { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+.class-selected .label { font-weight: 500; color: var(--ps-moss-green); }
+.class-selected select { font: inherit; font-size: 14px; padding: 6px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); color: var(--ps-moss-green); max-width: 100%; }
+.chip { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: var(--radius-pill); border: 2px solid var(--ps-moss-green); background: transparent; color: var(--ps-moss-green); cursor: pointer; }
+.chip:hover, .chip[aria-pressed="true"], .chip--on { background: var(--ps-moss-green); color: var(--ps-white); }
+.class-draft { margin-top: 16px; }
+.class-draft summary { cursor: pointer; font-weight: 500; color: var(--ps-moss-green); }
+.class-draft pre { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--ps-white); padding: 12px 14px; margin: 10px 0; }
+.class-draft .hint { margin-top: 8px; }
+
 /* ---------- Resultater ---------- */
 main.results { padding-top: 48px; padding-bottom: 96px; }
 .source-status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 14px; }

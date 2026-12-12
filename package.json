@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "smoke": "tsx scripts/smoke.ts",
-    "mcp": "tsx packages/mcp-servers/src/bin.ts"
+    "mcp": "tsx packages/mcp-servers/src/bin.ts",
+    "nice:build": "tsx scripts/build-nice-data.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

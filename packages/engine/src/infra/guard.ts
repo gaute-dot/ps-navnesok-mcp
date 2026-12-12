@@ -59,11 +59,16 @@ export type GuardDecision =
   | { allowed: false; retryAfterSeconds: number }
   | { allowed: true; ai: boolean; aiDeniedReason?: "ip_quota" | "global_quota" };
 
+/**
+ * `bucket` skiller AI-kvotene for ulike funksjoner (for eksempel «cls:» for klasseforslag),
+ * slik at klasseforslag ikke spiser av kvoten for navnesøk. Minuttgrensen er felles.
+ */
 export async function checkLimits(
   store: KvStore,
   cfg: GuardConfig,
   ip: string,
   wantsAi: boolean,
+  bucket = "",
 ): Promise<GuardDecision> {
   const id = hashKey(cfg.salt, ip);
   if (cfg.perMinute > 0) {
@@ -74,11 +79,11 @@ export async function checkLimits(
 
   const today = day();
   if (cfg.aiPerDay > 0) {
-    const n = await store.incr(`rl:ai:${id}:${today}`, 26 * 3600);
+    const n = await store.incr(`rl:ai:${bucket}${id}:${today}`, 26 * 3600);
     if (n > cfg.aiPerDay) return { allowed: true, ai: false, aiDeniedReason: "ip_quota" };
   }
   if (cfg.aiGlobalPerDay !== undefined) {
-    const n = await store.incr(`rl:ai:global:${today}`, 26 * 3600);
+    const n = await store.incr(`rl:ai:global:${bucket}${today}`, 26 * 3600);
     if (n > cfg.aiGlobalPerDay) return { allowed: true, ai: false, aiDeniedReason: "global_quota" };
   }
   return { allowed: true, ai: true };
@@ -95,6 +100,12 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean): string {
     ai: aiEnabled,
   };
   return `cache:v1:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
+}
+
+/** Cachenøkkel for et klasseforslag. */
+export function classCacheKey(description: string, aiEnabled: boolean): string {
+  const norm = { d: description.trim().toLowerCase().replace(/\s+/g, " "), ai: aiEnabled };
+  return `cls:v1:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
 }
 
 /** Hendelser som lagres i cachen (status- og verktøyhendelser er ikke nødvendige ved avspilling). */

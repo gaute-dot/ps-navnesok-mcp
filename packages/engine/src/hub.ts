@@ -2,8 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { SourceId } from "@navnesok/core";
-import { SERVER_FACTORIES } from "@navnesok/mcp-servers";
+import { SERVER_FACTORIES, type ServerId } from "@navnesok/mcp-servers";
 
 /** Et verktøy slik motoren ser det: navnerommet er serveren det kommer fra. */
 export interface HubTool {
@@ -38,9 +37,9 @@ export class McpHub {
   private clients = new Map<string, Client>();
   private tools: HubTool[] = [];
 
-  static async create(opts: { builtin?: SourceId[]; remote?: RemoteServerConfig[] } = {}): Promise<McpHub> {
+  static async create(opts: { builtin?: ServerId[]; remote?: RemoteServerConfig[] } = {}): Promise<McpHub> {
     const hub = new McpHub();
-    const builtin = opts.builtin ?? (Object.keys(SERVER_FACTORIES) as SourceId[]);
+    const builtin = opts.builtin ?? (Object.keys(SERVER_FACTORIES) as ServerId[]);
     await Promise.all(builtin.map((id) => hub.connectBuiltin(id)));
     for (const r of opts.remote ?? []) {
       try {
@@ -52,7 +51,7 @@ export class McpHub {
     return hub;
   }
 
-  private async connectBuiltin(id: SourceId): Promise<void> {
+  private async connectBuiltin(id: ServerId): Promise<void> {
     const server = SERVER_FACTORIES[id]();
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await server.connect(serverSide);

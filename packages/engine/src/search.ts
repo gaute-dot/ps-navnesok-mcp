@@ -100,7 +100,11 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
       // AI-vurderingen er normalt mer presis enn regelverket, men den kan ikke senke risikoen
       // under et identisk, aktivt varemerke.
       const hardFloor = collected.some(
-        (h) => h.source === "patentstyret" && h.active && h.similarity.kind === "identical",
+        (h) =>
+          h.source === "patentstyret" &&
+          h.active &&
+          h.similarity.kind === "identical" &&
+          (h.classRelation === undefined || ["same", "related", "unknown"].includes(h.classRelation)),
       );
       risk = hardFloor && RISK_ORDER[analysis.overallRisk] < RISK_ORDER.high ? "high" : analysis.overallRisk;
     } catch (e) {

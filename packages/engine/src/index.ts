@@ -10,9 +10,22 @@ export {
   guardConfigFromEnv,
   clientIp,
   cacheKey,
+  classCacheKey,
   cacheableEvents,
   hashKey,
   type GuardConfig,
   type GuardDecision,
 } from "./infra/guard";
 export { logSearch, summaryToLog, type SearchLogEntry } from "./infra/log";
+export {
+  suggestClasses,
+  suggestClassesByRules,
+  validateClassRequest,
+  CLASS_SYSTEM_PROMPT,
+  type ClassSuggestion,
+  type ClassSuggestionResult,
+  type ClassToConsider,
+  type ClassRequest,
+  type ClassEngineOptions,
+} from "./classes";
+export { runToolLoop, type AgentOptions, type Effort } from "./toolLoop";

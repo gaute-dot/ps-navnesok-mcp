@@ -1,17 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { scoreHit, type SourceResult } from "@navnesok/core";
+import { niceClass, scoreHit, type ScoreContext, type SourceResult } from "@navnesok/core";
 import { asSourceResult, emitSource } from "./baseline";
 import type { McpHub } from "./hub";
+import { runToolLoop, type AgentOptions } from "./toolLoop";
 import type { AiUsage, Analysis, Emit, SearchRequest } from "./types";
 
-type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
-type BetaTool = Anthropic.Beta.Messages.BetaTool;
-type BetaContentBlock = Anthropic.Beta.Messages.BetaContentBlock;
-type BetaToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
-type BetaToolResultBlockParam = Anthropic.Beta.Messages.BetaToolResultBlockParam;
-
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export { DEFAULT_MODEL, type AgentOptions } from "./toolLoop";
 const MAX_TURNS = 8;
 
 /** Systemprompten holdes helt fast, slik at den (og verktøylisten) kan caches. */
@@ -26,6 +20,7 @@ Du har verktøy (MCP-servere) mot:
 Første runde med søk på det eksakte navnet er allerede gjort, og resultatene står i brukermeldingen. Din jobb:
 1. Finn varianter som registrene ikke fanger opp med et vanlig tekstsøk: andre stavemåter, lydlike former (c/k, ph/f, z/s, æ/ae, dobbeltkonsonanter), deler av sammensatte ord, oversettelser og navnets kjerne uten beskrivende ord. Søk på de mest relevante variantene (typisk 3–6) i Patentstyret og Enhetsregisteret. Kjør uavhengige søk parallelt.
 2. Vurder hvert relevant treff. Varemerker veier tyngst: et aktivt merke som er identisk eller forvekselbart (likt i skrift, lyd eller betydning) i samme eller nærliggende Nice-klasser, er høy risiko. Ulike klasser og bransjer senker risikoen. Utgåtte merker og slettede foretak er lav risiko. Et opptatt .no-domene er ikke en rettslig hindring, men et praktisk problem.
+   Når brukeren har oppgitt klasser, har varemerketreffene feltet klasseforhold: same (felles klasse), related (beslektet klasse), weak (svak forbindelse, typisk handel i klasse 35) eller unrelated. Det er et forenklet utgangspunkt; vurder de konkrete varene og tjenestene. Slå opp en klasse med nice__get_nice_class når du er usikker på hva den omfatter.
 3. Vurder særpreg: navn som bare beskriver varen eller tjenesten, kan ikke registreres som varemerke.
 4. Foreslå 3–5 alternative navn som beholder ideen, men har lavere risiko. Sjekk .no-domenet for forslagene med check_no_domains (ett samlet kall).
 
@@ -90,7 +85,7 @@ const AnalysisSchema = z.object({
 });
 
 /** Kompakt versjon av et kilderesultat til modellen: uten lenker og bilder, med likhetsvurdering. */
-export function compactForModel(originalQuery: string, r: SourceResult): unknown {
+export function compactForModel(originalQuery: string, r: SourceResult, ctx: ScoreContext = {}): unknown {
   return {
     source: r.source,
     query: r.query,
@@ -100,8 +95,13 @@ export function compactForModel(originalQuery: string, r: SourceResult): unknown
     hits: r.hits.slice(0, 40).map((h) => {
       const { url: _u, source: _s, ...rest } = h as unknown as Record<string, unknown>;
       delete rest.imageUrl;
-      const sim = scoreHit(originalQuery, h).similarity;
-      return { ...rest, likhet: `${sim.kind} (${sim.reason})` };
+      const scored = scoreHit(originalQuery, h, originalQuery, ctx);
+      const sim = scored.similarity;
+      return {
+        ...rest,
+        likhet: `${sim.kind} (${sim.reason})`,
+        ...(scored.classRelation && scored.classRelation !== "unknown" ? { klasseforhold: scored.classRelation } : {}),
+      };
     }),
   };
 }
@@ -109,20 +109,16 @@ export function compactForModel(originalQuery: string, r: SourceResult): unknown
 function buildUserMessage(req: SearchRequest, baseline: SourceResult[]): string {
   const parts = [`Navn som skal vurderes: «${req.query}»`];
   if (req.description) parts.push(`Hva navnet skal brukes til: ${req.description}`);
-  if (req.niceClasses?.length) parts.push(`Relevante Nice-klasser: ${req.niceClasses.join(", ")}`);
+  if (req.niceClasses?.length) {
+    parts.push(
+      `Klasser brukeren skal bruke navnet i: ${req.niceClasses.map((c) => `${c} (${niceClass(c)?.label ?? ""})`).join(", ")}`,
+    );
+  }
   parts.push(
     "Resultater fra første søkerunde (eksakt navn):",
-    JSON.stringify(baseline.map((r) => compactForModel(req.query, r))),
+    JSON.stringify(baseline.map((r) => compactForModel(req.query, r, { niceClasses: req.niceClasses }))),
   );
   return parts.join("\n\n");
-}
-
-export interface AgentOptions {
-  client?: Anthropic;
-  model?: string;
-  effort?: "low" | "medium" | "high" | "xhigh" | "max";
-  maxTurns?: number;
-  signal?: AbortSignal;
 }
 
 /**
@@ -138,103 +134,33 @@ export async function runAgent(
   opts: AgentOptions = {},
   usage: AiUsage = emptyUsage(),
 ): Promise<{ analysis: Analysis; model: string; usage: AiUsage }> {
-  const client = opts.client ?? new Anthropic();
-  const model = opts.model ?? process.env.NAVNESOK_MODEL ?? DEFAULT_MODEL;
-  const maxTurns = opts.maxTurns ?? MAX_TURNS;
-
-  const tools: BetaTool[] = hub.listTools().map((t) => ({
-    name: t.qualifiedName,
-    description: t.description,
-    input_schema: { ...(t.inputSchema as Record<string, unknown>), type: "object" } as BetaTool["input_schema"],
-  }));
-
-  const messages: BetaMessageParam[] = [{ role: "user", content: buildUserMessage(req, baseline) }];
-
-  for (let turn = 0; turn < maxTurns; turn++) {
-    const lastTurn = turn === maxTurns - 1;
-    if (lastTurn) {
-      // Siste runde: be om konklusjon i stedet for flere søk.
-      messages.push({
-        role: "user",
-        content: "Søkebudsjettet er brukt opp. Gi den endelige vurderingen nå, basert på treffene du har.",
-      });
-    }
-
-    const response = await client.beta.messages.create(
-      {
-        model,
-        max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        system: SYSTEM_PROMPT,
-        tools,
-        ...(lastTurn ? { tool_choice: { type: "none" as const } } : {}),
-        cache_control: { type: "ephemeral" },
-        output_config: {
-          effort: opts.effort ?? (process.env.NAVNESOK_EFFORT as AgentOptions["effort"]) ?? "medium",
-          format: { type: "json_schema", schema: ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown> },
-        },
-        messages,
-      },
-      { signal: opts.signal },
-    );
-
-    usage.turns += 1;
-    usage.inputTokens += response.usage?.input_tokens ?? 0;
-    usage.outputTokens += response.usage?.output_tokens ?? 0;
-    usage.cacheReadTokens += response.usage?.cache_read_input_tokens ?? 0;
-    usage.cacheCreationTokens += response.usage?.cache_creation_input_tokens ?? 0;
-
-    if (response.stop_reason === "refusal") {
-      throw new Error("AI-modellen avslo forespørselen.");
-    }
-    if (response.stop_reason === "max_tokens") {
-      throw new Error("AI-svaret ble avkortet (max_tokens).");
-    }
-
-    const toolUses = response.content.filter((b: BetaContentBlock): b is BetaToolUseBlock => b.type === "tool_use");
-    if (response.stop_reason !== "tool_use" || toolUses.length === 0) {
-      const text = response.content
-        .filter((b: BetaContentBlock): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === "text")
-        .map((b) => b.text)
-        .join("");
-      const parsed = AnalysisSchema.safeParse(safeJson(text));
+  const ctx = { niceClasses: req.niceClasses };
+  const { value, model } = await runToolLoop({
+    hub,
+    system: SYSTEM_PROMPT,
+    userMessage: buildUserMessage(req, baseline),
+    schema: ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown>,
+    parse: (v) => {
+      const parsed = AnalysisSchema.safeParse(v);
       if (!parsed.success) throw new Error("AI-svaret hadde ikke forventet format.");
-      return { analysis: parsed.data, model: response.model, usage };
-    }
-
-    messages.push({ role: "assistant", content: response.content });
-    usage.toolCalls += toolUses.length;
-
-    // Alle verktøykall i samme tur kjøres parallelt, og alle svar sendes i én melding.
-    const results: BetaToolResultBlockParam[] = await Promise.all(
-      toolUses.map(async (use): Promise<BetaToolResultBlockParam> => {
-        const input = (use.input ?? {}) as Record<string, unknown>;
-        emit({ type: "tool", tool: use.name, input });
-        const out = await hub.callQualified(use.name, input);
-        const sr = asSourceResult(out.data);
-        if (sr) emitSource(emit, req.query, sr, "ai");
-        return {
-          type: "tool_result",
-          tool_use_id: use.id,
-          content: sr ? JSON.stringify(compactForModel(req.query, sr)) : out.text.slice(0, 20_000),
-          ...(out.ok ? {} : { is_error: true }),
-        };
-      }),
-    );
-    messages.push({ role: "user", content: results });
-  }
-  throw new Error("AI-analysen ble ikke ferdig innen grensen for antall runder.");
+      return parsed.data;
+    },
+    onToolUse: (tool, input) => emit({ type: "tool", tool, input }),
+    formatResult: (out) => {
+      const sr = asSourceResult(out.data);
+      if (!sr) return out.text;
+      emitSource(emit, req.query, sr, "ai", ctx);
+      return JSON.stringify(compactForModel(req.query, sr, ctx));
+    },
+    finalPrompt: "Søkebudsjettet er brukt opp. Gi den endelige vurderingen nå, basert på treffene du har.",
+    defaultMaxTurns: MAX_TURNS,
+    defaultEffort: "medium",
+    opts,
+    usage,
+  });
+  return { analysis: value, model, usage };
 }
 
 export function emptyUsage(): AiUsage {
   return { turns: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }

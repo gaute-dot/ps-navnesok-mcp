@@ -1,4 +1,4 @@
-import { DEFAULT_TLDS, scoreHit, type SourceId, type SourceResult } from "@navnesok/core";
+import { DEFAULT_TLDS, scoreHit, type ScoreContext, type SourceId, type SourceResult } from "@navnesok/core";
 import type { McpHub } from "./hub";
 import type { Emit, SearchRequest } from "./types";
 
@@ -11,7 +11,13 @@ export function asSourceResult(data: unknown): SourceResult | null {
 }
 
 /** Sender et kilderesultat til klienten, beriket med likhet og risiko. */
-export function emitSource(emit: Emit, originalQuery: string, result: SourceResult, via: "baseline" | "ai"): void {
+export function emitSource(
+  emit: Emit,
+  originalQuery: string,
+  result: SourceResult,
+  via: "baseline" | "ai",
+  ctx: ScoreContext = {},
+): void {
   emit({
     type: "source",
     source: result.source,
@@ -21,7 +27,7 @@ export function emitSource(emit: Emit, originalQuery: string, result: SourceResu
     error: result.error,
     errorKind: result.ok ? undefined : (result.errorKind ?? "transient"),
     total: result.total,
-    hits: result.hits.map((h) => scoreHit(originalQuery, h, result.query)),
+    hits: result.hits.map((h) => scoreHit(originalQuery, h, result.query, ctx)),
   });
 }
 
@@ -42,12 +48,13 @@ export async function runBaseline(hub: McpHub, req: SearchRequest, emit: Emit): 
       error: out.text || "Ukjent svar fra kilden",
       hits: [],
     };
-    emitSource(emit, req.query, result, "baseline");
+    emitSource(emit, req.query, result, "baseline", { niceClasses: req.niceClasses });
     return result;
   };
 
   if (sources.has("patentstyret")) {
-    calls.push(call("patentstyret", "search_trademarks", { text: req.query, niceClasses: req.niceClasses?.length ? req.niceClasses : undefined }));
+    // Ikke filtrer på klasse her: alle treff vises, og klassene vektes i risikovurderingen.
+    calls.push(call("patentstyret", "search_trademarks", { text: req.query }));
   }
   if (sources.has("brreg")) calls.push(call("brreg", "search_companies", { name: req.query, size: 30 }));
   if (sources.has("norid")) calls.push(call("norid", "check_name_as_no_domain", { name: req.query }));
