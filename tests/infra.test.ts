@@ -121,3 +121,35 @@ describe("hjelpere", () => {
     });
   });
 });
+
+describe("storeEnvInfo", () => {
+  it("bruker KV_REST_API_URL/TOKEN", async () => {
+    const { storeEnvInfo } = await import("@navnesok/engine");
+    const info = storeEnvInfo({ KV_REST_API_URL: "https://x", KV_REST_API_TOKEN: "t", KV_REST_API_READ_ONLY_TOKEN: "r" });
+    expect(info.using).toEqual({ url: "KV_REST_API_URL", token: "KV_REST_API_TOKEN" });
+    expect(info.warning).toBeUndefined();
+    expect(info.found).toContain("KV_REST_API_READ_ONLY_TOKEN");
+  });
+  it("godtar et prefiks valgt ved tilkobling", async () => {
+    const { storeEnvInfo, storeFromEnv } = await import("@navnesok/engine");
+    const env = { STORAGE_KV_REST_API_URL: "https://x", STORAGE_KV_REST_API_TOKEN: "t" };
+    expect(storeEnvInfo(env).using?.url).toBe("STORAGE_KV_REST_API_URL");
+    expect(storeFromEnv(env).kind).toBe("redis");
+  });
+  it("forklarer når bare REDIS_URL finnes", async () => {
+    const { storeEnvInfo, storeFromEnv } = await import("@navnesok/engine");
+    const env = { REDIS_URL: "redis://x" };
+    expect(storeEnvInfo(env).warning).toMatch(/REDIS_URL/);
+    expect(storeFromEnv(env).kind).toBe("memory");
+  });
+  it("forklarer når bare et skrivebeskyttet token finnes", async () => {
+    const { storeEnvInfo } = await import("@navnesok/engine");
+    expect(storeEnvInfo({ KV_REST_API_URL: "https://x", KV_REST_API_READ_ONLY_TOKEN: "r" }).warning).toMatch(/skrivebeskyttet/);
+  });
+  it("viser aldri verdier, bare navn", async () => {
+    const { storeEnvInfo } = await import("@navnesok/engine");
+    const info = storeEnvInfo({ KV_REST_API_URL: "https://secret-host", KV_REST_API_TOKEN: "supersecret", OTHER: "x" });
+    expect(JSON.stringify(info)).not.toMatch(/secret/);
+    expect(info.found).not.toContain("OTHER");
+  });
+});

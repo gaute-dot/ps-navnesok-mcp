@@ -4,7 +4,7 @@ export { runBaseline, runAbsoluteCheck, asSourceResult } from "./baseline";
 export { runAgent, SYSTEM_PROMPT, DEFAULT_MODEL, compactForModel } from "./agent";
 export { runSearch, getHub, aiConfigured, validateRequest, type EngineOptions } from "./search";
 export { emptyUsage } from "./agent";
-export { MemoryStore, UpstashStore, FallbackStore, storeFromEnv, type KvStore } from "./infra/store";
+export { MemoryStore, UpstashStore, FallbackStore, storeFromEnv, storeEnvInfo, type KvStore, type StoreEnvInfo } from "./infra/store";
 export {
   checkLimits,
   guardConfigFromEnv,

@@ -107,7 +107,7 @@ export class FallbackStore implements KvStore {
     return this.primary.kind;
   }
   constructor(
-    private primary: KvStore,
+    readonly primary: KvStore,
     private fallback: KvStore = new MemoryStore(),
     private onError: (e: unknown) => void = () => undefined,
   ) {}
@@ -132,9 +132,50 @@ export class FallbackStore implements KvStore {
   }
 }
 
+/** Navn på miljøvariabler som har med lagring å gjøre (aldri verdiene). */
+const STORE_VAR = /(KV_|REDIS|UPSTASH)/i;
+
+export interface StoreEnvInfo {
+  /** Variablene som brukes for Redis-tilkoblingen, eller undefined hvis ingen passende par finnes. */
+  using?: { url: string; token: string };
+  /** Alle lagringsrelaterte variabelnavn deployeringen ser (bare navn). */
+  found: string[];
+  /** Forklaring når Redis ikke brukes, eller noe ser feil ut. */
+  warning?: string;
+}
+
+/**
+ * Finner Upstash-variablene. Vercel setter KV_REST_API_URL/KV_REST_API_TOKEN eller
+ * UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN, eventuelt med et prefiks valgt ved
+ * tilkobling (f.eks. STORAGE_KV_REST_API_URL). Skrivebeskyttede tokener brukes ikke.
+ */
+export function storeEnvInfo(env: NodeJS.ProcessEnv = process.env): StoreEnvInfo {
+  const found = Object.keys(env)
+    .filter((k) => STORE_VAR.test(k) && env[k])
+    .sort();
+  const pairs: [string, string][] = [
+    ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+    ["KV_REST_API_URL", "KV_REST_API_TOKEN"],
+    // Med prefiks: <PREFIKS>_KV_REST_API_URL og <PREFIKS>_KV_REST_API_TOKEN, osv.
+    ...found
+      .filter((k) => /.+_(KV_REST_API_URL|UPSTASH_REDIS_REST_URL)$/.test(k))
+      .map((k): [string, string] => [k, k.replace(/_URL$/, "_TOKEN")]),
+  ];
+  const pair = pairs.find(([u, t]) => env[u] && env[t]);
+  if (pair) return { using: { url: pair[0], token: pair[1] }, found };
+
+  let warning = "Ingen Upstash Redis-variabler funnet. Rate limits, AI-kvoter og cache gjelder per serverinstans.";
+  if (found.some((k) => /READ_ONLY_TOKEN$/.test(k)) && !found.some((k) => /(KV_REST_API|REDIS_REST)_TOKEN$/.test(k))) {
+    warning = "Bare et skrivebeskyttet Redis-token er funnet. Det trengs et token med skrivetilgang (…_REST_API_TOKEN).";
+  } else if (found.some((k) => /_URL$/.test(k) && !/REST/.test(k)) && !found.some((k) => /REST.*_URL$/.test(k))) {
+    warning =
+      "Bare en Redis-protokoll-URL (f.eks. REDIS_URL) er funnet. Navnesøket bruker Upstash sitt REST-API og trenger KV_REST_API_URL og KV_REST_API_TOKEN.";
+  }
+  return { found, warning };
+}
+
 export function storeFromEnv(env: NodeJS.ProcessEnv = process.env, onError?: (e: unknown) => void): KvStore {
-  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
-  if (url && token) return new FallbackStore(new UpstashStore(url, token), new MemoryStore(), onError);
+  const { using } = storeEnvInfo(env);
+  if (using) return new FallbackStore(new UpstashStore(env[using.url]!, env[using.token]!), new MemoryStore(), onError);
   return new MemoryStore();
 }
