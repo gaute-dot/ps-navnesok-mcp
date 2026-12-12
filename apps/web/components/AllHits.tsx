@@ -1,38 +1,103 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CompanyHit, TrademarkHit } from "@navnesok/core";
-import { RISK_ORDER } from "@navnesok/core/labels";
+import { NICE_CLASSES, niceClass } from "@navnesok/core/nice";
+import { groupHits, reassess, type HitGroup } from "@navnesok/core/results";
 import { HitCard } from "./HitCard";
 import { SourceNotice } from "./SourceStatus";
 import type { Hit, SearchState } from "./useSearch";
+
+type ListHit = Hit & (TrademarkHit | CompanyHit);
+
+const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((c) => b.includes(c));
+const classList = (cs: number[]) => (cs.length ? `klasse ${cs.join(", ")}` : "ingen klasser");
 
 export function AllHits({
   state,
   trademarks,
   companies,
+  onSearchWithClasses,
 }: {
   state: SearchState;
   trademarks: (Hit & TrademarkHit)[];
   companies: (Hit & CompanyHit)[];
+  /** Kjører søket på nytt med de valgte klassene (ny vurdering, også fra AI). */
+  onSearchWithClasses?: (classes: number[]) => void;
 }) {
+  const searchClasses = state.request?.niceClasses ?? [];
   const [tab, setTab] = useState<"patentstyret" | "brreg">("patentstyret");
   const [onlyActive, setOnlyActive] = useState(true);
   const [onlyRelevant, setOnlyRelevant] = useState(true);
+  // Klassene listen sorteres etter. Starter med klassene i søket og kan endres uten nytt søk.
+  const [classes, setClasses] = useState<number[]>(searchClasses);
+  const changed = !sameSet(classes, searchClasses);
 
-  const list = (tab === "patentstyret" ? trademarks : companies)
-    .filter((h) => !onlyActive || h.active)
-    .filter((h) => !onlyRelevant || h.similarity.kind !== "different")
-    .sort((a, b) => b.similarity.score - a.similarity.score || RISK_ORDER[b.risk] - RISK_ORDER[a.risk]);
+  const groups: HitGroup<ListHit>[] = useMemo(() => {
+    const source: ListHit[] = tab === "patentstyret" ? trademarks : companies;
+    // Med klassene fra søket brukes vurderingen fra søket; med andre klasser vurderes treffene på nytt.
+    const list = changed ? source.map((h) => reassess(h, classes)) : source;
+    return groupHits(list, { classes, onlyActive, onlyRelevant });
+  }, [tab, trademarks, companies, classes, changed, onlyActive, onlyRelevant]);
+
+  const shown = groups.reduce((n, g) => n + g.hits.length, 0);
+  const add = (c: number) => setClasses((cs) => (cs.includes(c) ? cs : [...cs, c].sort((a, b) => a - b)));
+  const remove = (c: number) => setClasses((cs) => cs.filter((x) => x !== c));
 
   return (
     <section className="section" aria-labelledby="all-title">
       <div className="section-head">
         <div>
           <h2 id="all-title">Alle treff</h2>
-          <p>Treff fra både første søk og AI-ens variantsøk.</p>
+          <p>Treff fra både første søk og AI-ens variantsøk, gruppert etter klasse og status.</p>
         </div>
       </div>
+
+      <div className="class-selected list-classes">
+        <span className="label">{tab === "brreg" ? "Bransjer vurdert mot klasse:" : "Klasser i listen:"}</span>
+        {classes.length === 0 && <span className="hint">ingen (legg til klasser for å skille ut de relevante treffene)</span>}
+        {classes.map((c) => (
+          <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title="Fjern klassen fra listen">
+            {c} · {niceClass(c)?.label} ×
+          </button>
+        ))}
+        <select
+          aria-label="Legg til klasse i listen"
+          value=""
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            if (n) add(n);
+          }}
+        >
+          <option value="">+ Legg til klasse</option>
+          {NICE_CLASSES.filter((c) => !classes.includes(c.class)).map((c) => (
+            <option key={c.class} value={c.class}>
+              {c.class} · {c.label}
+            </option>
+          ))}
+        </select>
+        {changed && (
+          <button type="button" className="chip" onClick={() => setClasses(searchClasses)}>
+            Tilbake til klassene i søket
+          </button>
+        )}
+      </div>
+
+      {changed && (
+        <div className="notice list-classes-notice">
+          <p>
+            Listen er sortert etter {classList(classes)}, og risikoen i listen er vurdert på nytt etter reglene. Den samlede
+            vurderingen og «Viktigste treff» gjelder fortsatt søket{" "}
+            {searchClasses.length ? `med ${classList(searchClasses)}` : "uten klasser"}.
+          </p>
+          {onSearchWithClasses && state.phase === "done" && (
+            <button type="button" className="btn btn--secondary btn--small" onClick={() => onSearchWithClasses(classes)}>
+              Søk på nytt med {classList(classes)}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="tabs" role="tablist">
         <button role="tab" type="button" aria-selected={tab === "patentstyret"} onClick={() => setTab("patentstyret")}>
           Varemerker ({trademarks.length})
@@ -52,15 +117,49 @@ export function AllHits({
         </label>
       </div>
       <SourceNotice state={state} source={tab} />
-      {list.length ? (
-        <div className="cards" role="tabpanel">
-          {list.map((h) => (
-            <HitCard key={h.id} hit={h} risk={h.risk} reason={h.similarity.reason} query={state.request?.query} />
+      {shown ? (
+        <div role="tabpanel">
+          {groups.map((g) => (
+            <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} />
           ))}
         </div>
       ) : (
         <p className="empty">Ingen treff med disse filtrene.</p>
       )}
+    </section>
+  );
+}
+
+function HitGroupView({ group, query, tab }: { group: HitGroup<ListHit>; query?: string; tab: "patentstyret" | "brreg" }) {
+  const cards = (
+    <div className="cards">
+      {group.hits.map((h) => (
+        <HitCard key={h.id} hit={h} risk={h.risk} reason={h.similarity.reason} query={query} />
+      ))}
+    </div>
+  );
+  const id = `group-${tab}-${group.key}`;
+  if (group.collapsed) {
+    return (
+      <details className="hit-group hit-group--collapsed">
+        <summary>
+          <span id={id}>{group.title}</span> <span className="count">({group.hits.length})</span>
+        </summary>
+        <p className="hint">
+          {tab === "brreg"
+            ? "Foretak i andre bransjer er sjelden et hinder for et varemerke, men et identisk foretaksnavn kan likevel hindre registrering av foretaket."
+            : "Vises fordi et kjent merke kan være vernet også utenfor sine klasser, og fordi klassene bare er en grov inndeling: om varene ligner, avgjøres av varene selv."}
+        </p>
+        {cards}
+      </details>
+    );
+  }
+  return (
+    <section className="hit-group" aria-labelledby={id}>
+      <h3 id={id} className="hit-group-title">
+        {group.title} <span className="count">({group.hits.length})</span>
+      </h3>
+      {cards}
     </section>
   );
 }

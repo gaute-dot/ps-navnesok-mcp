@@ -220,7 +220,15 @@ The UI lists results from verdict down to detail. `apps/web/components/SearchApp
 1. **Overall verdict.** Large risk badge, the AI summary and the variants searched, then the two parts side by side: "Kan navnet registreres?" (can it be registered, with findings per word) and "Kolliderer det med eldre rettigheter?" (does it clash with earlier rights). The status of each source is shown, so a missing source is never hidden.
 2. **Most important hits.** At most a handful, across all sources, ranked by risk, each with a reason, the factors (visual, aural, conceptual, goods and services, strength of the earlier mark), class or industry relation, and the trademark timeline notes.
 3. **Domains.** A grid with .no first and free/taken/unknown in colour.
-4. **All hits.** Tabs for trademarks and business names, with "Bare aktive" (active only) and "Skjul navn som er helt ulike" (hide completely different names) filters.
+4. **All hits.** Tabs for trademarks and business names, in groups:
+   - active in the same class, active in a related class, active without class data, active in other classes (collapsed), and not active last
+   - for business names, the same groups by industry (NACE code mapped to classes)
+   - without chosen classes, all active hits form one group
+   - within a group: highest risk first, then most similar, then by name
+
+   Hits in other classes are kept (collapsed) because a well-known mark can be protected outside its own classes, and because classes are only a rough grouping. Filters: "Bare aktive" (active only, on by default; off shows the "Ikke aktive" group) and "Skjul navn som er helt ulike" (hide completely different names).
+
+   **Working with the list:** classes can be added to or removed from the list without a new search, also when the search had none. The hits are then regrouped and their rule-based risk recalculated in the browser (`@navnesok/core/results`). A notice says that the overall verdict still applies to the classes in the search, with a button to search again with the new classes. The first search fetches trademarks in all classes (up to the hit limit), so adding classes afterwards doesn't leave out hits from those classes.
 5. **Next steps**, plus a disclaimer that the result is guidance, not legal advice.
 
 ## Design language

@@ -9,3 +9,4 @@ export * from "./filing";
 export * from "./nordic";
 export * from "./url";
 export { RISK_LABEL, MATCH_LABEL, LEVEL_LABEL, GOODS_LABEL, STRENGTH_LABEL, ISSUE_LABEL, SOURCE_NAMES, DOMAIN_STATUS_LABEL, type GoodsSimilarity, type MarkStrength, type SourceKey } from "./labels";
+export * from "./results";

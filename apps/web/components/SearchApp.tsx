@@ -37,6 +37,14 @@ export function SearchApp() {
     void search(req);
   };
 
+  /** Samme søk med andre klasser, startet fra listen «Alle treff». */
+  const searchWithClasses = (cls: number[]) => {
+    if (!state.request) return;
+    setClasses(cls);
+    void search({ ...state.request, niceClasses: cls });
+    document.getElementById("hero-title")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     run(query);
@@ -120,7 +128,7 @@ export function SearchApp() {
       </section>
 
       <main className="results container" aria-live="polite">
-        {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} />}
+        {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} onSearchWithClasses={searchWithClasses} />}
       </main>
     </>
   );
