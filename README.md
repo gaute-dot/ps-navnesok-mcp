@@ -112,6 +112,12 @@ Under **Settings → Domains**, add the domain (for example `navnesok.no` or a s
 ### 6. Check that it's working
 - `https://<domain>/api/health` should show `"ai": true`, `"patentstyretKey": true` and `"store": "redis"`.
 - `https://<domain>/api/health?deep=1` also checks that the MCP servers and Redis answer. Use this URL in an uptime monitor.
+- If `store` says `"memory"`, look at `storeVars` and `storeWarning` in the same response. `storeVars` lists the storage-related variable **names** the deployment sees (never the values), and `storeWarning` explains what is missing. Common causes:
+  - The database was connected after the last deployment. Environment variables only apply to new deployments, so redeploy or merge to `main`.
+  - Only `REDIS_URL` exists, which comes from Redis Cloud. The code needs Upstash's REST variables (`KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+  - Only the read-only token is set.
+
+  A prefix chosen when connecting the database, such as `STORAGE_KV_REST_API_URL`, is accepted. With `?deep=1`, Redis is tested directly, so a broken connection gives `503` and the deep check reports `"store": "feil: …"`, not a quiet fallback to memory.
 - Logs (**Project → Logs**) have one JSON line per search: duration, sources, AI tokens, outcome. They never contain the search term, the description or the IP address.
 
 ### What the protection does
