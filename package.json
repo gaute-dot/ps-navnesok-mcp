@@ -16,7 +16,8 @@
     "test": "vitest run",
     "smoke": "tsx scripts/smoke.ts",
     "mcp": "tsx packages/mcp-servers/src/bin.ts",
-    "nice:build": "tsx scripts/build-nice-data.ts"
+    "nice:build": "tsx scripts/build-nice-data.ts",
+    "eval": "tsx scripts/eval-legal.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

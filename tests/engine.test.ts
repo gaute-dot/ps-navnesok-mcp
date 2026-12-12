@@ -81,11 +81,17 @@ describe("runSearch med AI (Claude-klienten er en stub)", () => {
   it("kjører verktøykall via MCP og returnerer strukturert analyse", async () => {
     const analysis = {
       summary: "Navnet er i bruk som foretaksnavn.",
-      overallRisk: "medium",
-      distinctiveness: "Godt særpreg.",
-      conflicts: [{ hitId: "brreg:999888777", risk: "medium", reason: "Identisk foretaksnavn" }],
+      relativeRisk: "medium",
+      absoluteGrounds: { risk: "low", assessment: "Oppdiktet ord med godt særpreg.", findings: [] },
+      conflicts: [
+        {
+          hitId: "brreg:999888777",
+          risk: "medium",
+          reason: "Identisk foretaksnavn",
+          factors: { visual: "identical", aural: "identical", conceptual: "none", goodsServices: "unknown", earlierMarkStrength: "unknown" },
+        },
+      ],
       variantsSearched: ["Agentbriz"],
-      suggestions: [{ name: "Agentlys", rationale: "Beholder ideen", noDomain: "available" }],
       nextSteps: ["Vurder et annet navn"],
     };
     const create = vi
@@ -115,8 +121,15 @@ describe("runSearch med AI (Claude-klienten er en stub)", () => {
     // Variantsøket fra AI-en vises som egne kilderesultater
     const aiSources = events.filter((e) => e.type === "source" && e.via === "ai");
     expect(aiSources.map((e) => (e as { query: string }).query).sort()).toEqual(["Agentbriz", "agentlys"]);
-    expect(events.find((e) => e.type === "analysis")).toMatchObject({ analysis: { overallRisk: "medium" } });
-    expect(events.at(-1)).toMatchObject({ type: "done", aiUsed: true, overallRisk: "medium" });
+    expect(events.find((e) => e.type === "analysis")).toMatchObject({ analysis: { relativeRisk: "medium" } });
+    expect(events.find((e) => e.type === "absolute")).toMatchObject({ via: "rules", assessment: { risk: "low" } });
+    expect(events.at(-1)).toMatchObject({
+      type: "done",
+      aiUsed: true,
+      overallRisk: "medium",
+      relativeRisk: "medium",
+      absoluteRisk: "none",
+    });
 
     // Forespørselen følger oppsettet: riktig modell, verktøy, strukturert output og fallback
     const req = create.mock.calls[0]![0];
@@ -155,6 +168,23 @@ describe("SearchSummary", () => {
     expect(summary.cacheable).toBe(false);
   });
 
+  it("et opptatt domene teller ikke som en eldre rettighet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string) => {
+        const url = String(u);
+        if (url.includes("data.brreg.no")) return json({ _embedded: { enheter: [] }, page: { totalElements: 0 } });
+        if (url.includes("rdap.norid.no")) return json({ objectClassName: "domain", ldhName: "x.no" });
+        return fakeRegistries(url);
+      }),
+    );
+    const summary = await runSearch(validateRequest({ query: "Domenebris", sources: ["brreg", "norid"] }), () => undefined, {
+      hub,
+      aiAvailable: false,
+    });
+    expect(summary.relativeRisk).toBe("none");
+  });
+
   it("summerer tokenbruk fra AI-runder", async () => {
     const create = vi.fn().mockResolvedValueOnce({
       model: "claude-opus-5-5",
@@ -164,7 +194,12 @@ describe("SearchSummary", () => {
         {
           type: "text",
           text: JSON.stringify({
-            summary: "s", overallRisk: "low", distinctiveness: "d", conflicts: [], variantsSearched: [], suggestions: [], nextSteps: [],
+            summary: "s",
+            relativeRisk: "low",
+            absoluteGrounds: { risk: "low", assessment: "a", findings: [] },
+            conflicts: [],
+            variantsSearched: [],
+            nextSteps: [],
           }),
         },
       ],
@@ -172,5 +207,6 @@ describe("SearchSummary", () => {
     const client = { beta: { messages: { create } } } as unknown as Anthropic;
     const summary = await runSearch(validateRequest({ query: "Tokenbris" }), () => undefined, { hub, aiAvailable: true, client });
     expect(summary.usage).toMatchObject({ turns: 1, inputTokens: 1000, outputTokens: 200, cacheReadTokens: 800 });
+    expect(summary).toMatchObject({ aiUsed: true, aiError: undefined });
   });
 });

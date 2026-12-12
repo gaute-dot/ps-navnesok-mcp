@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { RiskLevel, ScoredHit } from "@navnesok/core";
-import type { Analysis, SearchEvent, SearchRequest } from "@navnesok/engine";
+import type { AbsoluteAssessment, Analysis, SearchEvent, SearchRequest } from "@navnesok/engine";
 
 export interface SourceState {
   ok: boolean;
@@ -17,8 +17,12 @@ export interface SearchState {
   sources: Record<string, SourceState>;
   activity: string[];
   analysis?: Analysis;
+  /** Regelbasert særpregssjekk (absolutte hindre). */
+  absolute?: AbsoluteAssessment;
   model?: string;
   overallRisk?: RiskLevel;
+  relativeRisk?: RiskLevel;
+  absoluteRisk?: RiskLevel;
   aiUsed?: boolean;
   errors: string[];
   durationMs?: number;
@@ -34,12 +38,16 @@ const TOOL_LABELS: Record<string, string> = {
   check_no_domains: "Sjekker .no-domener",
   check_name_as_no_domain: "Sjekker .no-domener",
   check_domains: "Sjekker andre toppdomener",
+  check_distinctiveness: "Sjekker særpreg",
+  get_nice_class: "Slår opp klasse",
+  search_goods_services: "Søker i varer og tjenester",
 };
 
 function describeTool(tool: string, input: Record<string, unknown>): string {
   const name = tool.split("__").pop() ?? tool;
   const label = TOOL_LABELS[name] ?? `Kaller ${name}`;
-  const arg = input.text ?? input.name ?? input.label ?? (Array.isArray(input.domains) ? input.domains.join(", ") : "");
+  const arg =
+    input.text ?? input.name ?? input.label ?? input.query ?? input.class ?? (Array.isArray(input.domains) ? input.domains.join(", ") : "");
   return arg ? `${label}: «${String(arg)}»` : label;
 }
 
@@ -68,12 +76,23 @@ function reduce(state: SearchState, e: SearchEvent): SearchState {
     }
     case "tool":
       return { ...state, activity: [...state.activity, describeTool(e.tool, e.input)] };
+    case "absolute":
+      return { ...state, absolute: e.assessment };
     case "analysis":
       return { ...state, analysis: e.analysis, model: e.model };
     case "error":
       return { ...state, errors: [...state.errors, e.message], phase: e.recoverable ? state.phase : "error" };
     case "done":
-      return { ...state, phase: "done", overallRisk: e.overallRisk, aiUsed: e.aiUsed, durationMs: e.durationMs, cached: e.cached };
+      return {
+        ...state,
+        phase: "done",
+        overallRisk: e.overallRisk,
+        relativeRisk: e.relativeRisk,
+        absoluteRisk: e.absoluteRisk,
+        aiUsed: e.aiUsed,
+        durationMs: e.durationMs,
+        cached: e.cached,
+      };
   }
 }
 

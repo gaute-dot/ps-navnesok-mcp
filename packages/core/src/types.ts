@@ -38,6 +38,16 @@ export interface TrademarkHit {
   imageUrl?: string;
   url?: string;
   applicationDate?: string;
+  registrationDate?: string;
+  expiryDate?: string;
+  /** Internasjonal registrering (Madrid) med virkning i Norge. */
+  international?: boolean;
+  /** Varene og tjenestene merket er registrert for, per klasse (forkortet tekst). */
+  goods?: { class: number; text: string }[];
+  /** Forbehold, f.eks. «Ved registrering oppnås ikke enerett for …». */
+  disclaimer?: string;
+  /** Registrert på grunnlag av innarbeidelse (bruk) fordi merket i seg selv manglet særpreg. */
+  acquiredDistinctiveness?: boolean;
 }
 
 export interface CompanyHit {
@@ -92,6 +102,6 @@ export type ScoredHit = Hit & {
   risk: RiskLevel;
   /** Søkeordet (eventuelt en variant) som ga treffet. */
   matchedQuery: string;
-  /** For varemerker: hvordan merkets klasser forholder seg til brukerens klasser. */
+  /** Varemerker: merkets klasser mot brukerens klasser. Foretak: bransjen (NACE) mot brukerens klasser. */
   classRelation?: ClassRelation;
 };

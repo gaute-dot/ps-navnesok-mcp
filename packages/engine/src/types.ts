@@ -1,4 +1,7 @@
-import type { RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
+import type { FactorLevel, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
+import type { AbsoluteAssessment, DistinctivenessIssue } from "@navnesok/mcp-servers";
+
+export type { AbsoluteAssessment };
 
 export interface SearchRequest {
   /** Navnet som skal undersøkes. */
@@ -13,27 +16,41 @@ export interface SearchRequest {
   tlds?: string[];
   /** Bruk AI-analyse når den er tilgjengelig. Standard: true. */
   ai?: boolean;
+  /** Settes av motoren: ord i navnet uten særpreg (fra særpregssjekken). Ikke fra klienten. */
+  weakWords?: string[];
+}
+
+/** Faktorene i forvekslingsvurderingen for ett treff, slik AI-en vurderer dem. */
+export interface ConflictFactors {
+  visual: FactorLevel;
+  aural: FactorLevel;
+  conceptual: FactorLevel;
+  goodsServices: "identical" | "similar" | "weak" | "dissimilar" | "unknown";
+  earlierMarkStrength: "high" | "normal" | "low" | "unknown";
 }
 
 export interface ConflictAssessment {
   hitId: string;
   risk: Exclude<RiskLevel, "none">;
   reason: string;
+  factors: ConflictFactors;
 }
 
-export interface NameSuggestion {
-  name: string;
-  rationale: string;
-  noDomain: "available" | "taken" | "unknown" | "unchecked";
+/** Absolutte registreringshindre: kan navnet i seg selv registreres? */
+export interface AbsoluteGrounds {
+  risk: "high" | "medium" | "low";
+  assessment: string;
+  findings: { word: string; issue: DistinctivenessIssue | "misleading" | "other"; explanation: string }[];
 }
 
 export interface Analysis {
+  /** 2–4 setninger: samlet konklusjon. */
   summary: string;
-  overallRisk: "high" | "medium" | "low";
-  distinctiveness: string;
+  /** Relative hindre: risiko for konflikt med eldre rettigheter (varemerker, foretaksnavn). */
+  relativeRisk: "high" | "medium" | "low";
+  absoluteGrounds: AbsoluteGrounds;
   conflicts: ConflictAssessment[];
   variantsSearched: string[];
-  suggestions: NameSuggestion[];
   nextSteps: string[];
 }
 
@@ -51,9 +68,19 @@ export type SearchEvent =
       hits: ScoredHit[];
     }
   | { type: "tool"; tool: string; input: Record<string, unknown> }
+  | { type: "absolute"; assessment: AbsoluteAssessment; via: "rules" }
   | { type: "analysis"; analysis: Analysis; model: string }
   | { type: "error"; message: string; recoverable: boolean }
-  | { type: "done"; overallRisk: RiskLevel; aiUsed: boolean; durationMs: number; cached?: boolean };
+  | {
+      type: "done";
+      /** Det høyeste av relativ og absolutt risiko. */
+      overallRisk: RiskLevel;
+      relativeRisk: RiskLevel;
+      absoluteRisk: RiskLevel;
+      aiUsed: boolean;
+      durationMs: number;
+      cached?: boolean;
+    };
 
 /** Bruk av AI-modellen i ett søk (til logging og kostnadsoppfølging). */
 export interface AiUsage {
@@ -72,6 +99,8 @@ export interface SearchSummary {
   aiUsed: boolean;
   aiError?: string;
   overallRisk: RiskLevel;
+  relativeRisk: RiskLevel;
+  absoluteRisk: RiskLevel;
   sources: Record<string, { calls: number; ok: number; failed: number; hits: number; errorKinds: string[] }>;
   usage?: AiUsage;
   /** Om resultatet kan caches (ingen midlertidige feil hos kildene eller AI-en). */

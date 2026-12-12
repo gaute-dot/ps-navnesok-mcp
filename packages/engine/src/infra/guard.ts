@@ -99,7 +99,7 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean): string {
     t: [...(req.tlds ?? [])].map((t) => t.toLowerCase()).sort(),
     ai: aiEnabled,
   };
-  return `cache:v1:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
+  return `cache:v2:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;
 }
 
 /** Cachenøkkel for et klasseforslag. */
@@ -110,5 +110,5 @@ export function classCacheKey(description: string, aiEnabled: boolean): string {
 
 /** Hendelser som lagres i cachen (status- og verktøyhendelser er ikke nødvendige ved avspilling). */
 export function cacheableEvents(events: SearchEvent[]): SearchEvent[] {
-  return events.filter((e) => e.type === "source" || e.type === "analysis" || e.type === "done");
+  return events.filter((e) => e.type === "source" || e.type === "absolute" || e.type === "analysis" || e.type === "done");
 }

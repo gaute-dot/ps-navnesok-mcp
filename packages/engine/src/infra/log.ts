@@ -14,6 +14,8 @@ export interface SearchLogEntry {
   aiDenied?: string;
   aiError?: string;
   overallRisk?: string;
+  relativeRisk?: string;
+  absoluteRisk?: string;
   queryLength?: number;
   sources?: SearchSummary["sources"];
   usage?: SearchSummary["usage"];
@@ -32,7 +34,7 @@ export function logSearch(entry: SearchLogEntry): void {
 
 export function summaryToLog(s: SearchSummary): Pick<
   SearchLogEntry,
-  "durationMs" | "aiRequested" | "aiUsed" | "aiError" | "overallRisk" | "sources" | "usage"
+  "durationMs" | "aiRequested" | "aiUsed" | "aiError" | "overallRisk" | "relativeRisk" | "absoluteRisk" | "sources" | "usage"
 > {
   return {
     durationMs: s.durationMs,
@@ -40,6 +42,8 @@ export function summaryToLog(s: SearchSummary): Pick<
     aiUsed: s.aiUsed,
     aiError: s.aiError,
     overallRisk: s.overallRisk,
+    relativeRisk: s.relativeRisk,
+    absoluteRisk: s.absoluteRisk,
     sources: s.sources,
     usage: s.usage,
   };

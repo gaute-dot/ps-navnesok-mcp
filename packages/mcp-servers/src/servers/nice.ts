@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { isNiceClass, NICE_CLASSES, NICE_SOURCE, niceClass, relatedClasses } from "@navnesok/core";
 import data from "../nice/ncl.json";
+import { checkDistinctiveness } from "./distinctiveness";
 import { toolResult } from "./util";
 
 /** Én vare eller tjeneste fra den offisielle, norske listen. */
@@ -200,6 +201,23 @@ export function registerNiceTools(server: McpServer): void {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ description }) => toolResult({ classes: rankClasses(description) }),
+  );
+
+  server.registerTool(
+    "check_distinctiveness",
+    {
+      title: "Sjekk særpreg (absolutte registreringshindre)",
+      description:
+        "Regelbasert sjekk av om navnet i seg selv kan registreres som varemerke: finner ord som beskriver varene eller tjenestene " +
+        "i de valgte klassene (slått opp i den offisielle listen), rosende ord, generelle ord, geografiske navn og for korte navn. " +
+        "Fanger de åpenbare tilfellene; vurder resultatet selv.",
+      inputSchema: {
+        name: z.string().min(1).describe("Navnet som skal vurderes"),
+        classes: z.array(z.number().int().min(1).max(45)).optional().describe("Klassene navnet skal brukes i"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ name, classes }) => toolResult(checkDistinctiveness(name, classes ?? [])),
   );
 
   server.registerTool(

@@ -159,6 +159,7 @@ describe("klasseforslag", () => {
 
   it("MCP-serveren for Nice har verktøyene", () => {
     expect(hub.listTools().map((t) => t.qualifiedName)).toEqual([
+      "nice__check_distinctiveness",
       "nice__get_nice_class",
       "nice__list_nice_classes",
       "nice__rank_classes_for_description",

@@ -1,6 +1,6 @@
 # Navnesøk (MCP + AI)
 
-A replacement for navnesok.no. It checks a proposed name against the **Patentstyret trademark register**, **Enhetsregisteret** (Brønnøysundregistrene), **Norid (.no)** and **other top-level domains** in one search. AI then searches spelling and sound-alike variants, judges the conflicts and suggests alternative names.
+A replacement for navnesok.no. It checks a proposed name against the **Patentstyret trademark register**, **Enhetsregisteret** (Brønnøysundregistrene), **Norid (.no)** and **other top-level domains** in one search. AI then searches spelling and sound-alike variants and assesses, factor by factor, whether the name can be registered and whether it clashes with earlier rights.
 
 The engine reaches each register through its own **MCP server**. The web app talks to those servers over MCP, and the same servers can be plugged straight into Claude Desktop, Claude Code or any other MCP client.
 
@@ -14,17 +14,19 @@ tests/                   Vitest: matching, ST.97 parsing, mocked registers, agen
 
 ## How a search runs
 
-1. **First pass, no AI.** The exact name goes to all four MCP servers in parallel. Results stream to the browser within about a second. Each hit is scored for similarity (identical, sounds alike, similar, contains) and risk.
-2. **AI pass.** Claude (`claude-opus-5-5`, effort `medium`) receives the first-pass results and the MCP tools. It then:
-   - searches 3–6 variants: other spellings, sound-alike forms, parts of compound words, and the core of the name without descriptive words
-   - weighs trademarks by Nice class and status
-   - assesses distinctiveness
-   - suggests alternative names and checks their .no domains
+1. **Distinctiveness check, no AI.** A rule-based check of the absolute grounds for refusal (`check_distinctiveness`, see "Legal assessment"). It runs first because the weak words it finds are used when names are compared.
+2. **First pass, no AI.** The exact name goes to the register MCP servers in parallel. Results stream to the browser within about a second. Each hit is scored for similarity and risk with the rule-based legal model.
+3. **AI pass.** Claude (`claude-opus-5-5`, effort `medium`) receives the first-pass results, the distinctiveness check and the MCP tools. It then:
+   - searches 3–6 variants: other spellings, sound-alike forms, parts of compound words, translations, and the core of the name without descriptive words
+   - assesses the absolute grounds (distinctiveness) for the chosen classes
+   - assesses likelihood of confusion for each relevant hit, factor by factor
    
-   Every tool result also streams to the UI, tagged "Funnet av AI" (found by AI). The final answer is structured JSON (`output_config.format`). Server-side refusal fallback (`fallbacks: "default"`) is switched on.
-3. **Safety floor.** The AI can't rate the overall risk below "high" when an identical, active trademark exists in the same or a related class (or when no classes are given).
+   Every tool result also streams to the UI, tagged "Funnet av AI" (found by AI). The final answer is structured JSON (`output_config.format`). Server-side refusal fallback (`fallbacks: "default"`) is switched on. The site doesn't suggest new names.
+4. **Safety floor.** The AI can't rate the relative risk below "high" when an identical, active trademark exists in the same or a related class (or when no classes are given).
 
-Without an Anthropic key, step 2 is skipped and the UI shows the rule-based assessment.
+The overall risk is the higher of the two parts: whether the name can be registered (absolute) and whether it clashes with earlier rights (relative).
+
+Without an Anthropic key, step 3 is skipped and the UI shows the rule-based assessment.
 
 ## MCP servers and tools
 
@@ -33,7 +35,7 @@ Without an Anthropic key, step 2 is skipped and the UI shows the rule-based asse
 | `patentstyret` | `search_trademarks(text, pageSize?, niceClasses?)` | `POST api.patentstyret.no/external/opendata/register/Trademark/v1/search/json` (WIPO ST.97). Needs a free subscription key. |
 | `brreg` | `search_companies(name, size?, includeSubunits?)`, `get_company(orgnr)` | `data.brreg.no/enhetsregisteret/api` (open, no key) |
 | `norid` | `check_no_domains(domains[])`, `check_name_as_no_domain(name)` | `rdap.norid.no`. Norid has no search API, so domains are checked one by one, sequentially and cached, because of its rate limit. |
-| `nice` | `search_goods_services(query, classes?, limit?)`, `get_nice_class(class)`, `rank_classes_for_description(description)`, `list_nice_classes()` | The official Norwegian Nice classification (13th edition, 2026) from Patentstyret: all 45 classes with explanatory notes and about 10,100 goods and services terms, built into the code (see "Choosing classes"). |
+| `nice` | `search_goods_services(query, classes?, limit?)`, `get_nice_class(class)`, `rank_classes_for_description(description)`, `check_distinctiveness(name, classes?)`, `list_nice_classes()` | The official Norwegian Nice classification (13th edition, 2026) from Patentstyret: all 45 classes with explanatory notes and about 10,100 goods and services terms, built into the code (see "Choosing classes"). |
 | `domains` | `check_domains(label, tlds?)` | RDAP via the official **IANA bootstrap** list. For top-level domains without RDAP (.se, .dk, .de, .io, .eu …) it falls back to DNS. That fallback is only trusted after DNS has been checked to work, so taken domains are never shown as free. |
 
 Patentstyret also publishes its own MCP endpoint (`https://api.patentstyret.no/external/open-data/mcp`). Set `PATENTSTYRET_MCP_URL`, and the engine connects to it as an extra MCP server, using the same key. Any other remote MCP server can be added with `NAVNESOK_REMOTE_MCP`.
@@ -147,16 +149,61 @@ npm run nice:build
 
 The script needs `pdftotext` (poppler-utils). It writes `packages/core/src/nice/classes.json` (headings, small enough for the browser) and `packages/mcp-servers/src/nice/ncl.json` (notes and all terms). Source: *Nice-klassifikasjonen, 13. utgave, versjon 2026.01.01, norsk utgave*, published by Patentstyret (translation) and WIPO (classification).
 
+## Legal assessment
+
+The assessment follows the two questions Patentstyret asks. The rule-based model is in `packages/core/src/legal.ts` and `packages/mcp-servers/src/servers/distinctiveness.ts`; the AI's instructions are in `packages/engine/src/agent.ts`.
+
+**A. Absolute grounds: can the name be registered at all?** A trademark must be distinctive for its goods and services. The rule-based check flags:
+
+- words that describe the goods or services in the chosen classes, looked up in the official Nice list, including parts of compound words ("Supersko" = super + sko)
+- laudatory words (premium, ekte, best …), generic business words (solutions, gruppen, butikk …) and place names
+- names of one or two letters, or only digits
+
+Only obvious cases are caught. The AI assesses the name as a whole, including invented compounds and misleading names.
+
+**B. Relative grounds: does the name clash with earlier rights?** Likelihood of confusion is assessed step by step:
+
+| Factor | Rule-based | AI |
+|---|---|---|
+| Visual similarity | edit distance | ✓ |
+| Aural similarity | Norwegian phonetic key | ✓ |
+| Conceptual similarity (meaning, translations) | – | ✓ |
+| Similarity of goods and services | class relation (same, related, weak, other) | the actual goods text and the description |
+| Strength of the earlier mark | – | ✓ |
+
+The factors are then weighed together, so very similar goods can make a lower name similarity enough, and the other way round:
+
+| Sign \ goods | same | related | weak | other |
+|---|---|---|---|---|
+| identical or sounds the same | high | high | medium | low |
+| high similarity | high | medium | low | none |
+| medium | medium | low | none | none |
+| low | low | none | none | none |
+
+Further rules:
+
+- **Shared weak words count for little.** Words the distinctiveness check finds weak are removed before names are compared, so «Bergen Kaffe» and «Bratten Kaffe» aren't treated as similar just because both contain «kaffe».
+- **Company names:** an identical, active company name is high risk regardless of industry, because a new limited company's name must differ clearly from registered names. For similar names the industry counts: the NACE code is mapped to Nice classes (`naceToNiceClasses`, a rough mapping).
+- **Trademark timeline**, shown on each mark and given to the AI: pending applications, a recent registration (opposition period may still be running), registered more than five years ago (may be vulnerable for non-use), expired or expiring soon, international registrations designating Norway, disclaimers, and marks registered on the basis of acquired distinctiveness.
+- **EU trademarks don't apply in Norway.** International registrations designating Norway do, and they are in Patentstyret's register.
+
+**Test set and evaluation.** `tests/cases/legal-cases.json` holds cases with an expected outcome. Run it with:
+
+```bash
+npm run eval
+```
+
+It reports accuracy, missed risk (rated lower than expected, the dangerous error) and false alarms. The test suite fails if any risk is missed or accuracy drops below 90 %. The 26 starter cases are **constructed examples** written to cover the rules, so passing them shows the model is consistent, not that it is right. The next step is to add real decisions from Patentstyret and KFIR (Klagenemnda for industrielle rettigheter), with the case number in `source`. The set covers only the rule-based model; the AI's assessments are not evaluated automatically yet.
+
 ## How results are listed
 
 The UI (`apps/web/components/SearchApp.tsx`) lists results from verdict down to detail:
 
-1. **Overall verdict.** Large risk badge (high, medium or low risk), the AI summary, a distinctiveness assessment, the variants searched, and the status of each source, so a missing source is never hidden.
-2. **Most important hits.** At most a handful, across all sources, ranked by risk, each with a one-line reason (from the AI, or from the rule-based matching).
+1. **Overall verdict.** Large risk badge, the AI summary and the variants searched, then the two parts side by side: "Kan navnet registreres?" (can it be registered, with findings per word) and "Kolliderer det med eldre rettigheter?" (does it clash with earlier rights). The status of each source is shown, so a missing source is never hidden.
+2. **Most important hits.** At most a handful, across all sources, ranked by risk, each with a reason, the factors (visual, aural, conceptual, goods and services, strength of the earlier mark), class or industry relation, and the trademark timeline notes.
 3. **Domains.** A grid with .no first and free/taken/unknown in colour.
 4. **All hits.** Tabs for trademarks and business names, with "Bare aktive" (active only) and "Skjul navn som er helt ulike" (hide completely different names) filters.
-5. **Alternative name suggestions.** Each shows its .no status and a button that runs a full search on it.
-6. **Next steps**, plus a disclaimer that the result is guidance, not legal advice.
+5. **Next steps**, plus a disclaimer that the result is guidance, not legal advice.
 
 ## Design language
 
@@ -186,4 +233,5 @@ Patentstyret's logo is deliberately not copied. The header uses a plain text wor
 - `docs/screenshots/forside.png`: the front page
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
+- `docs/screenshots/juridisk-vurdering.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
 - `docs/screenshots/klassevalg.png`: class suggestions for a clothing brand, rule-based (no AI key in the test environment)
