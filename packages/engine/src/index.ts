@@ -7,6 +7,8 @@ export { emptyUsage } from "./agent";
 export { MemoryStore, UpstashStore, FallbackStore, storeFromEnv, storeEnvInfo, type KvStore, type StoreEnvInfo } from "./infra/store";
 export {
   checkLimits,
+  checkRate,
+  takeAiQuota,
   guardConfigFromEnv,
   clientIp,
   cacheKey,
@@ -28,5 +30,5 @@ export {
   type ClassRequest,
   type ClassEngineOptions,
 } from "./classes";
-export { runToolLoop, type AgentOptions, type Effort } from "./toolLoop";
+export { runToolLoop, DEFAULT_TOOL_CALLS_PER_TURN, DEFAULT_TOOL_CALLS_PER_RUN, type AgentOptions, type Effort } from "./toolLoop";
 export { buildReport, validateReport, reportSchema, makeSanitizer, ReportValidationError, type ReportData } from "./report";

@@ -89,6 +89,8 @@ export type SearchEvent =
 export interface AiUsage {
   turns: number;
   toolCalls: number;
+  /** Verktøykall modellen ba om, men som ikke ble kjørt fordi en grense var nådd. */
+  toolCallsRefused?: number;
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens: number;
