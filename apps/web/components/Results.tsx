@@ -80,7 +80,7 @@ export function Results({
                 )}
               </>
             ) : state.phase === "ai" ? (
-              <p>AI-en søker etter varianter og vurderer treffene. Treffene fra første søk vises allerede nedenfor.</p>
+              <p>Søker etter stavevarianter og lydlike navn og vurderer treffene. Treffene fra første søk vises nedenfor.</p>
             ) : state.phase === "done" ? (
               <p>
                 Vurderingen er regelbasert (uten AI): den bygger på hvor likt navnet er registrerte varemerker og foretaksnavn,
@@ -175,7 +175,7 @@ export function Progress({ state }: { state: SearchState }) {
   const steps = [
     { key: "baseline", label: "Søker i registrene" },
     ...(state.request?.ai !== false && !(state.phase === "done" && !state.aiUsed)
-      ? [{ key: "ai", label: "AI vurderer" }]
+      ? [{ key: "ai", label: "Behandler søkeresultater" }]
       : []),
     { key: "done", label: "Ferdig" },
   ];
@@ -199,7 +199,7 @@ export function Progress({ state }: { state: SearchState }) {
           );
         })}
       </ol>
-      {state.phase === "ai" && <p className="activity">{state.activity.at(-1) ?? "Starter AI-analysen …"}</p>}
+      {state.phase === "ai" && <p className="activity">{state.activity.at(-1) ?? "Behandler søkeresultatene …"}</p>}
     </div>
   );
 }
