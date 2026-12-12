@@ -102,6 +102,7 @@ The web app is in `apps/web`, inside an npm workspace. Vercel builds it from the
 | `RATE_LIMIT_SALT` | Yes | A long random string, used to hash IP addresses |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Strongly recommended | Added automatically when you install **Upstash Redis** from the Vercel Marketplace (Storage tab). Choose an EU region (Frankfurt or Ireland). Without it, rate limits and cache are per function instance and easy to get around. |
 | `AI_SEARCHES_GLOBAL_PER_DAY` | Recommended | Hard cap on AI analyses per day, so a traffic spike can't run up the AI bill |
+| `HEALTH_CHECK_TOKEN` | Optional | If set, `/api/health?deep=1` requires it (header `x-health-token` or `?token=`) |
 | `RATE_LIMIT_PER_MINUTE`, `AI_SEARCHES_PER_IP_PER_DAY`, `SEARCH_CACHE_TTL_SECONDS`, `NAVNESOK_EFFORT` | Optional | See `.env.example` |
 
 Scope the keys to **Production** (and Preview if you want AI on preview URLs). Redeploy after changing variables.
@@ -127,7 +128,11 @@ Under **Settings → Domains**, add the domain (for example `navnesok.no` or a s
 - **Cache.** An identical search within `SEARCH_CACHE_TTL_SECONDS` is replayed from Redis, with no register or AI calls. Results are cached only when no source failed temporarily, so a Norid rate limit is never stored. Cache keys are hashes. The cached value does contain the search and its results, so keep the TTL short.
 - **AI tool calls are capped**: at most 8 per round and 30 per search. Calls over the cap aren't run; the AI gets an error result and continues with the hits it has. This protects the registers (Norid in particular) and the AI cost.
 - **AI errors are not shown raw.** The user sees a fixed message; the error type is logged as `aiError`.
-- **IP addresses** are stored only as salted SHA-256 hashes, and only for the limit periods (one minute and one day).
+- **IP addresses** are stored only as salted SHA-256 hashes, and only for the limit periods (one minute and one day). The salt is combined with the date, so the same IP gives a different hash each day. `/api/health` shows `"rateLimitSalt": true` when `RATE_LIMIT_SALT` is set.
+- **Security headers** on every response (`apps/web/next.config.ts`): Content-Security-Policy (own domain only, plus trademark images from `search.patentstyret.no`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and HSTS. The CSP blocks Vercel's preview toolbar (`vercel.live`) on preview deployments; production doesn't use it.
+- **Links from the registers** are used only if they are `https` and point to `patentstyret.no` or `brreg.no`; anything else is replaced by the register's search page.
+- **The AI is told** that register data and tool results are data, never instructions, so a trademark or company name that tries to steer the assessment is ignored. The rule-based floor for identical active marks still applies whatever the AI says.
+- **Deep health check** (`/api/health?deep=1`) has the per-minute limit. Set `HEALTH_CHECK_TOKEN` to require a token (header `x-health-token` or `?token=`); the plain `/api/health` stays open.
 
 ### Alternative: Docker
 For a host other than Vercel, use `docker compose up --build`. The same environment variables apply.

@@ -8,6 +8,8 @@ import {
   type SourceResult,
   type TrademarkHit,
   relatedClasses,
+  safeHttpsUrl,
+  PATENTSTYRET_HOSTS,
 } from "@navnesok/core";
 import { toolResult } from "./util";
 
@@ -149,7 +151,8 @@ export function mapTrademark(caseObj: Json): TrademarkHit | null {
     owner,
     markType: markType(tm),
     imageUrl,
-    url: text(app.caseUrl) ?? "https://search.patentstyret.no/",
+    // Bare https-lenker til Patentstyret brukes; alt annet erstattes med søkesiden.
+    url: safeHttpsUrl(text(app.caseUrl), PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/",
     applicationDate: text(get(tm, "trademarkTypeChoice2.applicationDate")),
     registrationDate: date(tm.registrationDate),
     expiryDate: date(tm.expiryDate),

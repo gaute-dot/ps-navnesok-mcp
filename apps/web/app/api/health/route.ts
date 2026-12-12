@@ -1,4 +1,5 @@
-import { FallbackStore, aiConfigured, getHub, storeEnvInfo } from "@navnesok/engine";
+import { timingSafeEqual } from "node:crypto";
+import { FallbackStore, aiConfigured, checkRate, clientIp, getHub, guardConfigFromEnv, storeEnvInfo } from "@navnesok/engine";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -9,10 +10,36 @@ export const dynamic = "force-dynamic";
  * Viser om tjenesten kjører og hva som er satt opp, uten å avsløre nøkler.
  * Med ?deep=1 sjekkes også at MCP-serverne svarer og at lagringen virker.
  * Svarer 200 når søk kan kjøres, 503 ellers.
+ *
+ * Den dype sjekken kobler til MCP-serverne og skriver til lagringen. Den har derfor samme
+ * minuttgrense som søk, og krever HEALTH_CHECK_TOKEN (header x-health-token eller ?token=) når
+ * variabelen er satt.
  */
+function tokenOk(request: Request, url: URL): boolean {
+  const expected = process.env.HEALTH_CHECK_TOKEN;
+  if (!expected) return true;
+  const given = request.headers.get("x-health-token") ?? url.searchParams.get("token") ?? "";
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function GET(request: Request): Promise<Response> {
-  const deep = new URL(request.url).searchParams.get("deep") === "1";
+  const url = new URL(request.url);
+  const deep = url.searchParams.get("deep") === "1";
   const store = getStore();
+  if (deep) {
+    if (!tokenOk(request, url)) {
+      return Response.json({ error: "Den dype sjekken krever HEALTH_CHECK_TOKEN." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
+    const rate = await checkRate(store, guardConfigFromEnv(), clientIp(request.headers)).catch(() => ({ allowed: true as const }));
+    if (!rate.allowed) {
+      return Response.json(
+        { error: "For mange forespørsler." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds), "Cache-Control": "no-store" } },
+      );
+    }
+  }
   const env = storeEnvInfo();
   const body: Record<string, unknown> = {
     status: "ok",
@@ -22,6 +49,8 @@ export async function GET(request: Request): Promise<Response> {
       ai: aiConfigured(),
       patentstyretKey: Boolean(process.env.PATENTSTYRET_API_KEY),
       store: store.kind,
+      // Uten eget salt er hashede IP-adresser lettere å gjette (se README).
+      rateLimitSalt: Boolean(process.env.RATE_LIMIT_SALT),
       // Bare variabelnavn, aldri verdier: gjør det mulig å se hvorfor Redis ikke brukes.
       storeVars: env.found,
       ...(env.using ? { storeUsing: env.using.url } : {}),
@@ -37,7 +66,7 @@ export async function GET(request: Request): Promise<Response> {
       checks.mcpTools = hub.listTools().length;
     } catch (e) {
       healthy = false;
-      checks.mcp = e instanceof Error ? e.message : "feil";
+      checks.mcp = `feil (${e instanceof Error ? e.name : "ukjent"})`;
     }
     // Redis testes direkte: FallbackStore skjuler Redis-feil ved å bruke minnet i stedet.
     const target = store instanceof FallbackStore ? store.primary : store;

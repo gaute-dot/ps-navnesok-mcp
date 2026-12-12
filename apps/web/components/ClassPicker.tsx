@@ -87,7 +87,11 @@ export function ClassPicker({
           rows={2}
           placeholder="F.eks. vi selger vegansk iskrem fra en matbil og i nettbutikk"
           value={description}
-          onChange={(e) => onDescription(e.target.value)}
+          onChange={(e) => {
+            onDescription(e.target.value);
+            // Forslagene gjaldt den forrige beskrivelsen. Valgte klasser beholdes.
+            if (result) setResult(null);
+          }}
           maxLength={500}
         />
         <div className="class-panel-actions">

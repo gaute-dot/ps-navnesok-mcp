@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "@navnesok/core";
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
+import { BRREG_HOSTS, PATENTSTYRET_HOSTS, safeHttpsUrl } from "@navnesok/core/url";
 import type { ConflictFactors, SearchRequest } from "@navnesok/engine";
 import { ApplyPanel } from "./ApplyPanel";
 import { ClassPicker } from "./ClassPicker";
@@ -103,7 +104,11 @@ export function SearchApp() {
 
             <ClassPicker
               description={description}
-              onDescription={setDescription}
+              onDescription={(d) => {
+                setDescription(d);
+                // Betegnelsene hører til beskrivelsen de ble foreslått for.
+                setTerms({});
+              }}
               classes={classes}
               onClasses={setClasses}
               onTerms={setTerms}
@@ -551,9 +556,9 @@ function HitCard({
         </div>
         <div className="aside">
           {tag}
-          {t.imageUrl && <img className="mark" src={t.imageUrl} alt={`Merkebilde for ${t.name}`} loading="lazy" />}
+          {safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS) && <img className="mark" src={safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS)} alt={`Merkebilde for ${t.name}`} loading="lazy" />}
           {t.url && (
-            <a href={t.url} target="_blank" rel="noreferrer">
+            <a href={safeHttpsUrl(t.url, PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/"} target="_blank" rel="noreferrer">
               Se saken hos Patentstyret
             </a>
           )}
@@ -588,7 +593,7 @@ function HitCard({
         </div>
         <div className="aside">
           {tag}
-          <a href={c.url} target="_blank" rel="noreferrer">
+          <a href={safeHttpsUrl(c.url, BRREG_HOSTS) ?? `https://virksomhet.brreg.no/nb/oppslag/enheter/${encodeURIComponent(c.orgnr)}`} target="_blank" rel="noreferrer">
             Se i Brønnøysundregistrene
           </a>
         </div>
