@@ -13,12 +13,16 @@ import {
   type SearchEvent,
   type SearchRequest,
 } from "@navnesok/engine";
+import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Et AI-søk tar typisk 10–60 sekunder. Grensen må være tillatt av Vercel-planen.
 export const maxDuration = 120;
+
+/** Største tillatte forespørsel (byte). En gyldig forespørsel er noen få hundre byte. */
+const MAX_BODY = 16 * 1024;
 
 const ndjson = (events: SearchEvent[]) => events.map((e) => JSON.stringify(e)).join("\n") + "\n";
 
@@ -33,8 +37,12 @@ export async function POST(request: Request): Promise<Response> {
 
   let req: SearchRequest;
   try {
-    req = validateRequest(await request.json());
+    req = validateRequest(await readJsonLimited(request, MAX_BODY));
   } catch (e) {
+    if (e instanceof BodyTooLargeError) {
+      logSearch({ event: "search", outcome: "invalid", error: "too_large" });
+      return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
+    }
     logSearch({ event: "search", outcome: "invalid" });
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }

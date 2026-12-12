@@ -5,6 +5,16 @@ import { FILING_LINKS, FILING_PRICES, filingCost, formatNok } from "@navnesok/co
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL, niceClass } from "@navnesok/core/nice";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
+import {
+  DOMAIN_STATUS_LABEL as DOMAIN_LABEL,
+  GOODS_LABEL,
+  ISSUE_LABEL,
+  LEVEL_LABEL,
+  RISK_LABEL,
+  RISK_ORDER,
+  SOURCE_NAMES as SOURCE_NAME,
+  STRENGTH_LABEL,
+} from "@navnesok/core/labels";
 import type { Analysis, ConflictFactors } from "./types";
 
 /**
@@ -174,46 +184,6 @@ export function validateReport(body: unknown): ReportData {
 }
 
 // ---------- Tekster ----------
-
-const RISK_LABEL: Record<RiskLevel, string> = {
-  high: "Høy risiko",
-  medium: "Middels risiko",
-  low: "Lav risiko",
-  none: "Ingen kjente hindringer",
-};
-const RISK_ORDER: Record<RiskLevel, number> = { high: 3, medium: 2, low: 1, none: 0 };
-const LEVEL_LABEL: Record<FactorLevel | "unknown", string> = {
-  identical: "identisk",
-  high: "høy",
-  medium: "middels",
-  low: "lav",
-  none: "ingen",
-  unknown: "ikke vurdert",
-};
-const GOODS_LABEL: Record<ConflictFactors["goodsServices"], string> = {
-  identical: "identiske",
-  similar: "like",
-  weak: "svakt like",
-  dissimilar: "ulike",
-  unknown: "ukjent",
-};
-const STRENGTH_LABEL: Record<ConflictFactors["earlierMarkStrength"], string> = {
-  high: "sterkt (vid beskyttelse)",
-  normal: "normalt",
-  low: "svakt (smal beskyttelse)",
-  unknown: "ukjent",
-};
-const ISSUE_LABEL: Record<string, string> = {
-  descriptive: "Beskrivende",
-  laudatory: "Rosende",
-  generic: "Generelt",
-  geographic: "Geografisk",
-  too_short: "For kort",
-  misleading: "Kan villede",
-  other: "Annet",
-};
-const SOURCE_NAME = { patentstyret: "Patentstyret", brreg: "Enhetsregisteret", norid: "Norid", domains: "RDAP" } as const;
-const DOMAIN_LABEL: Record<DomainHit["status"], string> = { available: "ledig", taken: "opptatt", unknown: "ukjent" };
 
 // ---------- Tegning ----------
 

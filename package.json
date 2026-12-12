@@ -14,6 +14,7 @@
     "start": "npm run start -w @navnesok/web",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "smoke": "tsx scripts/smoke.ts",
     "mcp": "tsx packages/mcp-servers/src/bin.ts",
     "nice:build": "tsx scripts/build-nice-data.ts",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"

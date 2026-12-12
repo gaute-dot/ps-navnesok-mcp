@@ -1,4 +1,5 @@
 import { ReportValidationError, buildReport, checkLimits, clientIp, guardConfigFromEnv, logSearch, validateReport } from "@navnesok/engine";
+import { BodyTooLargeError, readTextLimited } from "@/lib/body";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -17,8 +18,13 @@ export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
   const store = getStore();
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return Response.json({ error: "Rapportdataene er for store." }, { status: 413 });
+  let raw: string;
+  try {
+    raw = await readTextLimited(request, MAX_BODY);
+  } catch (e) {
+    if (e instanceof BodyTooLargeError) return Response.json({ error: "Rapportdataene er for store." }, { status: 413 });
+    throw e;
+  }
 
   let data;
   try {

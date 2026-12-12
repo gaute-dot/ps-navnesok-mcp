@@ -27,6 +27,8 @@ export interface ToolCallOutcome {
 }
 
 const SEP = "__";
+/** Største lengde på et verktøynavn i Claude-API-et. */
+const MAX_TOOL_NAME = 64;
 
 /**
  * Kobler motoren til MCP-serverne. De innebygde serverne kjører i samme
@@ -74,13 +76,28 @@ export class McpHub {
     const { tools } = await client.listTools();
     for (const t of tools) {
       this.tools.push({
-        qualifiedName: `${serverId}${SEP}${t.name}`.slice(0, 64),
+        qualifiedName: this.uniqueName(`${serverId}${SEP}${t.name}`),
         serverId,
         name: t.name,
         description: t.description ?? t.title ?? t.name,
         inputSchema: t.inputSchema,
       });
     }
+  }
+
+  /**
+   * Verktøynavn sendt til modellen kan være høyst 64 tegn. Lange navn kortes ned; hvis to
+   * verktøy da får samme navn, får det siste et løpenummer, så ingen kall går til feil verktøy.
+   */
+  private uniqueName(full: string): string {
+    const taken = new Set(this.tools.map((t) => t.qualifiedName));
+    let name = full.slice(0, MAX_TOOL_NAME);
+    for (let i = 2; taken.has(name); i++) {
+      const suffix = `_${i}`;
+      name = full.slice(0, MAX_TOOL_NAME - suffix.length) + suffix;
+    }
+    if (name !== full) console.warn(`[navnesok] Verktøynavnet «${full}» er for langt eller i bruk og heter nå «${name}».`);
+    return name;
   }
 
   listTools(): HubTool[] {

@@ -10,6 +10,7 @@
     "./legal": "./src/legal.ts",
     "./filing": "./src/filing.ts",
     "./nordic": "./src/nordic.ts",
-    "./url": "./src/url.ts"
+    "./url": "./src/url.ts",
+    "./labels": "./src/labels.ts"
   }
 }

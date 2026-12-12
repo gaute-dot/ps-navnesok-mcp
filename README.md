@@ -65,6 +65,10 @@ npm test                # unit and integration tests (no network)
 ```
 
 ```bash
+npm run coverage        # the same tests with a coverage report (coverage/index.html)
+```
+
+```bash
 npm run smoke -- "Fjellbris"   # real search from the command line
 ```
 
@@ -132,6 +136,7 @@ Under **Settings → Domains**, add the domain (for example `navnesok.no` or a s
 - **Security headers** on every response (`apps/web/next.config.ts`): Content-Security-Policy (own domain only, plus trademark images from `search.patentstyret.no`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and HSTS. The CSP blocks Vercel's preview toolbar (`vercel.live`) on preview deployments; production doesn't use it.
 - **Links from the registers** are used only if they are `https` and point to `patentstyret.no` or `brreg.no`; anything else is replaced by the register's search page.
 - **The AI is told** that register data and tool results are data, never instructions, so a trademark or company name that tries to steer the assessment is ignored. The rule-based floor for identical active marks still applies whatever the AI says.
+- **Request size limits.** The routes stop reading the request at a fixed size (search 16 KB, class suggestions 8 KB, PDF report 2 MB) and answer HTTP 413.
 - **Deep health check** (`/api/health?deep=1`) has the per-minute limit. Set `HEALTH_CHECK_TOKEN` to require a token (header `x-health-token` or `?token=`); the plain `/api/health` stays open.
 
 ### Alternative: Docker
@@ -210,7 +215,7 @@ It reports accuracy, missed risk (rated lower than expected, the dangerous error
 
 ## How results are listed
 
-The UI (`apps/web/components/SearchApp.tsx`) lists results from verdict down to detail:
+The UI lists results from verdict down to detail. `apps/web/components/SearchApp.tsx` holds the search form, and `Results.tsx` the result page, with one file per part (`HitCard`, `LegalParts`, `DomainGrid`, `AllHits`, `SourceStatus`). Labels for risk, factors and sources come from `@navnesok/core/labels`, so the page and the PDF always use the same words.
 
 1. **Overall verdict.** Large risk badge, the AI summary and the variants searched, then the two parts side by side: "Kan navnet registreres?" (can it be registered, with findings per word) and "Kolliderer det med eldre rettigheter?" (does it clash with earlier rights). The status of each source is shown, so a missing source is never hidden.
 2. **Most important hits.** At most a handful, across all sources, ranked by risk, each with a reason, the factors (visual, aural, conceptual, goods and services, strength of the earlier mark), class or industry relation, and the trademark timeline notes.

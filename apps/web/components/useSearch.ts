@@ -4,6 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import type { RiskLevel, ScoredHit } from "@navnesok/core";
 import type { AbsoluteAssessment, Analysis, SearchEvent, SearchRequest } from "@navnesok/engine";
 
+/** Et treff slik siden viser det: med hvilket søk som fant det. */
+export type Hit = ScoredHit & { via: "baseline" | "ai" };
+
 export interface SourceState {
   ok: boolean;
   error?: string;
@@ -17,7 +20,7 @@ export interface SourceState {
 export interface SearchState {
   phase: "idle" | "baseline" | "ai" | "done" | "error";
   request?: SearchRequest;
-  hits: Map<string, ScoredHit & { via: "baseline" | "ai" }>;
+  hits: Map<string, Hit>;
   sources: Record<string, SourceState>;
   activity: string[];
   analysis?: Analysis;

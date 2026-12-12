@@ -11,11 +11,15 @@ import {
   type ClassRequest,
   type ClassSuggestionResult,
 } from "@navnesok/engine";
+import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** Største tillatte forespørsel (byte). En gyldig forespørsel er noen få hundre byte. */
+const MAX_BODY = 8 * 1024;
 
 /**
  * POST /api/classes
@@ -29,8 +33,12 @@ export async function POST(request: Request): Promise<Response> {
 
   let req: ClassRequest;
   try {
-    req = validateClassRequest(await request.json());
+    req = validateClassRequest(await readJsonLimited(request, MAX_BODY));
   } catch (e) {
+    if (e instanceof BodyTooLargeError) {
+      logSearch({ event: "classes", outcome: "invalid", error: "too_large" });
+      return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
+    }
     logSearch({ event: "classes", outcome: "invalid" });
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }
