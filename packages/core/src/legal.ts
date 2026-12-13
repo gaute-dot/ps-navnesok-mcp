@@ -9,6 +9,7 @@
  *
  * Alt her er veiledende og forenklet. Det erstatter ikke en juridisk vurdering.
  */
+import type { Lang } from "./i18n";
 import { classRelation, type ClassRelation } from "./nice";
 import { editDistance, normalize, phoneticKey, stripLegalForm } from "./similarity";
 import type { CompanyHit, Hit, RiskLevel, Similarity, TrademarkHit } from "./types";
@@ -192,8 +193,9 @@ const YEAR = 365.25 * 24 * 3600 * 1000;
  * Fristene er forenklet: innsigelsesfristen regnes fra kunngjøring av registreringen,
  * og bruksplikten gjelder fem år etter registrering.
  */
-export function trademarkNotes(hit: TrademarkHit, now = new Date()): TrademarkNote[] {
+export function trademarkNotes(hit: TrademarkHit, now = new Date(), lang: Lang = "nb"): TrademarkNote[] {
   const notes: TrademarkNote[] = [];
+  const en = lang === "en";
   const t = now.getTime();
   const reg = hit.registrationDate ? Date.parse(hit.registrationDate) : NaN;
   const exp = hit.expiryDate ? Date.parse(hit.expiryDate) : NaN;
@@ -202,33 +204,58 @@ export function trademarkNotes(hit: TrademarkHit, now = new Date()): TrademarkNo
     !registered && (/pending|under behandling|søkt|filed|application/i.test(hit.status ?? "") || (!hit.registrationNumber && hit.active));
 
   if (hit.active && pending) {
-    notes.push({ kind: "pending", text: "Søknad under behandling. Den gir en eldre rett fra søknadsdatoen hvis den blir registrert." });
+    notes.push({
+      kind: "pending",
+      text: en
+        ? "Application pending. If registered, it gives an earlier right from the filing date."
+        : "Søknad under behandling. Den gir en eldre rett fra søknadsdatoen hvis den blir registrert.",
+    });
   }
   if (hit.active && Number.isFinite(reg) && t - reg >= 0 && t - reg < 3 * MONTH) {
-    notes.push({ kind: "opposition_period", text: "Nylig registrert: innsigelsesfristen (3 måneder) kan fortsatt løpe." });
+    notes.push({
+      kind: "opposition_period",
+      text: en ? "Recently registered: the opposition period (3 months) may still be running." : "Nylig registrert: innsigelsesfristen (3 måneder) kan fortsatt løpe.",
+    });
   }
   if (hit.active && Number.isFinite(reg) && t - reg > 5 * YEAR) {
     notes.push({
       kind: "non_use",
-      text: "Registrert for over fem år siden. Er merket ikke brukt for disse varene, kan det kreves slettet for manglende bruk.",
+      text: en
+        ? "Registered more than five years ago. If the mark has not been used for these goods, its cancellation can be requested for non-use."
+        : "Registrert for over fem år siden. Er merket ikke brukt for disse varene, kan det kreves slettet for manglende bruk.",
     });
   }
   if (Number.isFinite(exp)) {
-    if (exp < t) notes.push({ kind: "expired", text: `Registreringen utløp ${hit.expiryDate}. Den kan fornyes i en kort periode etter utløp.` });
-    else if (exp - t < 6 * MONTH) notes.push({ kind: "expires_soon", text: `Utløper ${hit.expiryDate} hvis den ikke fornyes.` });
+    if (exp < t) {
+      notes.push({
+        kind: "expired",
+        text: en
+          ? `The registration expired on ${hit.expiryDate}. It can be renewed for a short period after expiry.`
+          : `Registreringen utløp ${hit.expiryDate}. Den kan fornyes i en kort periode etter utløp.`,
+      });
+    } else if (exp - t < 6 * MONTH) {
+      notes.push({ kind: "expires_soon", text: en ? `Expires on ${hit.expiryDate} unless renewed.` : `Utløper ${hit.expiryDate} hvis den ikke fornyes.` });
+    }
   }
   if (hit.international) {
-    notes.push({ kind: "international", text: "Internasjonal registrering med virkning i Norge." });
+    notes.push({ kind: "international", text: en ? "International registration with effect in Norway." : "Internasjonal registrering med virkning i Norge." });
   }
   if (hit.markType === "lyd") {
     notes.push({
       kind: "sound_mark",
-      text: "Lydmerke: vernet gjelder lyden. Det kan kollidere med navnet hvis lyden inneholder navnet, sagt eller sunget. Lytt til merket hos Patentstyret.",
+      text: en
+        ? "Sound mark: protection covers the sound. It can clash with the name if the sound contains the name, spoken or sung. Listen to the mark at Patentstyret."
+        : "Lydmerke: vernet gjelder lyden. Det kan kollidere med navnet hvis lyden inneholder navnet, sagt eller sunget. Lytt til merket hos Patentstyret.",
     });
   }
   if (hit.disclaimer) notes.push({ kind: "disclaimer", text: hit.disclaimer });
   if (hit.acquiredDistinctiveness) {
-    notes.push({ kind: "acquired", text: "Registrert på grunnlag av innarbeidelse: merket var i utgangspunktet beskrivende." });
+    notes.push({
+      kind: "acquired",
+      text: en
+        ? "Registered on the basis of acquired distinctiveness: the mark was originally descriptive."
+        : "Registrert på grunnlag av innarbeidelse: merket var i utgangspunktet beskrivende.",
+    });
   }
   return notes;
 }

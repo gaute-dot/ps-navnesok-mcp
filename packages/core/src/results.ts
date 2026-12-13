@@ -2,6 +2,7 @@
  * Gruppering og sortering av treff i listen «Alle treff». Modulen er trygg å bruke i nettleseren,
  * så listen kan grupperes på nytt når brukeren endrer klassene uten at søket kjøres igjen.
  */
+import type { Lang } from "./i18n";
 import { assessRisk, companyRelation } from "./legal";
 import { classRelation, type ClassRelation } from "./nice";
 import { RISK_ORDER } from "./similarity";
@@ -24,6 +25,8 @@ export interface GroupOptions {
   onlyActive: boolean;
   /** Skjul navn som er helt ulike søket. */
   onlyRelevant: boolean;
+  /** Språket på gruppetitlene. Standard: norsk. */
+  lang?: Lang;
 }
 
 type Groupable = ScoredHit & (TrademarkHit | CompanyHit);
@@ -44,6 +47,25 @@ const TITLES: Record<"patentstyret" | "brreg", Record<GroupKey, string>> = {
     active: "Aktive",
     unrelated: "Aktive i andre bransjer",
     inactive: "Ikke aktive (slettet, konkurs eller under avvikling)",
+  },
+};
+
+const TITLES_EN: typeof TITLES = {
+  patentstyret: {
+    same: "Active in the same class",
+    related: "Active in a related class",
+    unknown: "Active without class information",
+    active: "Active",
+    unrelated: "Active in other classes",
+    inactive: "Not active",
+  },
+  brreg: {
+    same: "Active in the same industry",
+    related: "Active in a related industry",
+    unknown: "Active, industry unknown",
+    active: "Active",
+    unrelated: "Active in other industries",
+    inactive: "Not active (deleted, bankrupt or being wound up)",
   },
 };
 
@@ -106,6 +128,6 @@ export function groupHits<T extends Groupable>(hits: T[], opts: GroupOptions): H
   return ORDER.filter((k) => buckets.has(k)).map((key) => {
     const list = buckets.get(key)!.sort(compareHits);
     const source = list[0]!.source === "brreg" ? "brreg" : "patentstyret";
-    return { key, title: TITLES[source][key], hits: list, collapsed: key === "unrelated" };
+    return { key, title: (opts.lang === "en" ? TITLES_EN : TITLES)[source][key], hits: list, collapsed: key === "unrelated" };
   });
 }

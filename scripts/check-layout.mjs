@@ -29,7 +29,7 @@ function audit() {
 const browser = await chromium.launch();
 try {
   for (const width of widths) {
-    const page = await browser.newPage({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, locale: "nb-NO" });
     const check = async (label) => {
       const a = await page.evaluate(audit);
       if (a.scrollWidth > a.vw) problems.push(`${width}px ${label}: siden er ${a.scrollWidth} px bred. Bredest: ${a.wide.join(", ")}`);
@@ -43,6 +43,12 @@ try {
     await page.goto(`${base}/?q=Fjellbris&klasser=30,43&kilder=brreg,norid,domains&ai=0`);
     await page.getByText("Kopier lenke til søket").waitFor({ timeout: 90_000 });
     await check("resultat");
+
+    await page.goto(`${base}/en`);
+    await check("engelsk forside");
+    await page.goto(`${base}/en?q=Fjellbris&klasser=9,30&kilder=brreg,norid,domains&ai=0`);
+    await page.getByText("Copy link to this search").waitFor({ timeout: 90_000 });
+    await check("engelsk resultat");
 
     if (process.env.ADMIN_PASSWORD) {
       await page.goto(`${base}/admin`);

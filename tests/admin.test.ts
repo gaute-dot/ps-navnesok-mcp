@@ -168,7 +168,15 @@ describe("adminøkt", () => {
     const token = createSession(0, env);
     expect(sessionValid(token, 9 * 3600 * 1000, env)).toBe(false);
     const fresh = createSession(Date.now(), env);
-    expect(sessionValid(fresh.replace(/.$/, (c) => (c === "A" ? "B" : "A")), Date.now(), env)).toBe(false);
+    const [exp, sig] = fresh.split(".") as [string, string];
+    // Første tegn i signaturen bærer alltid ekte biter.
+    expect(sessionValid(`${exp}.${sig[0] === "A" ? "B" : "A"}${sig.slice(1)}`, Date.now(), env)).toBe(false);
+    // Siste tegn har to ubrukte biter: en annen skrivemåte av de samme bytene avvises også.
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const last = alphabet.indexOf(sig.at(-1)!);
+    const sameBytes = `${exp}.${sig.slice(0, -1)}${alphabet[last ^ 1]}`;
+    expect(Buffer.from(sameBytes.split(".")[1]!, "base64url").equals(Buffer.from(sig, "base64url"))).toBe(true);
+    expect(sessionValid(sameBytes, Date.now(), env)).toBe(false);
     expect(sessionValid(fresh, Date.now(), { ADMIN_PASSWORD: "et-helt-annet-passord" } as NodeJS.ProcessEnv)).toBe(false);
   });
   it("er av når passordet mangler eller er for kort", () => {

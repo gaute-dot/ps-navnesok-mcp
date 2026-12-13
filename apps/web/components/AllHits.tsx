@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { CompanyHit, TrademarkHit } from "@navnesok/core";
-import { NICE_CLASSES, niceClass } from "@navnesok/core/nice";
+import { classLabel, NICE_CLASSES } from "@navnesok/core/nice";
+import { useLang, useT, type Dict } from "@/lib/i18n";
 import { groupHits, reassess, type HitGroup } from "@navnesok/core/results";
 import { HitCard } from "./HitCard";
 import { SourceNotice } from "./SourceStatus";
@@ -11,11 +12,9 @@ import type { Hit, SearchState } from "./useSearch";
 type ListHit = Hit & (TrademarkHit | CompanyHit);
 
 const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((c) => b.includes(c));
-const classList = (cs: number[]) => (cs.length ? `klasse ${cs.join(", ")}` : "ingen klasser");
-
 const TABS = [
-  { id: "patentstyret", label: "Varemerker" },
-  { id: "brreg", label: "Foretaksnavn" },
+  { id: "patentstyret", label: (t: Dict) => t.tabTrademarks },
+  { id: "brreg", label: (t: Dict) => t.tabCompanies },
 ] as const;
 
 export function AllHits({
@@ -30,6 +29,10 @@ export function AllHits({
   /** Kjører søket på nytt med de valgte klassene (ny vurdering, også fra AI). */
   onSearchWithClasses?: (classes: number[]) => void;
 }) {
+  const lang = useLang();
+  const t = useT();
+  const classList = t.classList;
+  const label = (c: number) => classLabel(c, lang);
   const searchClasses = state.request?.niceClasses ?? [];
   const [tab, setTab] = useState<"patentstyret" | "brreg">("patentstyret");
   /** Piltastene flytter mellom fanene (Home/End til første/siste), som i ARIA-mønsteret for faner. */
@@ -52,8 +55,8 @@ export function AllHits({
     const source: ListHit[] = tab === "patentstyret" ? trademarks : companies;
     // Med klassene fra søket brukes vurderingen fra søket; med andre klasser vurderes treffene på nytt.
     const list = changed ? source.map((h) => reassess(h, classes)) : source;
-    return groupHits(list, { classes, onlyActive, onlyRelevant });
-  }, [tab, trademarks, companies, classes, changed, onlyActive, onlyRelevant]);
+    return groupHits(list, { classes, onlyActive, onlyRelevant, lang });
+  }, [tab, trademarks, companies, classes, changed, onlyActive, onlyRelevant, lang]);
 
   const shown = groups.reduce((n, g) => n + g.hits.length, 0);
   const add = (c: number) => setClasses((cs) => (cs.includes(c) ? cs : [...cs, c].sort((a, b) => a - b)));
@@ -63,80 +66,76 @@ export function AllHits({
     <section className="section" aria-labelledby="all-title">
       <div className="section-head">
         <div>
-          <h2 id="all-title">Alle treff</h2>
-          <p>Treff fra både første søk og variantsøkene, gruppert etter klasse og status.</p>
+          <h2 id="all-title">{t.allTitle}</h2>
+          <p>{t.allSub}</p>
         </div>
       </div>
 
       <div className="class-selected list-classes">
-        <span className="label">{tab === "brreg" ? "Bransjer vurdert mot klasse:" : "Klasser i listen:"}</span>
-        {classes.length === 0 && <span className="hint">ingen (legg til klasser for å skille ut de relevante treffene)</span>}
+        <span className="label">{tab === "brreg" ? t.listIndustries : t.listClasses}</span>
+        {classes.length === 0 && <span className="hint">{t.listNone}</span>}
         {classes.map((c) => (
-          <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title="Fjern klassen fra listen" aria-label={`Fjern klasse ${c}, ${niceClass(c)?.label ?? ""}, fra listen`}>
-            {c} · {niceClass(c)?.label}{"\u00a0×"}
+          <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title={`${c} · ${label(c)}\n${t.removeFromList}`} aria-label={t.removeFromListLabel(c, label(c))}>
+            <span className="chip-text">{c} · {label(c)}</span>{"\u00a0×"}
           </button>
         ))}
         <select
-          aria-label="Legg til klasse i listen"
+          aria-label={t.addToListLabel}
           value=""
           onChange={(e) => {
             const n = Number(e.target.value);
             if (n) add(n);
           }}
         >
-          <option value="">+ Legg til klasse</option>
+          <option value="">{t.addClass}</option>
           {NICE_CLASSES.filter((c) => !classes.includes(c.class)).map((c) => (
             <option key={c.class} value={c.class}>
-              {c.class} · {c.label}
+              {c.class} · {label(c.class)}
             </option>
           ))}
         </select>
         {changed && (
           <button type="button" className="chip" onClick={() => setClasses(searchClasses)}>
-            Tilbake til klassene i søket
+            {t.backToSearchClasses}
           </button>
         )}
       </div>
 
       {changed && (
         <div className="notice list-classes-notice">
-          <p>
-            Listen er sortert etter {classList(classes)}, og risikoen i listen er vurdert på nytt etter reglene. Den samlede
-            vurderingen og «Viktigste treff» gjelder fortsatt søket{" "}
-            {searchClasses.length ? `med ${classList(searchClasses)}` : "uten klasser"}.
-          </p>
+          <p>{t.listNotice(classList(classes), searchClasses.length ? t.withClasses(classList(searchClasses)) : t.withoutClasses)}</p>
           {onSearchWithClasses && state.phase === "done" && (
             <button type="button" className="btn btn--secondary btn--small" onClick={() => onSearchWithClasses(classes)}>
-              Søk på nytt med {classList(classes)}
+              {t.searchAgainWith(classList(classes))}
             </button>
           )}
         </div>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Treff per register" onKeyDown={onTabKey}>
-        {TABS.map((t) => (
+      <div className="tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onTabKey}>
+        {TABS.map((tb) => (
           <button
-            key={t.id}
-            id={`tab-${t.id}`}
+            key={tb.id}
+            id={`tab-${tb.id}`}
             role="tab"
             type="button"
-            aria-selected={tab === t.id}
+            aria-selected={tab === tb.id}
             aria-controls="hits-panel"
-            tabIndex={tab === t.id ? 0 : -1}
-            onClick={() => setTab(t.id)}
+            tabIndex={tab === tb.id ? 0 : -1}
+            onClick={() => setTab(tb.id)}
           >
-            {t.label} ({t.id === "patentstyret" ? trademarks.length : companies.length})
+            {tb.label(t)} ({tb.id === "patentstyret" ? trademarks.length : companies.length})
           </button>
         ))}
       </div>
       <div className="toolbar">
         <label className="check">
           <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)} />
-          Bare aktive
+          {t.onlyActive}
         </label>
         <label className="check">
           <input type="checkbox" checked={onlyRelevant} onChange={(e) => setOnlyRelevant(e.target.checked)} />
-          Skjul navn som er helt ulike
+          {t.hideDifferent}
         </label>
       </div>
       <SourceNotice state={state} source={tab} />
@@ -144,7 +143,7 @@ export function AllHits({
         {shown ? (
           groups.map((g) => <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} />)
         ) : (
-          <p className="empty">Ingen treff med disse filtrene.</p>
+          <p className="empty">{t.noneWithFilters}</p>
         )}
       </div>
     </section>
@@ -152,6 +151,7 @@ export function AllHits({
 }
 
 function HitGroupView({ group, query, tab }: { group: HitGroup<ListHit>; query?: string; tab: "patentstyret" | "brreg" }) {
+  const t = useT();
   const cards = (
     <div className="cards">
       {group.hits.map((h) => (
@@ -167,9 +167,7 @@ function HitGroupView({ group, query, tab }: { group: HitGroup<ListHit>; query?:
           <span id={id}>{group.title}</span> <span className="count">({group.hits.length})</span>
         </summary>
         <p className="hint">
-          {tab === "brreg"
-            ? "Foretak i andre bransjer er sjelden et hinder for et varemerke, men et identisk foretaksnavn kan likevel hindre registrering av foretaket."
-            : "Vises fordi et kjent merke kan være vernet også utenfor sine klasser, og fordi klassene bare er en grov inndeling: om varene ligner, avgjøres av varene selv."}
+          {tab === "brreg" ? t.collapsedCompanies : t.collapsedTrademarks}
         </p>
         {cards}
       </details>

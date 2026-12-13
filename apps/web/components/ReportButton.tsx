@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import type { SearchState } from "./useSearch";
+import { apiPath, useLang, useT } from "@/lib/i18n";
 
 /** Laster ned søket som PDF. Rapporten lages på serveren av resultatet som allerede vises. */
 export function ReportButton({ state, terms }: { state: SearchState; terms: Record<number, string[]> }) {
+  const lang = useLang();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
@@ -25,7 +28,7 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
           const { goods: _g, imageUrl: _i, ...rest } = h as typeof h & { goods?: unknown; imageUrl?: unknown };
           return rest;
         });
-      const res = await fetch("/api/report", {
+      const res = await fetch(apiPath("/api/report", lang), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -50,7 +53,7 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Rapporten feilet (${res.status})`);
+        throw new Error(body.error ?? t.reportFailedCode(res.status));
       }
       const blob = await res.blob();
       const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "navnesok.pdf";
@@ -63,7 +66,7 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Rapporten feilet.");
+      setError(e instanceof Error ? e.message : t.reportFailed);
     } finally {
       setBusy(false);
     }
@@ -83,13 +86,13 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
   return (
     <div className="report-action">
       <button type="button" className="btn btn--secondary btn--small" onClick={download} disabled={busy}>
-        {busy ? "Lager rapport …" : "Last ned rapport (PDF)"}
+        {busy ? t.makingReport : t.downloadReport}
       </button>
       <button type="button" className="btn btn--secondary btn--small" onClick={copyLink}>
-        Kopier lenke til søket
+        {t.copyLink}
       </button>
       <span role="status" className="hint">
-        {copied === "ok" ? "Lenken er kopiert." : copied === "failed" ? "Kunne ikke kopiere. Kopier adressen fra adressefeltet." : ""}
+        {copied === "ok" ? t.linkCopied : copied === "failed" ? t.linkFailed : ""}
       </span>
       {error && <span className="notice notice--error">{error}</span>}
     </div>

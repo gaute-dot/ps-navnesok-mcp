@@ -1,4 +1,4 @@
-import type { FactorLevel, GoodsSimilarity, MarkStrength, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
+import type { FactorLevel, GoodsSimilarity, Lang, MarkStrength, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
 import type { AbsoluteAssessment, DistinctivenessIssue } from "@navnesok/mcp-servers";
 
 export type { AbsoluteAssessment };
@@ -16,6 +16,8 @@ export interface SearchRequest {
   tlds?: string[];
   /** Bruk AI-analyse når den er tilgjengelig. Standard: true. */
   ai?: boolean;
+  /** Språket svaret skal ha (meldinger, vurderingstekster). Standard: norsk. */
+  lang?: Lang;
   /** Settes av motoren: ord i navnet uten særpreg (fra særpregssjekken). Ikke fra klienten. */
   weakWords?: string[];
 }

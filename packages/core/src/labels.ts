@@ -2,6 +2,7 @@
  * Norske tekster for risiko, faktorer og kilder. Brukes både på siden og i PDF-rapporten,
  * så de alltid sier det samme. Modulen er trygg å bruke i nettleseren.
  */
+import type { Lang } from "./i18n";
 import type { FactorLevel } from "./legal";
 import type { DomainStatus, MatchKind, RiskLevel } from "./types";
 
@@ -88,26 +89,27 @@ export const MARK_TYPE_LABEL: Record<Exclude<import("./types").MarkType, "">, st
   annet: "Annen merketype",
 };
 
-/** Statuskoder fra ST.97 på norsk. Ukjente koder vises som de er. */
-const STATUS_LABEL: [RegExp, string][] = [
-  [/^registered$/i, "Registrert"],
-  [/^pending$/i, "Under behandling"],
-  [/^filed$/i, "Søknad levert"],
-  [/^examined$/i, "Behandlet"],
-  [/^published$/i, "Kunngjort"],
-  [/^opposed$/i, "Innsigelse"],
-  [/^(ended|ceased)$/i, "Avsluttet"],
-  [/^expired$/i, "Utløpt"],
-  [/^(refused|rejected)$/i, "Avslått"],
-  [/^withdrawn$/i, "Trukket"],
-  [/^(cancell?ed|canceled)$/i, "Slettet"],
-  [/^surrendered$/i, "Oppgitt"],
-  [/^lapsed$/i, "Bortfalt"],
+/** Statuskoder fra ST.97 på norsk og engelsk. Ukjente koder vises som de er. */
+const STATUS_LABEL: [RegExp, string, string][] = [
+  [/^registered$/i, "Registrert", "Registered"],
+  [/^pending$/i, "Under behandling", "Pending"],
+  [/^filed$/i, "Søknad levert", "Filed"],
+  [/^examined$/i, "Behandlet", "Examined"],
+  [/^published$/i, "Kunngjort", "Published"],
+  [/^opposed$/i, "Innsigelse", "Opposed"],
+  [/^(ended|ceased)$/i, "Avsluttet", "Ended"],
+  [/^expired$/i, "Utløpt", "Expired"],
+  [/^(refused|rejected)$/i, "Avslått", "Refused"],
+  [/^withdrawn$/i, "Trukket", "Withdrawn"],
+  [/^(cancell?ed|canceled)$/i, "Slettet", "Cancelled"],
+  [/^surrendered$/i, "Oppgitt", "Surrendered"],
+  [/^lapsed$/i, "Bortfalt", "Lapsed"],
 ];
 
-export function statusLabel(status: string | undefined): string | undefined {
+export function statusLabel(status: string | undefined, lang: Lang = "nb"): string | undefined {
   if (!status) return undefined;
-  return STATUS_LABEL.find(([re]) => re.test(status.trim()))?.[1] ?? status;
+  const row = STATUS_LABEL.find(([re]) => re.test(status.trim()));
+  return row ? (lang === "en" ? row[2] : row[1]) : status;
 }
 
 /**
@@ -115,7 +117,15 @@ export function statusLabel(status: string | undefined): string | undefined {
  * `ai`: om den utvidede vurderingen (KI) ble brukt. Uten den er vurderingen bare regelbasert,
  * og teksten sier det, så den alltid stemmer. `link` er teksten som lenker til søknadsskjemaet.
  */
-export function disclaimerParts(ai: boolean): { lead: string; body: string; link: string; end: string } {
+export function disclaimerParts(ai: boolean, lang: Lang = "nb"): { lead: string; body: string; link: string; end: string } {
+  if (lang === "en") {
+    return {
+      lead: ai ? "This assessment was made automatically using artificial intelligence (AI)." : "This assessment was made automatically using fixed rules.",
+      body: "It is for guidance only and is not binding. For a valid assessment, contact a professional adviser, such as a trademark attorney, or",
+      link: "file an application for registration with Patentstyret",
+      end: ".",
+    };
+  }
   return {
     lead: ai ? "Vurderingen er laget automatisk med kunstig intelligens (KI)." : "Vurderingen er laget automatisk ut fra faste regler.",
     body: "Den er bare veiledende og ikke bindende. For en gyldig vurdering, ta kontakt med en profesjonell rådgiver, for eksempel en varemerkefullmektig, eller",
@@ -125,17 +135,175 @@ export function disclaimerParts(ai: boolean): { lead: string; body: string; link
 }
 
 /** Forbeholdet som ren tekst (PDF og skjermlesermeldinger). */
-export function disclaimerText(ai: boolean): string {
-  const p = disclaimerParts(ai);
+export function disclaimerText(ai: boolean, lang: Lang = "nb"): string {
+  const p = disclaimerParts(ai, lang);
   return `${p.lead} ${p.body} ${p.link}${p.end}`;
 }
 
 /** Forbeholdet på forsiden, før noe er søkt: avhenger av om utvidet vurdering er valgt. */
-export function disclaimerBeforeSearch(ai: boolean): { lead: string; body: string; link: string; end: string } {
-  return {
-    ...disclaimerParts(ai),
-    lead: ai
-      ? "Vurderingen lages automatisk med kunstig intelligens (KI)."
-      : "Vurderingen lages automatisk ut fra faste regler.",
-  };
+export function disclaimerBeforeSearch(ai: boolean, lang: Lang = "nb"): { lead: string; body: string; link: string; end: string } {
+  const lead =
+    lang === "en"
+      ? ai
+        ? "The assessment is made automatically using artificial intelligence (AI)."
+        : "The assessment is made automatically using fixed rules."
+      : ai
+        ? "Vurderingen lages automatisk med kunstig intelligens (KI)."
+        : "Vurderingen lages automatisk ut fra faste regler.";
+  return { ...disclaimerParts(ai, lang), lead };
+}
+
+// ---- Engelsk ----------------------------------------------------------------
+
+const RISK_LABEL_EN: Record<RiskLevel, string> = {
+  high: "High risk",
+  medium: "Medium risk",
+  low: "Low risk",
+  none: "No known obstacles",
+};
+
+const MATCH_LABEL_EN: Record<MatchKind, string> = {
+  identical: "Identical",
+  phonetic: "Sounds alike",
+  similar: "Similar",
+  contains: "Contains the name",
+  different: "Different",
+};
+
+const LEVEL_LABEL_EN: Record<FactorLevel | "unknown", string> = {
+  identical: "identical",
+  high: "high",
+  medium: "medium",
+  low: "low",
+  none: "none",
+  unknown: "not assessed",
+};
+
+const GOODS_LABEL_EN: Record<GoodsSimilarity, string> = {
+  identical: "identical",
+  similar: "similar",
+  weak: "slightly similar",
+  dissimilar: "dissimilar",
+  unknown: "unknown",
+};
+
+const STRENGTH_LABEL_EN: Record<MarkStrength, string> = {
+  high: "strong (broad protection)",
+  normal: "normal",
+  low: "weak (narrow protection)",
+  unknown: "unknown",
+};
+
+const ISSUE_LABEL_EN: Record<string, string> = {
+  descriptive: "Descriptive",
+  laudatory: "Laudatory",
+  generic: "Generic",
+  geographic: "Geographical",
+  too_short: "Too short",
+  misleading: "Potentially misleading",
+  other: "Other",
+};
+
+const DOMAIN_STATUS_LABEL_EN: Record<DomainStatus, string> = { available: "available", taken: "taken", unknown: "unknown" };
+
+const MARK_TYPE_LABEL_EN: typeof MARK_TYPE_LABEL = {
+  ord: "Word mark",
+  figur: "Figurative mark",
+  kombinert: "Combined mark",
+  form: "Shape mark",
+  farge: "Colour mark",
+  lyd: "Sound mark",
+  posisjon: "Position mark",
+  monster: "Pattern mark",
+  bevegelse: "Motion mark",
+  multimedia: "Multimedia mark",
+  hologram: "Hologram mark",
+  annet: "Other mark type",
+};
+
+/** Foretaksstatus fra Enhetsregisteret. */
+const COMPANY_STATUS: Record<string, [string, string]> = {
+  aktiv: ["aktiv", "Active"],
+  konkurs: ["konkurs", "Bankrupt"],
+  "under avvikling": ["under avvikling", "Being wound up"],
+  slettet: ["slettet", "Deleted"],
+};
+
+export function companyStatusLabel(status: string, lang: Lang = "nb"): string {
+  const row = COMPANY_STATUS[status];
+  return row ? (lang === "en" ? row[1] : row[0]) : status;
+}
+
+export interface Labels {
+  RISK_LABEL: Record<RiskLevel, string>;
+  MATCH_LABEL: Record<MatchKind, string>;
+  LEVEL_LABEL: Record<FactorLevel | "unknown", string>;
+  GOODS_LABEL: Record<GoodsSimilarity, string>;
+  STRENGTH_LABEL: Record<MarkStrength, string>;
+  ISSUE_LABEL: Record<string, string>;
+  DOMAIN_STATUS_LABEL: Record<DomainStatus, string>;
+  MARK_TYPE_LABEL: typeof MARK_TYPE_LABEL;
+}
+
+/** Alle etikettene på ett språk. */
+export function labelsFor(lang: Lang): Labels {
+  return lang === "en"
+    ? {
+        RISK_LABEL: RISK_LABEL_EN,
+        MATCH_LABEL: MATCH_LABEL_EN,
+        LEVEL_LABEL: LEVEL_LABEL_EN,
+        GOODS_LABEL: GOODS_LABEL_EN,
+        STRENGTH_LABEL: STRENGTH_LABEL_EN,
+        ISSUE_LABEL: ISSUE_LABEL_EN,
+        DOMAIN_STATUS_LABEL: DOMAIN_STATUS_LABEL_EN,
+        MARK_TYPE_LABEL: MARK_TYPE_LABEL_EN,
+      }
+    : { RISK_LABEL, MATCH_LABEL, LEVEL_LABEL, GOODS_LABEL, STRENGTH_LABEL, ISSUE_LABEL, DOMAIN_STATUS_LABEL, MARK_TYPE_LABEL };
+}
+
+/**
+ * Korte, faste tekster fra regelmotoren og registrene (likhetsbegrunnelser, kildemerknader og
+ * feil) på engelsk. Tekstene lages på norsk i motoren; her oversettes de kjente til visning.
+ * Ukjente tekster vises som de er.
+ */
+const RULE_TEXTS_EN: [RegExp, string | ((...m: string[]) => string)][] = [
+  // Likhet
+  [/^Ingen sammenlignbar tekst$/, "No comparable text"],
+  [/^Identisk navn$/, "Identical name"],
+  [/^Uttales likt$/, "Pronounced the same"],
+  [/^1 bokstav forskjell$/, "1 letter different"],
+  [/^(\d+) bokstaver forskjell$/, (_, n) => `${n} letters different`],
+  [/^Ligner i lyd$/, "Sounds similar"],
+  [/^Inneholder det søkte navnet$/, "Contains the searched name"],
+  [/^Er en del av det søkte navnet$/, "Is part of the searched name"],
+  [/^Inneholder samme bokstavrekke$/, "Contains the same sequence of letters"],
+  [/^Ulikt navn$/, "Different name"],
+  [/^Bare felles ord uten særpreg$/, "Only common words without distinctiveness"],
+  [/^Felles ord uten særpreg teller lite; resten av navnet er ulikt$/, "Common words without distinctiveness count for little; the rest of the name is different"],
+  // Kildemerknader
+  [/^Viser (\d+) av (\d+) foretak fra Enhetsregisteret, de mest relevante først\.$/, (_, n, t) => `Showing ${n} of ${t} companies from Enhetsregisteret, most relevant first.`],
+  [/^Viser de første (\d+) treffene fra Patentstyret\. Registeret har flere\.$/, (_, n) => `Showing the first ${n} results from Patentstyret. The register has more.`],
+  [/^Ikke alle sider fra Patentstyret kunne hentes \((.*)\)\. Treff kan mangle\.$/s, (_, e) => `Not all pages from Patentstyret could be fetched (${e}). Results may be missing.`],
+  [/^Registeret begrenser antall oppslag \(rate limit\)\. Prøv igjen om litt\.$/, "The registry limits the number of lookups (rate limit). Try again shortly."],
+  [/^RDAP svarte (\S+)$/, (_, c) => `RDAP responded ${c}`],
+  [/^Kunne ikke avgjøre: toppdomenet har ikke RDAP, og DNS er ikke tilgjengelig fra serveren\.$/, "Could not determine: the top-level domain has no RDAP, and DNS is not available from the server."],
+  [/^Ingen DNS-oppføring\. Trolig ledig, men bekreft hos en registrar\.$/, "No DNS record. Probably available, but confirm with a registrar."],
+  [/^DNS-oppslag feilet \((.*)\)$/, (_, c) => `DNS lookup failed (${c === "ukjent feil" ? "unknown error" : c})`],
+  // Feil fra kildene
+  [/^Ingen gyldige \.no-domenenavn$/, "No valid .no domain names"],
+  [/^Ugyldig domenenavn$/, "Invalid domain name"],
+  [/^Enhetsregisteret svarte (\d+)$/, (_, c) => `Enhetsregisteret responded ${c}`],
+  [/^PATENTSTYRET_API_KEY er ikke satt\..*$/s, "The Patentstyret API key is not set on the server."],
+];
+
+export function ruleText(text: string, lang: Lang = "nb"): string {
+  if (lang !== "en") return text;
+  // ««variant»: merknad» fra variantsøk: oversett merknaden og behold søket.
+  const prefixed = /^(«[^»]*»: )(.*)$/s.exec(text);
+  if (prefixed) return prefixed[1]!.replace("«", "\u201c").replace("»", "\u201d") + ruleText(prefixed[2]!, lang);
+  for (const [re, out] of RULE_TEXTS_EN) {
+    const m = re.exec(text);
+    if (m) return typeof out === "string" ? out : out(...m);
+  }
+  return text;
 }

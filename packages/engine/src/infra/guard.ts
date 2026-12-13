@@ -125,6 +125,8 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean, model?: string)
     s: [...(req.sources ?? [])].sort(),
     t: [...(req.tlds ?? [])].map((t) => t.toLowerCase()).sort(),
     ai: aiEnabled,
+    // Engelske svar caches for seg. Norske nøkler er uendret, så eksisterende cache gjelder fortsatt.
+    ...(req.lang === "en" ? { l: "en" } : {}),
     // Modellen er med når AI brukes, så et modellbytte ikke spiller av svar fra den forrige.
     ...(aiEnabled && model ? { m: model } : {}),
   };
@@ -133,10 +135,11 @@ export function cacheKey(req: SearchRequest, aiEnabled: boolean, model?: string)
 }
 
 /** Cachenøkkel for et klasseforslag. */
-export function classCacheKey(description: string, aiEnabled: boolean, model?: string): string {
+export function classCacheKey(description: string, aiEnabled: boolean, model?: string, lang?: "nb" | "en"): string {
   const norm = {
     d: description.trim().toLowerCase().replace(/\s+/g, " "),
     ai: aiEnabled,
+    ...(lang === "en" ? { l: "en" } : {}),
     ...(aiEnabled && model ? { m: model } : {}),
   };
   return `cls:v1:${createHash("sha256").update(JSON.stringify(norm)).digest("hex")}`;

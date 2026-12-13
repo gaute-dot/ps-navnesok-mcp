@@ -43,6 +43,8 @@ export function sessionValid(token: string | undefined, now = Date.now(), env: N
   if (!expires || !sig || !/^\d+$/.test(expires) || Number(expires) * 1000 < now) return false;
   const expected = createHmac("sha256", sessionKey(env)).update(expires).digest();
   const given = Buffer.from(sig, "base64url");
+  // Bare nøyaktig den kodingen som ble laget. Siste tegn har to ubrukte biter, så flere skrivemåter gir de samme bytene.
+  if (given.toString("base64url") !== sig) return false;
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 

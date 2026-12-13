@@ -1,7 +1,10 @@
+"use client";
+
 import type { CompanyHit, DomainHit, RiskLevel, TrademarkHit } from "@navnesok/core";
-import { GOODS_LABEL, LEVEL_LABEL, MARK_TYPE_LABEL, MATCH_LABEL, RISK_LABEL, STRENGTH_LABEL, statusLabel } from "@navnesok/core/labels";
+import { companyStatusLabel, labelsFor, ruleText, statusLabel } from "@navnesok/core/labels";
 import { signFactors, trademarkNotes } from "@navnesok/core/legal";
-import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
+import { classRelationLabel } from "@navnesok/core/nice";
+import { useLang, useT } from "@/lib/i18n";
 import { BRREG_HOSTS, PATENTSTYRET_HOSTS, safeHttpsUrl } from "@navnesok/core/url";
 import type { ConflictFactors } from "@navnesok/engine";
 import type { Hit } from "./useSearch";
@@ -19,41 +22,45 @@ export function HitCard({
   factors?: ConflictFactors;
   query?: string;
 }) {
+  const lang = useLang();
+  const t = useT();
+  const { MATCH_LABEL, RISK_LABEL, MARK_TYPE_LABEL } = labelsFor(lang);
+  const why = reason && (reason === hit.similarity.reason ? ruleText(reason, lang) : reason);
   const tag = (
     <span className={`tag tag--${risk}`}>{risk === "none" ? MATCH_LABEL[hit.similarity.kind] : RISK_LABEL[risk]}</span>
   );
   if (hit.source === "patentstyret") {
-    const t = hit as Hit & TrademarkHit;
+    const tm = hit as Hit & TrademarkHit;
     return (
       <article className={`card card--${risk}`}>
         <div>
-          <span className="tag tag--source">Varemerke</span>{" "}
-          {t.markType && (
+          <span className="tag tag--source">{t.trademark}</span>{" "}
+          {tm.markType && (
             <>
-              <span className={`tag tag--marktype${t.markType === "lyd" ? " tag--sound" : ""}`}>{MARK_TYPE_LABEL[t.markType]}</span>{" "}
+              <span className={`tag tag--marktype${tm.markType === "lyd" ? " tag--sound" : ""}`}>{MARK_TYPE_LABEL[tm.markType]}</span>{" "}
             </>
           )}
-          {t.classRelation && t.classRelation !== "unknown" && (
+          {tm.classRelation && tm.classRelation !== "unknown" && (
             <>
-              <span className={`tag ${t.classRelation === "same" || t.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
-                {CLASS_RELATION_LABEL[t.classRelation]}
+              <span className={`tag ${tm.classRelation === "same" || tm.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
+                {classRelationLabel(tm.classRelation, lang)}
               </span>{" "}
             </>
           )}
-          {hit.via === "ai" && <span className="tag tag--ai">Fra variantsøk</span>}
-          <h3 style={{ marginTop: 8 }}>{t.name}</h3>
+          {hit.via === "ai" && <span className="tag tag--ai">{t.fromVariants}</span>}
+          <h3 style={{ marginTop: 8 }}>{tm.name}</h3>
           <ul className="facts">
-            <li>{MATCH_LABEL[t.similarity.kind]}</li>
-            {t.status && <li>Status: {statusLabel(t.status)}</li>}
-            {t.classes.length > 0 && <li>Klasse {t.classes.join(", ")}</li>}
-            {t.owner && <li>Innehaver: {t.owner}</li>}
-            {t.applicationNumber && <li>Søknadsnr. {t.applicationNumber}</li>}
+            <li>{MATCH_LABEL[tm.similarity.kind]}</li>
+            {tm.status && <li>{t.status}: {statusLabel(tm.status, lang)}</li>}
+            {tm.classes.length > 0 && <li>{t.classes(tm.classes.join(", "))}</li>}
+            {tm.owner && <li>{t.owner}: {tm.owner}</li>}
+            {tm.applicationNumber && <li>{t.applicationNo} {tm.applicationNumber}</li>}
           </ul>
-          {reason && <p className="reason">{reason}</p>}
-          <Factors hit={t} factors={factors} query={query} />
-          {trademarkNotes(t).length > 0 && (
+          {why && <p className="reason">{why}</p>}
+          <Factors hit={tm} factors={factors} query={query} />
+          {trademarkNotes(tm, undefined, lang).length > 0 && (
             <ul className="notes">
-              {trademarkNotes(t).map((n) => (
+              {trademarkNotes(tm, undefined, lang).map((n) => (
                 <li key={n.kind}>{n.text}</li>
               ))}
             </ul>
@@ -61,10 +68,10 @@ export function HitCard({
         </div>
         <div className="aside">
           {tag}
-          {safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS) && <img className="mark" src={safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS)} alt={`Merkebilde for ${t.name}`} loading="lazy" />}
-          {t.url && (
-            <a href={safeHttpsUrl(t.url, PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/"} target="_blank" rel="noreferrer">
-              {t.markType === "lyd" ? "Hør lydmerket hos Patentstyret" : "Se saken hos Patentstyret"}
+          {safeHttpsUrl(tm.imageUrl, PATENTSTYRET_HOSTS) && <img className="mark" src={safeHttpsUrl(tm.imageUrl, PATENTSTYRET_HOSTS)} alt={t.markImage(tm.name)} loading="lazy" />}
+          {tm.url && (
+            <a href={safeHttpsUrl(tm.url, PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/"} target="_blank" rel="noreferrer">
+              {tm.markType === "lyd" ? t.listenSound : t.viewCase}
             </a>
           )}
         </div>
@@ -76,30 +83,30 @@ export function HitCard({
     return (
       <article className={`card card--${risk}`}>
         <div>
-          <span className="tag tag--source">{c.subunit ? "Underenhet" : "Foretak"}</span>{" "}
+          <span className="tag tag--source">{c.subunit ? t.subunit : t.company}</span>{" "}
           {c.classRelation && c.classRelation !== "unknown" && (
             <>
               <span className={`tag ${c.classRelation === "same" || c.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
-                {c.classRelation === "same" ? "Samme bransje" : c.classRelation === "related" ? "Beslektet bransje" : "Annen bransje"}
+                {c.classRelation === "same" ? t.industry.same : c.classRelation === "related" ? t.industry.related : t.industry.other}
               </span>{" "}
             </>
           )}
-          {hit.via === "ai" && <span className="tag tag--ai">Fra variantsøk</span>}
+          {hit.via === "ai" && <span className="tag tag--ai">{t.fromVariants}</span>}
           <h3 style={{ marginTop: 8 }}>{c.name}</h3>
           <ul className="facts">
             <li>{MATCH_LABEL[c.similarity.kind]}</li>
-            <li>Org.nr.{"\u00a0"}{c.orgnr.replace(/(\d{3})(\d{3})(\d{3})/, "$1\u00a0$2\u00a0$3")}</li>
+            <li>{t.orgNo}{"\u00a0"}{c.orgnr.replace(/(\d{3})(\d{3})(\d{3})/, "$1\u00a0$2\u00a0$3")}</li>
             {c.orgForm && <li>{c.orgForm}</li>}
             {c.municipality && <li>{c.municipality}</li>}
             {c.industry && <li>{c.industry}</li>}
-            {c.status !== "aktiv" && <li>Status: {c.status}</li>}
+            {c.status !== "aktiv" && <li>{t.status}: {companyStatusLabel(c.status, lang)}</li>}
           </ul>
-          {reason && <p className="reason">{reason}</p>}
+          {why && <p className="reason">{why}</p>}
         </div>
         <div className="aside">
           {tag}
           <a href={safeHttpsUrl(c.url, BRREG_HOSTS) ?? `https://virksomhet.brreg.no/nb/oppslag/enheter/${encodeURIComponent(c.orgnr)}`} target="_blank" rel="noreferrer">
-            Se i Brønnøysundregistrene
+            {t.viewBrreg}
           </a>
         </div>
       </article>
@@ -109,9 +116,9 @@ export function HitCard({
   return (
     <article className={`card card--${risk}`}>
       <div>
-        <span className="tag tag--source">Domene</span>
+        <span className="tag tag--source">{t.domain}</span>
         <h3 style={{ marginTop: 8 }}>{d.domain}</h3>
-        {reason && <p className="reason">{reason}</p>}
+        {why && <p className="reason">{why}</p>}
       </div>
       <div className="aside">{tag}</div>
     </article>
@@ -120,26 +127,29 @@ export function HitCard({
 
 /** Faktorene i forvekslingsvurderingen: fra AI-en hvis den har vurdert treffet, ellers regelbasert. */
 function Factors({ hit, factors, query }: { hit: Hit & TrademarkHit; factors?: ConflictFactors; query?: string }) {
+  const lang = useLang();
+  const t = useT();
+  const { LEVEL_LABEL, GOODS_LABEL, STRENGTH_LABEL } = labelsFor(lang);
   const rules = query ? signFactors(query, hit.name, hit.similarity) : undefined;
   const rows: [string, string][] = factors
     ? [
-        ["Skrift", LEVEL_LABEL[factors.visual]],
-        ["Lyd", LEVEL_LABEL[factors.aural]],
-        ["Betydning", LEVEL_LABEL[factors.conceptual]],
-        ["Varer og tjenester", GOODS_LABEL[factors.goodsServices]],
-        ["Det eldre merket", STRENGTH_LABEL[factors.earlierMarkStrength]],
+        [t.factor.visual, LEVEL_LABEL[factors.visual]],
+        [t.factor.aural, LEVEL_LABEL[factors.aural]],
+        [t.factor.conceptual, LEVEL_LABEL[factors.conceptual]],
+        [t.factor.goods, GOODS_LABEL[factors.goodsServices]],
+        [t.factor.earlier, STRENGTH_LABEL[factors.earlierMarkStrength]],
       ]
     : rules
       ? [
-          ["Skrift", LEVEL_LABEL[rules.visual]],
-          ["Lyd", LEVEL_LABEL[rules.aural]],
-          ["Betydning", LEVEL_LABEL.unknown],
-          ["Varer og tjenester", CLASS_RELATION_LABEL[hit.classRelation ?? "unknown"].toLowerCase()],
+          [t.factor.visual, LEVEL_LABEL[rules.visual]],
+          [t.factor.aural, LEVEL_LABEL[rules.aural]],
+          [t.factor.conceptual, LEVEL_LABEL.unknown],
+          [t.factor.goods, classRelationLabel(hit.classRelation ?? "unknown", lang).toLowerCase()],
         ]
       : [];
   if (!rows.length) return null;
   return (
-    <dl className="factors" aria-label="Forvekslingsvurdering">
+    <dl className="factors" aria-label={t.confusion}>
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>

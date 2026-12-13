@@ -15,6 +15,7 @@ import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 import { track } from "@/lib/stats";
+import { API_TEXT, requestLang } from "@/lib/lang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,17 +35,20 @@ const ndjson = (events: SearchEvent[]) => events.map((e) => JSON.stringify(e)).j
 export async function POST(request: Request): Promise<Response> {
   const store = getStore();
   const cfg = guardConfigFromEnv();
+  const lang = requestLang(request);
+  const T = API_TEXT[lang];
 
   let req: SearchRequest;
   try {
-    req = validateRequest(await readJsonLimited(request, MAX_BODY));
+    const raw = (await readJsonLimited(request, MAX_BODY)) as Record<string, unknown> | null;
+    req = validateRequest(lang === "en" ? { ...raw, lang } : raw);
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
       track(store, { event: "search", outcome: "invalid", error: "too_large" });
-      return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
+      return Response.json({ error: T.tooLarge }, { status: 413 });
     }
     track(store, { event: "search", outcome: "invalid" });
-    return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
+    return Response.json({ error: e instanceof Error ? e.message : T.invalid }, { status: 400 });
   }
 
   const ip = clientIp(request.headers);
@@ -56,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!rate.allowed) {
     track(store, { event: "search", outcome: "rate_limited", store: store.kind });
     return Response.json(
-      { error: "For mange søk på kort tid. Vent litt og prøv igjen." },
+      { error: T.tooManySearches },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
     );
   }
@@ -87,9 +91,7 @@ export async function POST(request: Request): Promise<Response> {
         type: "error",
         recoverable: true,
         message:
-          aiDenied === "global_quota"
-            ? "Dagens kvote for utvidede vurderinger er brukt opp. Viser regelbasert vurdering."
-            : "Du har brukt opp dagens utvidede vurderinger. Viser regelbasert vurdering.",
+          aiDenied === "global_quota" ? T.quotaGlobal : T.quotaIp,
       });
       req = { ...req, ai: false };
       // Et regelbasert svar på samme søk kan ligge i cachen.
@@ -132,7 +134,7 @@ export async function POST(request: Request): Promise<Response> {
         }
       } catch (e) {
         await track(store, { event: "search", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
-        emit({ type: "error", message: "Søket feilet uventet. Prøv igjen.", recoverable: false });
+        emit({ type: "error", message: T.searchFailed, recoverable: false });
       } finally {
         try {
           controller.close();

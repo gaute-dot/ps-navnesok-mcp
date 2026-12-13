@@ -34,7 +34,8 @@ async function audit(page, label) {
 const browser = await chromium.launch();
 try {
   for (const [name, viewport] of [["mobil", { width: 360, height: 800 }], ["stor skjerm", { width: 1280, height: 900 }]]) {
-    const page = await browser.newPage({ viewport });
+    // Norsk nettleser, så forsiden ikke sendes videre til /en.
+    const page = await browser.newPage({ viewport, locale: "nb-NO" });
     await page.goto(`${base}/`);
     await audit(page, `${name}, forside`);
 
@@ -54,6 +55,13 @@ try {
       await tab.click();
       await audit(page, `${name}, resultat, fanen Foretaksnavn`);
     }
+
+    // Engelsk side. Klasse 9 har den lengste overskriften fra WIPO.
+    await page.goto(`${base}/en`);
+    await audit(page, `${name}, engelsk forside`);
+    await page.goto(`${base}/en?q=Fjellbris&klasser=9,30&kilder=brreg,norid,domains&ai=0`);
+    await page.getByText("Copy link to this search").waitFor({ timeout: 90_000 });
+    await audit(page, `${name}, engelsk resultat`);
 
     if (process.env.ADMIN_PASSWORD) {
       await page.goto(`${base}/admin`);

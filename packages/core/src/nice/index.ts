@@ -1,4 +1,6 @@
+import type { Lang } from "../i18n";
 import data from "./classes.json";
+import wipo from "./headings-en.json";
 
 /**
  * Nice-klassifikasjonen (varer og tjenester ved registrering av varemerker).
@@ -86,55 +88,56 @@ export function isNiceClass(n: unknown): n is number {
  * fordi de er komplementære, selges i samme kanaler eller til de samme kundene.
  * Forenklet: om to konkrete varer faktisk er likeartede, avhenger av varene, ikke bare klassen.
  */
-const RELATED_PAIRS: [number, number, string][] = [
-  [3, 5, "Kosmetikk og hygieniske eller medisinske preparater selges ofte i de samme kanalene"],
-  [3, 21, "Kosmetikk og kosmetiske redskaper"],
-  [3, 44, "Kosmetikk og skjønnhetspleie"],
-  [5, 10, "Legemidler og medisinsk utstyr"],
-  [5, 29, "Kosttilskudd og næringsmidler"],
-  [5, 44, "Legemidler og medisinske tjenester"],
-  [6, 37, "Byggematerialer av metall og byggevirksomhet"],
-  [7, 8, "Maskiner og håndverktøy"],
-  [7, 37, "Maskiner og installasjon eller reparasjon av dem"],
-  [8, 21, "Bestikk og kjøkkenredskaper"],
-  [9, 28, "Dataspill og spillapparater"],
-  [9, 38, "Elektronikk og telekommunikasjon"],
-  [9, 41, "Digitalt innhold og underholdning eller undervisning"],
-  [9, 42, "Programvare og IT-tjenester (for eksempel SaaS)"],
-  [10, 44, "Medisinsk utstyr og medisinske tjenester"],
-  [11, 37, "Varme-, VVS- og ventilasjonsutstyr og installasjon av det"],
-  [12, 37, "Kjøretøyer og reparasjon av dem"],
-  [12, 39, "Kjøretøyer og transporttjenester"],
-  [14, 18, "Smykker og vesker er motetilbehør som selges sammen"],
-  [14, 25, "Smykker, ur og klær selges ofte sammen"],
-  [16, 41, "Trykksaker og undervisning eller underholdning"],
-  [18, 25, "Vesker og klær er motevarer som selges sammen"],
-  [19, 37, "Byggematerialer og byggevirksomhet"],
-  [20, 21, "Møbler og husholdningsartikler (interiør)"],
-  [25, 28, "Sportsklær og sportsutstyr"],
-  [28, 41, "Leker og sportsutstyr og underholdning eller sport"],
-  [29, 30, "Næringsmidler"],
-  [29, 31, "Næringsmidler og råvarer"],
-  [29, 43, "Mat og servering"],
-  [30, 31, "Næringsmidler og råvarer"],
-  [30, 32, "Drikkevarer (kaffe og te og andre drikker)"],
-  [30, 43, "Mat og servering"],
-  [31, 44, "Planter og dyr og landbruks- eller veterinærtjenester"],
-  [32, 33, "Drikkevarer"],
-  [32, 43, "Drikke og servering"],
-  [33, 43, "Drikke og servering"],
-  [38, 42, "Telekommunikasjon og IT-tjenester"],
-  [39, 43, "Reiser og overnatting"],
-  [41, 43, "Arrangementer og servering"],
+const RELATED_PAIRS: [number, number, string, string][] = [
+  [3, 5, "Kosmetikk og hygieniske eller medisinske preparater selges ofte i de samme kanalene", "Cosmetics and hygienic or medical preparations are often sold through the same channels"],
+  [3, 21, "Kosmetikk og kosmetiske redskaper", "Cosmetics and cosmetic utensils"],
+  [3, 44, "Kosmetikk og skjønnhetspleie", "Cosmetics and beauty care"],
+  [5, 10, "Legemidler og medisinsk utstyr", "Pharmaceuticals and medical equipment"],
+  [5, 29, "Kosttilskudd og næringsmidler", "Dietary supplements and foodstuffs"],
+  [5, 44, "Legemidler og medisinske tjenester", "Pharmaceuticals and medical services"],
+  [6, 37, "Byggematerialer av metall og byggevirksomhet", "Metal building materials and construction"],
+  [7, 8, "Maskiner og håndverktøy", "Machines and hand tools"],
+  [7, 37, "Maskiner og installasjon eller reparasjon av dem", "Machines and their installation or repair"],
+  [8, 21, "Bestikk og kjøkkenredskaper", "Cutlery and kitchen utensils"],
+  [9, 28, "Dataspill og spillapparater", "Video games and gaming devices"],
+  [9, 38, "Elektronikk og telekommunikasjon", "Electronics and telecommunications"],
+  [9, 41, "Digitalt innhold og underholdning eller undervisning", "Digital content and entertainment or education"],
+  [9, 42, "Programvare og IT-tjenester (for eksempel SaaS)", "Software and IT services (for example SaaS)"],
+  [10, 44, "Medisinsk utstyr og medisinske tjenester", "Medical equipment and medical services"],
+  [11, 37, "Varme-, VVS- og ventilasjonsutstyr og installasjon av det", "Heating, plumbing and ventilation equipment and its installation"],
+  [12, 37, "Kjøretøyer og reparasjon av dem", "Vehicles and their repair"],
+  [12, 39, "Kjøretøyer og transporttjenester", "Vehicles and transport services"],
+  [14, 18, "Smykker og vesker er motetilbehør som selges sammen", "Jewellery and bags are fashion accessories sold together"],
+  [14, 25, "Smykker, ur og klær selges ofte sammen", "Jewellery, watches and clothing are often sold together"],
+  [16, 41, "Trykksaker og undervisning eller underholdning", "Printed matter and education or entertainment"],
+  [18, 25, "Vesker og klær er motevarer som selges sammen", "Bags and clothing are fashion goods sold together"],
+  [19, 37, "Byggematerialer og byggevirksomhet", "Building materials and construction"],
+  [20, 21, "Møbler og husholdningsartikler (interiør)", "Furniture and household articles (interiors)"],
+  [25, 28, "Sportsklær og sportsutstyr", "Sportswear and sporting goods"],
+  [28, 41, "Leker og sportsutstyr og underholdning eller sport", "Toys and sporting goods, and entertainment or sport"],
+  [29, 30, "Næringsmidler", "Foodstuffs"],
+  [29, 31, "Næringsmidler og råvarer", "Foodstuffs and raw products"],
+  [29, 43, "Mat og servering", "Food and food services"],
+  [30, 31, "Næringsmidler og råvarer", "Foodstuffs and raw products"],
+  [30, 32, "Drikkevarer (kaffe og te og andre drikker)", "Drinks (coffee and tea and other drinks)"],
+  [30, 43, "Mat og servering", "Food and food services"],
+  [31, 44, "Planter og dyr og landbruks- eller veterinærtjenester", "Plants and animals, and agricultural or veterinary services"],
+  [32, 33, "Drikkevarer", "Drinks"],
+  [32, 43, "Drikke og servering", "Drinks and food and drink services"],
+  [33, 43, "Drikke og servering", "Drinks and food and drink services"],
+  [38, 42, "Telekommunikasjon og IT-tjenester", "Telecommunications and IT services"],
+  [39, 43, "Reiser og overnatting", "Travel and accommodation"],
+  [41, 43, "Arrangementer og servering", "Events and catering"],
 ];
 
 const RETAIL_CLASS = 35;
 const RETAIL_REASON = "Handel med varene (klasse 35) kan være likeartet med varene selv";
+const RETAIL_REASON_EN = "Retail of the goods (class 35) can be similar to the goods themselves";
 
-const related = new Map<number, Map<number, string>>();
-for (const [a, b, reason] of RELATED_PAIRS) {
-  (related.get(a) ?? related.set(a, new Map()).get(a)!).set(b, reason);
-  (related.get(b) ?? related.set(b, new Map()).get(b)!).set(a, reason);
+const related = new Map<number, Map<number, [string, string]>>();
+for (const [a, b, nb, en] of RELATED_PAIRS) {
+  (related.get(a) ?? related.set(a, new Map()).get(a)!).set(b, [nb, en]);
+  (related.get(b) ?? related.set(b, new Map()).get(b)!).set(a, [nb, en]);
 }
 
 export interface RelatedClass {
@@ -145,14 +148,14 @@ export interface RelatedClass {
 }
 
 /** Klasser som ofte er beslektet med klasse n. */
-export function relatedClasses(n: number): RelatedClass[] {
-  const out: RelatedClass[] = [...(related.get(n) ?? new Map<number, string>())].map(([c, reason]) => ({
+export function relatedClasses(n: number, lang: Lang = "nb"): RelatedClass[] {
+  const out: RelatedClass[] = [...(related.get(n) ?? new Map<number, [string, string]>())].map(([c, [nb, en]]) => ({
     class: c,
-    reason,
+    reason: lang === "en" ? en : nb,
     strength: "close" as const,
   }));
   const kind = niceClass(n)?.kind;
-  if (kind === "goods") out.push({ class: RETAIL_CLASS, reason: RETAIL_REASON, strength: "weak" });
+  if (kind === "goods") out.push({ class: RETAIL_CLASS, reason: lang === "en" ? RETAIL_REASON_EN : RETAIL_REASON, strength: "weak" });
   return out.sort((a, b) => a.class - b.class);
 }
 
@@ -191,3 +194,32 @@ export const CLASS_RELATION_LABEL: Record<ClassRelation, string> = {
   unrelated: "Andre klasser",
   unknown: "Klasse ikke vurdert",
 };
+
+const CLASS_RELATION_LABEL_EN: Record<ClassRelation, string> = {
+  same: "Same class",
+  related: "Related class",
+  weak: "Weakly related class",
+  unrelated: "Other classes",
+  unknown: "Class not assessed",
+};
+
+export function classRelationLabel(relation: ClassRelation, lang: Lang = "nb"): string {
+  return (lang === "en" ? CLASS_RELATION_LABEL_EN : CLASS_RELATION_LABEL)[relation];
+}
+
+/** WIPOs offisielle engelske klasseoverskrifter (Nice 13-2026). Oversettes ikke. */
+export const NICE_SOURCE_EN: { name: string; publisher: string; url: string } = wipo.source;
+const HEADINGS_EN = wipo.headings as Record<string, string>;
+
+/** Klasseoverskriften på språket: Patentstyrets norske utgave, eller WIPOs engelske. */
+export function classHeading(n: number, lang: Lang = "nb"): string {
+  return lang === "en" ? (HEADINGS_EN[String(n)] ?? `Class ${n}`) : (niceClass(n)?.heading ?? `Klasse ${n}`);
+}
+
+/**
+ * Navnet på klassen til visning. Norsk: kort etikett. Engelsk: WIPOs fulle overskrift
+ * (WIPO har ingen korte etiketter, og overskriftene oversettes ikke).
+ */
+export function classLabel(n: number, lang: Lang = "nb"): string {
+  return lang === "en" ? classHeading(n, "en") : (niceClass(n)?.label ?? `Klasse ${n}`);
+}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { RISK_LABEL, SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
+import { labelsFor, SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
+import type { Lang } from "@navnesok/core/i18n";
+import { useLang, useT, type Dict } from "@/lib/i18n";
 import { ALL_SOURCES, fromSearchParams, toSearchParams } from "@navnesok/core/share";
 import type { SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
@@ -19,7 +21,9 @@ const scrollBehavior = (): ScrollBehavior => (window.matchMedia("(prefers-reduce
 const DEFAULT_TLDS = ["com", "net", "org", "eu", "se", "dk", "fi", "de", "io", "ai", "app", "co"];
 
 export function SearchApp() {
-  const { state, search } = useSearch();
+  const lang = useLang();
+  const t = useT();
+  const { state, search } = useSearch(lang);
   const [query, setQuery] = useState("");
   const [description, setDescription] = useState("");
   const [classes, setClasses] = useState<number[]>([]);
@@ -31,7 +35,7 @@ export function SearchApp() {
     domains: true,
   });
   const [ai, setAi] = useState(true);
-  const suggestions = useClassSuggestions();
+  const suggestions = useClassSuggestions(lang);
   /** Klasser søket valgte selv ut fra beskrivelsen (vises som merknad i resultatet). */
   const [autoClasses, setAutoClasses] = useState<AutoClasses | null>(null);
 
@@ -151,27 +155,24 @@ export function SearchApp() {
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="container">
-          <h1 id="hero-title">Er navnet ledig?</h1>
-          <p className="ingress">
-            Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. Vi ser etter stavevarianter og
-            lydlike navn og vurderer både om navnet kan registreres og om det kolliderer med andres rettigheter.
-          </p>
+          <h1 id="hero-title">{t.heroTitle}</h1>
+          <p className="ingress">{t.heroIngress}</p>
           <form className="search-form" onSubmit={onSubmit} role="search">
             <label htmlFor="q" className="visually-hidden">
-              Navn du vil undersøke
+              {t.queryLabel}
             </label>
             <div className="search-input-wrapper">
               <input
                 id="q"
                 type="search"
-                placeholder="Navn, f.eks. Fjellbris"
+                placeholder={t.queryPlaceholder}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 autoComplete="off"
                 maxLength={120}
               />
               <button className="btn btn--special" type="submit" disabled={busy}>
-                {suggestions.loading ? "Finner klasser …" : busy ? "Søker …" : "Søk"}
+                {suggestions.loading ? t.findingClasses : busy ? t.searching : t.search}
               </button>
             </div>
 
@@ -190,11 +191,11 @@ export function SearchApp() {
             />
 
             <details className="advanced">
-              <summary>Kilder og vurdering</summary>
+              <summary>{t.sourcesAndAssessment}</summary>
               <div className="advanced-grid">
                 <div>
                   <fieldset className="field">
-                    <legend>Kilder</legend>
+                    <legend>{t.sources}</legend>
                     {(Object.keys(SOURCE_NAMES) as SourceKey[]).map((k) => (
                       <label key={k} className="check">
                         <input
@@ -202,18 +203,12 @@ export function SearchApp() {
                           checked={sources[k]}
                           onChange={(e) => setSources({ ...sources, [k]: e.target.checked })}
                         />
-                        {k === "patentstyret"
-                          ? "Varemerker (Patentstyret)"
-                          : k === "brreg"
-                            ? "Foretaksnavn (Enhetsregisteret)"
-                            : k === "norid"
-                              ? ".no-domener (Norid)"
-                              : "Andre toppdomener (.com, .se, .eu …)"}
+                        {t.sourceOption[k]}
                       </label>
                     ))}
                     <label className="check">
                       <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-                      Utvidet vurdering (varianter og helhetsvurdering)
+                      {t.extendedOption}
                     </label>
                   </fieldset>
                 </div>
@@ -226,7 +221,7 @@ export function SearchApp() {
 
       {/* Kort melding til skjermlesere når søket bytter fase. Hele resultatet leses ikke opp mens det kommer inn. */}
       <p className="visually-hidden" role="status">
-        {announce(state)}
+        {announce(state, t, lang)}
       </p>
       <main id="results" className="results container" tabIndex={-1}>
         {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} autoClasses={autoClasses} onSearchWithClasses={searchWithClasses} />}
@@ -236,13 +231,13 @@ export function SearchApp() {
 }
 
 /** Det skjermlesere får høre: fase og til slutt samlet vurdering og antall treff. */
-function announce(state: ReturnType<typeof useSearch>["state"]): string {
-  if (state.phase === "baseline") return "Søker i registrene …";
-  if (state.phase === "ai") return "Vurderer treffene …";
-  if (state.phase === "error") return state.errors.at(-1) ?? "Søket feilet.";
+function announce(state: ReturnType<typeof useSearch>["state"], t: Dict, lang: Lang): string {
+  if (state.phase === "baseline") return t.announceBaseline;
+  if (state.phase === "ai") return t.announceAi;
+  if (state.phase === "error") return state.errors.at(-1) ?? t.announceFailed;
   if (state.phase === "done") {
     const hits = [...state.hits.values()].filter((h) => h.source === "patentstyret" || h.source === "brreg").length;
-    return `Søket er ferdig. Samlet vurdering: ${RISK_LABEL[state.overallRisk ?? "none"]}. ${hits} treff i varemerker og foretak.`;
+    return t.announceDone(labelsFor(lang).RISK_LABEL[state.overallRisk ?? "none"], hits);
   }
   return "";
 }

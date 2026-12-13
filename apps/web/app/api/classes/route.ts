@@ -13,6 +13,7 @@ import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
 import { track } from "@/lib/stats";
+import { API_TEXT, requestLang } from "@/lib/lang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,19 +29,22 @@ const MAX_BODY = 8 * 1024;
  */
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
+  const lang = requestLang(request);
+  const T = API_TEXT[lang];
   const store = getStore();
   const cfg = guardConfigFromEnv();
 
   let req: ClassRequest;
   try {
-    req = validateClassRequest(await readJsonLimited(request, MAX_BODY));
+    const raw = (await readJsonLimited(request, MAX_BODY)) as Record<string, unknown> | null;
+    req = validateClassRequest(lang === "en" ? { ...raw, lang } : raw);
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
       track(store, { event: "classes", outcome: "invalid", error: "too_large" });
-      return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
+      return Response.json({ error: T.tooLarge }, { status: 413 });
     }
     track(store, { event: "classes", outcome: "invalid" });
-    return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
+    return Response.json({ error: e instanceof Error ? e.message : T.invalid }, { status: 400 });
   }
 
   const ip = clientIp(request.headers);
@@ -50,14 +54,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!rate.allowed) {
     track(store, { event: "classes", outcome: "rate_limited", store: store.kind });
     return Response.json(
-      { error: "For mange forespørsler på kort tid. Vent litt og prøv igjen." },
+      { error: T.tooMany },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
     );
   }
 
   const cached = async (ai: boolean, notice?: string): Promise<Response | null> => {
     if (cfg.cacheTtlSeconds <= 0) return null;
-    const hit = await store.get(classCacheKey(req.description, ai, model)).catch(() => null);
+    const hit = await store.get(classCacheKey(req.description, ai, model, lang)).catch(() => null);
     if (!hit) return null;
     track(store, { event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
     return Response.json({ ...(JSON.parse(hit) as ClassSuggestionResult), notice, cached: true }, {
@@ -66,7 +70,9 @@ export async function POST(request: Request): Promise<Response> {
   };
 
   // Cache først, så svar fra cachen ikke bruker av AI-kvoten.
-  let ai = req.ai !== false;
+  // Den engelske siden bruker alltid den utvidede vurderingen til klasseforslag: ordlisten for
+  // regelbaserte forslag er norsk og kjenner ikke engelske beskrivelser.
+  let ai = req.ai !== false || lang === "en";
   const fromCache = await cached(ai);
   if (fromCache) return fromCache;
 
@@ -76,13 +82,13 @@ export async function POST(request: Request): Promise<Response> {
     const quota = await takeAiQuota(store, cfg, ip, "cls:").catch(() => ({ ai: true as const }));
     if (!quota.ai) {
       ai = false;
-      notice = "Dagens kvote for utvidede klasseforslag er brukt opp. Forslagene er regelbaserte.";
+      notice = T.classQuota;
       quotaDenied = true;
       const ruleCached = await cached(false, notice);
       if (ruleCached) return ruleCached;
     }
   }
-  const key = classCacheKey(req.description, ai, model);
+  const key = classCacheKey(req.description, ai, model, lang);
 
   try {
     const result = await suggestClasses({ ...req, ai }, { signal: request.signal, model: run.model, provider: run.provider, aiAvailable: run.aiAvailable });
@@ -104,11 +110,14 @@ export async function POST(request: Request): Promise<Response> {
       await store.set(key, JSON.stringify(publicResult), cfg.cacheTtlSeconds).catch(() => undefined);
     }
     return Response.json(
-      { ...publicResult, notice: notice ?? (result.aiError ? "Utvidede klasseforslag var ikke tilgjengelige. Forslagene er regelbaserte." : undefined) },
+      {
+        ...publicResult,
+        notice: notice ?? (result.aiError || (lang === "en" && result.method === "rules") ? T.classAiFailed : undefined),
+      },
       { headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "miss" } },
     );
   } catch (e) {
     track(store, { event: "classes", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
-    return Response.json({ error: "Klasseforslaget feilet. Prøv igjen." }, { status: 500 });
+    return Response.json({ error: T.classFailed }, { status: 500 });
   }
 }

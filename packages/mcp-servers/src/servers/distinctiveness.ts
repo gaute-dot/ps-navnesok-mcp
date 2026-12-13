@@ -130,32 +130,75 @@ function weakCompoundParts(w: string, classes: number[]): { parts: Part[]; whole
   return { parts: best.parts, whole: best.whole };
 }
 
-export function checkDistinctiveness(name: string, classes: number[] = []): AbsoluteAssessment {
+/** Tekstene i sjekken på norsk og engelsk. Ordlistene er norske; språket gjelder bare forklaringene. */
+const TEXT = {
+  nb: {
+    letters: "Én eller to bokstaver har normalt for lite særpreg alene.",
+    digits: "Bare tall har normalt for lite særpreg alene.",
+    laudatory: "Rosende ord som andre også må kunne bruke om sine varer.",
+    geographic: "Kan oppfattes som angivelse av geografisk opprinnelse.",
+    generic: "Generelt ord for virksomhet eller selskap, uten særpreg.",
+    descriptive: (term: string) => `Beskriver varene eller tjenestene, jf. «${term}».`,
+    partDescriptive: (w: string, term: string) => `Del av «${w}» som beskriver varene eller tjenestene, jf. «${term}».`,
+    partWeak: (w: string, issue: DistinctivenessIssue) =>
+      `Del av «${w}» uten særpreg (${issue === "laudatory" ? "rosende" : issue === "geographic" ? "geografisk" : "generelt"} ord).`,
+    forClasses: (c: number[]) => `for klasse ${c.join(", ")}`,
+    noClasses: "uten valgte klasser",
+    high: (ct: string) =>
+      `Navnet ser ut til å mangle særpreg ${ct}: det består bare av ord som beskriver, roser eller er generelle. Slike navn blir normalt nektet registrert.`,
+    medium: (words: string) =>
+      `Deler av navnet har svakt særpreg (${words}). Andre kan fortsatt bruke disse ordene; vernet vil i praksis ligge i de andre delene av navnet og i helheten.`,
+    lowClasses: (ct: string) => `Fant ingen ord i navnet som beskriver varene eller tjenestene ${ct}, eller som er rosende eller generelle.`,
+    lowNoClasses: "Fant ingen rosende eller generelle ord. Velg klasser for å sjekke om navnet beskriver varene eller tjenestene.",
+  },
+  en: {
+    letters: "One or two letters are normally not distinctive enough on their own.",
+    digits: "Numbers alone are normally not distinctive enough.",
+    laudatory: "A laudatory word that others must also be free to use about their goods.",
+    geographic: "May be seen as an indication of geographical origin.",
+    generic: "A generic word for a business or company, not distinctive.",
+    descriptive: (term: string) => `Describes the goods or services, cf. \u201c${term}\u201d.`,
+    partDescriptive: (w: string, term: string) => `Part of \u201c${w}\u201d that describes the goods or services, cf. \u201c${term}\u201d.`,
+    partWeak: (w: string, issue: DistinctivenessIssue) =>
+      `Part of \u201c${w}\u201d that is not distinctive (a ${issue === "laudatory" ? "laudatory" : issue === "geographic" ? "geographical" : "generic"} word).`,
+    forClasses: (c: number[]) => `for class ${c.join(", ")}`,
+    noClasses: "without chosen classes",
+    high: (ct: string) =>
+      `The name appears to lack distinctiveness ${ct}: it consists only of words that describe, praise or are generic. Such names are normally refused registration.`,
+    medium: (words: string) =>
+      `Parts of the name have weak distinctiveness (${words}). Others remain free to use these words; in practice, protection will lie in the other parts of the name and in the name as a whole.`,
+    lowClasses: (ct: string) => `Found no words in the name that describe the goods or services ${ct.replace(/^for /, "in ")}, or that are laudatory or generic.`,
+    lowNoClasses: "Found no laudatory or generic words. Choose classes to check whether the name describes the goods or services.",
+  },
+} as const;
+
+export function checkDistinctiveness(name: string, classes: number[] = [], lang: "nb" | "en" = "nb"): AbsoluteAssessment {
+  const T = TEXT[lang];
   const words = nameWords(name);
   const findings: DistinctivenessFinding[] = [];
   const weak = new Set<string>();
 
   const letters = normalize(stripLegalForm(name));
   if (letters.length > 0 && letters.length <= 2) {
-    findings.push({ word: letters, issue: "too_short", explanation: "Én eller to bokstaver har normalt for lite særpreg alene." });
+    findings.push({ word: letters, issue: "too_short", explanation: T.letters });
   } else if (/^\d+$/.test(letters)) {
-    findings.push({ word: letters, issue: "too_short", explanation: "Bare tall har normalt for lite særpreg alene." });
+    findings.push({ word: letters, issue: "too_short", explanation: T.digits });
   }
 
   for (const w of words) {
     if (inSet(LAUDATORY, w)) {
-      findings.push({ word: w, issue: "laudatory", explanation: "Rosende ord som andre også må kunne bruke om sine varer." });
+      findings.push({ word: w, issue: "laudatory", explanation: T.laudatory });
       weak.add(w);
     } else if (inSet(GEOGRAPHIC, w)) {
-      findings.push({ word: w, issue: "geographic", explanation: "Kan oppfattes som angivelse av geografisk opprinnelse." });
+      findings.push({ word: w, issue: "geographic", explanation: T.geographic });
       weak.add(w);
     } else if (inSet(GENERIC, w)) {
-      findings.push({ word: w, issue: "generic", explanation: "Generelt ord for virksomhet eller selskap, uten særpreg." });
+      findings.push({ word: w, issue: "generic", explanation: T.generic });
       weak.add(w);
     } else if (classes.length) {
       const term = describesGoods(w, classes);
       if (term) {
-        findings.push({ word: w, issue: "descriptive", explanation: `Beskriver varene eller tjenestene, jf. «${term}».` });
+        findings.push({ word: w, issue: "descriptive", explanation: T.descriptive(term) });
         weak.add(w);
         continue;
       }
@@ -165,9 +208,7 @@ export function checkDistinctiveness(name: string, classes: number[] = []): Abso
         findings.push({
           word: p.word,
           issue: p.issue,
-          explanation: p.term
-            ? `Del av «${w}» som beskriver varene eller tjenestene, jf. «${p.term}».`
-            : `Del av «${w}» uten særpreg (${p.issue === "laudatory" ? "rosende" : p.issue === "geographic" ? "geografisk" : "generelt"} ord).`,
+          explanation: p.term ? T.partDescriptive(w, p.term) : T.partWeak(w, p.issue),
         });
       }
       if (whole) weak.add(w);
@@ -179,15 +220,15 @@ export function checkDistinctiveness(name: string, classes: number[] = []): Abso
   const risk: AbsoluteAssessment["risk"] =
     tooShort || (words.length > 0 && strongWords.length === 0) ? "high" : findings.length ? "medium" : "low";
 
-  const classText = classes.length ? `for klasse ${classes.join(", ")}` : "uten valgte klasser";
+  const classText = classes.length ? T.forClasses(classes) : T.noClasses;
   const summary =
     risk === "high"
-      ? `Navnet ser ut til å mangle særpreg ${classText}: det består bare av ord som beskriver, roser eller er generelle. Slike navn blir normalt nektet registrert.`
+      ? T.high(classText)
       : risk === "medium"
-        ? `Deler av navnet har svakt særpreg (${[...new Set(findings.map((f) => f.word))].join(", ")}). Andre kan fortsatt bruke disse ordene; vernet vil i praksis ligge i de andre delene av navnet og i helheten.`
+        ? T.medium([...new Set(findings.map((f) => f.word))].join(", "))
         : classes.length
-          ? `Fant ingen ord i navnet som beskriver varene eller tjenestene ${classText}, eller som er rosende eller generelle.`
-          : "Fant ingen rosende eller generelle ord. Velg klasser for å sjekke om navnet beskriver varene eller tjenestene.";
+          ? T.lowClasses(classText)
+          : T.lowNoClasses;
 
   return { risk, summary, findings, classes: [...classes].sort((a, b) => a - b).filter((c) => niceClass(c)) };
 }

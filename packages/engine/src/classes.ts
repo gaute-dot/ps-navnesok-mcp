@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { isNiceClass, niceClass, relatedClasses, type NiceClass } from "@navnesok/core";
+import { classHeading, classLabel, isNiceClass, niceClass, relatedClasses, type Lang, type NiceClass } from "@navnesok/core";
 import { findTerm, rankClasses } from "@navnesok/mcp-servers";
 import { emptyUsage } from "./agent";
 import type { McpHub } from "./hub";
@@ -41,13 +41,20 @@ export interface ClassSuggestionResult {
 export interface ClassRequest {
   description: string;
   ai?: boolean;
+  /** Språket begrunnelsene skal ha. Standard: norsk. */
+  lang?: Lang;
 }
 
 export function validateClassRequest(raw: unknown): ClassRequest {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const en = r.lang === "en";
   const description = typeof r.description === "string" ? r.description.trim().replace(/\s+/g, " ").slice(0, 500) : "";
-  if (description.length < 8) throw new Error("Beskriv kort hva navnet skal brukes til (minst noen få ord).");
-  return { description, ai: r.ai !== false };
+  if (description.length < 8) {
+    throw new Error(
+      en ? "Briefly describe what the name will be used for (at least a few words)." : "Beskriv kort hva navnet skal brukes til (minst noen få ord).",
+    );
+  }
+  return { description, ai: r.ai !== false, ...(en ? { lang: "en" as const } : {}) };
 }
 
 export const CLASS_SYSTEM_PROMPT = `Du hjelper norske gründere å velge Nice-klasser for et varemerke. Brukeren beskriver med vanlige ord hva navnet skal brukes til.
@@ -119,24 +126,41 @@ const ClassAnswer = z.object({
 const CONFIDENCE_ORDER = { high: 3, medium: 2, low: 1 } as const;
 const SELLS = /\b(nettbutikk|butikk|selge|selger|salg|forhandler|webshop|netthandel|detaljhandel|engros)\w*/i;
 
-function suggestion(cls: number, confidence: ClassSuggestion["confidence"], reason: string, terms: string[]): ClassSuggestion {
+function suggestion(
+  cls: number,
+  confidence: ClassSuggestion["confidence"],
+  reason: string,
+  terms: string[],
+  lang: Lang = "nb",
+): ClassSuggestion {
   const c = niceClass(cls)!;
-  return { class: cls, kind: c.kind, label: c.label, heading: c.heading, confidence, reason, terms };
+  return { class: cls, kind: c.kind, label: classLabel(cls, lang), heading: classHeading(cls, lang), confidence, reason, terms };
 }
 
 /** Klasse 35 ved varesalg, og nært beslektede klasser som ikke allerede er foreslått. */
-function considerFor(description: string, chosen: number[]): ClassToConsider[] {
+function considerFor(description: string, chosen: number[], lang: Lang = "nb"): ClassToConsider[] {
+  const en = lang === "en";
   const have = new Set(chosen);
   const out: ClassToConsider[] = [];
   const goods = chosen.filter((c) => niceClass(c)?.kind === "goods");
   if (goods.length && !have.has(35) && SELLS.test(description)) {
-    out.push({ class: 35, label: niceClass(35)!.label, reason: "Du nevner salg: butikk- eller nettbutikkvirksomhet hører til klasse 35." });
+    out.push({
+      class: 35,
+      label: classLabel(35, lang),
+      reason: en
+        ? "You mention selling: shop or online shop activity belongs in class 35."
+        : "Du nevner salg: butikk- eller nettbutikkvirksomhet hører til klasse 35.",
+    });
     have.add(35);
   }
   for (const c of chosen) {
-    for (const r of relatedClasses(c)) {
+    for (const r of relatedClasses(c, lang)) {
       if (r.strength !== "close" || have.has(r.class) || out.length >= 4) continue;
-      out.push({ class: r.class, label: niceClass(r.class)!.label, reason: `Beslektet med klasse ${c}: ${r.reason.toLowerCase()}.` });
+      out.push({
+        class: r.class,
+        label: classLabel(r.class, lang),
+        reason: en ? `Related to class ${c}: ${r.reason.toLowerCase()}.` : `Beslektet med klasse ${c}: ${r.reason.toLowerCase()}.`,
+      });
       have.add(r.class);
     }
   }
@@ -144,7 +168,10 @@ function considerFor(description: string, chosen: number[]): ClassToConsider[] {
 }
 
 /** Klasseforslag uten AI: ordene i beskrivelsen slås opp i den offisielle listen. */
-export function suggestClassesByRules(description: string): ClassSuggestionResult {
+export function suggestClassesByRules(description: string, lang: Lang = "nb"): ClassSuggestionResult {
+  // Ordlisten er norsk. En engelsk beskrivelse gir tilfeldige treff, så den engelske siden får
+  // ingen regelbaserte forslag; brukeren velger klasser selv (se ruten).
+  if (lang === "en") return { method: "rules", suggestions: [], consider: [] };
   const ranked = rankClasses(description, 6).filter((r) => r.score >= 0.1);
   const top = ranked[0]?.score ?? 0;
   // Klasser med langt færre treff enn den beste er som regel tilfeldige ordtreff.
@@ -158,7 +185,7 @@ export function suggestClassesByRules(description: string): ClassSuggestionResul
         r.terms.slice(0, 6),
       ),
     );
-  return { method: "rules", suggestions, consider: considerFor(description, suggestions.map((s) => s.class)) };
+  return { method: "rules", suggestions, consider: considerFor(description, suggestions.map((s) => s.class), lang) };
 }
 
 export interface ClassEngineOptions extends AgentOptions {
@@ -175,7 +202,8 @@ export interface ClassEngineOptions extends AgentOptions {
  */
 export async function suggestClasses(req: ClassRequest, opts: ClassEngineOptions = {}): Promise<ClassSuggestionResult> {
   const useAi = req.ai !== false && (opts.aiAvailable ?? aiConfigured());
-  const rules = suggestClassesByRules(req.description);
+  const lang = req.lang ?? "nb";
+  const rules = suggestClassesByRules(req.description, lang);
   if (!useAi) return rules;
 
   const usage = opts.usage ?? emptyUsage();
@@ -188,6 +216,11 @@ export async function suggestClasses(req: ClassRequest, opts: ClassEngineOptions
         `Beskrivelse fra brukeren: «${req.description}»`,
         "Regelbasert utgangspunkt (ordtreff i listen, kan inneholde feil):",
         JSON.stringify(rules.suggestions.map((s) => ({ class: s.class, label: s.label, terms: s.terms }))),
+        ...(lang === "en"
+          ? [
+              "Språk: brukeren leser den engelske siden og kan ha skrevet beskrivelsen på engelsk. Skriv reason-feltene på britisk engelsk. Betegnelsene (terms) skal fortsatt hentes fra den offisielle norske listen, fordi søknaden til Patentstyret skrives på norsk. Det regelbaserte utgangspunktet er tomt fordi ordlisten er norsk; finn klassene selv med verktøyene.",
+            ]
+          : []),
       ].join("\n\n"),
       schema: CLASS_JSON_SCHEMA as unknown as Record<string, unknown>,
       parse: (v) => {
@@ -210,7 +243,7 @@ export async function suggestClasses(req: ClassRequest, opts: ClassEngineOptions
       const terms = [
         ...new Set(c.terms.map((t) => findTerm(c.class, t)?.term).filter((t): t is string => Boolean(t))),
       ].slice(0, 8);
-      suggestions.push(suggestion(c.class, c.confidence, c.reason.trim(), terms));
+      suggestions.push(suggestion(c.class, c.confidence, c.reason.trim(), terms, lang));
     }
     suggestions.sort((a, b) => CONFIDENCE_ORDER[b.confidence] - CONFIDENCE_ORDER[a.confidence] || a.class - b.class);
     if (!suggestions.length) return { ...rules, aiError: "empty", usage };
@@ -219,7 +252,7 @@ export async function suggestClasses(req: ClassRequest, opts: ClassEngineOptions
     for (const c of value.consider) {
       if (!isNiceClass(c.class) || seen.has(c.class)) continue;
       seen.add(c.class);
-      consider.push({ class: c.class, label: niceClass(c.class)!.label, reason: c.reason.trim() });
+      consider.push({ class: c.class, label: classLabel(c.class, lang), reason: c.reason.trim() });
     }
     return { method: "ai", suggestions, consider: consider.slice(0, 4), model, usage };
   } catch (e) {
