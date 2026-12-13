@@ -4,6 +4,7 @@ import { trademarkNotes, type TrademarkHit } from "@navnesok/core";
 import { formatNok } from "@navnesok/core/filing";
 import { isLang, toLang } from "@navnesok/core/i18n";
 import {
+  classesText,
   companyStatusLabel,
   disclaimerBeforeSearch,
   disclaimerText,
@@ -85,6 +86,17 @@ describe("engelske etiketter og regeltekster", () => {
     expect(ruleText("3 bokstaver forskjell", "en")).toMatch(/3/);
     expect(ruleText("Ligner i lyd", "en")).not.toMatch(NORWEGIAN);
     expect(ruleText("Identisk navn", "nb")).toBe("Identisk navn");
+  });
+
+  it("skriver «classes» i flertall på engelsk og lar norsk stå", () => {
+    expect(classesText([30], "en")).toBe("class 30");
+    expect(classesText([30, 43], "en")).toBe("classes 30, 43");
+    expect(classesText([30, 43], "en", true)).toBe("Classes 30, 43");
+    expect(classesText([30, 43])).toBe("klasse 30, 43");
+    expect(classesText([30], "nb", true)).toBe("Klasse 30");
+    expect(DICT.en.clashWithClasses([30, 43])).toContain("against classes 30, 43,");
+    expect(DICT.en.clashWithClasses([30])).toContain("against class 30,");
+    expect(DICT.nb.clashWithClasses([30, 43])).toBe("Varemerker er vurdert mot klasse 30, 43, foretak mot bransjen.");
   });
 
   it("lar ukjent tekst stå som den er", () => {

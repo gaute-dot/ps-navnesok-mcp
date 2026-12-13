@@ -1,4 +1,5 @@
 import type { Lang } from "@navnesok/core/i18n";
+import { classesText } from "@navnesok/core/labels";
 
 /**
  * Tekstene på søkesiden, på norsk og engelsk. Adminsiden er bare på norsk.
@@ -117,7 +118,7 @@ const nb = {
   assessingDistinctiveness: "Vurderer særpreg …",
   englishWordsNote: "",
   clash: "Kolliderer det med eldre rettigheter?",
-  clashWithClasses: (list: string) => `Varemerker er vurdert mot klasse ${list}, foretak mot bransjen.`,
+  clashWithClasses: (cs: number[]) => `Varemerker er vurdert mot ${classesText(cs)}, foretak mot bransjen.`,
   clashNoClasses:
     "Ingen klasser valgt: alle varemerker er vurdert som om de gjaldt de samme varene. Velg klasser for en sikrere vurdering.",
   seeBelow: "Se de viktigste treffene nedenfor.",
@@ -148,7 +149,7 @@ const nb = {
   fromVariants: "Fra variantsøk",
   industry: { same: "Samme bransje", related: "Beslektet bransje", other: "Annen bransje" },
   status: "Status",
-  classes: (list: string) => `Klasse ${list}`,
+  classes: (cs: number[]) => classesText(cs, "nb", true),
   owner: "Innehaver",
   applicationNo: "Søknadsnr.",
   orgNo: "Org.nr.",
@@ -177,7 +178,7 @@ const nb = {
   removeFromListLabel: (n: number, label: string) => `Fjern klasse ${n}, ${label}, fra listen`,
   addToListLabel: "Legg til klasse i listen",
   backToSearchClasses: "Tilbake til klassene i søket",
-  classList: (cs: number[]) => (cs.length ? `klasse ${cs.join(", ")}` : "ingen klasser"),
+  classList: (cs: number[]) => (cs.length ? classesText(cs) : "ingen klasser"),
   listNotice: (list: string, search: string) =>
     `Listen er sortert etter ${list}, og risikoen i listen er vurdert på nytt etter reglene. Den samlede vurderingen og «Viktigste treff» gjelder fortsatt søket ${search}.`,
   withClasses: (list: string) => `med ${list}`,
@@ -340,7 +341,7 @@ const en: Dict = {
   assessingDistinctiveness: "Assessing distinctiveness …",
   englishWordsNote: "The rule-based check knows Norwegian words only. English descriptive words are assessed in the extended assessment.",
   clash: "Does it clash with earlier rights?",
-  clashWithClasses: (list) => `Trademarks were assessed against class ${list}, companies against their industry.`,
+  clashWithClasses: (cs) => `Trademarks were assessed against ${classesText(cs, "en")}, companies against their industry.`,
   clashNoClasses: "No classes chosen: all trademarks were assessed as if they covered the same goods. Choose classes for a more reliable assessment.",
   seeBelow: "See the most important results below.",
   sourceStatus: "Source status",
@@ -369,7 +370,7 @@ const en: Dict = {
   fromVariants: "From variant search",
   industry: { same: "Same industry", related: "Related industry", other: "Other industry" },
   status: "Status",
-  classes: (list) => `Class ${list}`,
+  classes: (cs) => classesText(cs, "en", true),
   owner: "Owner",
   applicationNo: "Application no.",
   orgNo: "Org. no.",
@@ -398,7 +399,7 @@ const en: Dict = {
   removeFromListLabel: (n, label) => `Remove class ${n}, ${label}, from the list`,
   addToListLabel: "Add class to the list",
   backToSearchClasses: "Back to the classes in the search",
-  classList: (cs) => (cs.length ? `class ${cs.join(", ")}` : "no classes"),
+  classList: (cs) => (cs.length ? classesText(cs, "en") : "no classes"),
   listNotice: (list, search) =>
     `The list is sorted by ${list}, and the risk in the list has been reassessed using the rules. The overall assessment and “Most important results” still apply to the search ${search}.`,
   withClasses: (list) => `with ${list}`,

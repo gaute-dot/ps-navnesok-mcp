@@ -106,6 +106,16 @@ const STATUS_LABEL: [RegExp, string, string][] = [
   [/^lapsed$/i, "Bortfalt", "Lapsed"],
 ];
 
+/**
+ * Klassene som tekst: «klasse 30, 43» på norsk, «class 30» og «classes 30, 43» på engelsk.
+ * `capital` gir stor forbokstav, til starten av en linje.
+ */
+export function classesText(classes: number[], lang: Lang = "nb", capital = false): string {
+  const word = lang === "en" ? (classes.length === 1 ? "class" : "classes") : "klasse";
+  const text = `${word} ${classes.join(", ")}`;
+  return capital ? text[0]!.toUpperCase() + text.slice(1) : text;
+}
+
 export function statusLabel(status: string | undefined, lang: Lang = "nb"): string | undefined {
   if (!status) return undefined;
   const row = STATUS_LABEL.find(([re]) => re.test(status.trim()));
