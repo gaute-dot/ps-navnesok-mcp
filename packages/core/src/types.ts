@@ -1,3 +1,22 @@
+/**
+ * Merketyper etter WIPO ST.96/ST.97 (markFeatureCategory). Tom streng: ukjent.
+ * «form» er tredimensjonale merker (formmerker).
+ */
+export type MarkType =
+  | "ord"
+  | "figur"
+  | "kombinert"
+  | "form"
+  | "farge"
+  | "lyd"
+  | "posisjon"
+  | "monster"
+  | "bevegelse"
+  | "multimedia"
+  | "hologram"
+  | "annet"
+  | "";
+
 import type { ClassRelation } from "./nice";
 
 /** Kildene navnesøket henter data fra. */
@@ -34,7 +53,7 @@ export interface TrademarkHit {
   /** Nice-klasser (varer og tjenester). */
   classes: number[];
   owner?: string;
-  markType?: "ord" | "kombinert" | "figur" | "";
+  markType?: MarkType;
   imageUrl?: string;
   url?: string;
   applicationDate?: string;

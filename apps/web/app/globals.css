@@ -273,6 +273,8 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .tag--low, .tag--none { background: var(--risk-low-bg); color: var(--risk-low-fg); }
 .tag--ai { background: var(--ps-sprout-green); color: var(--ps-moss-green); }
 .tag--muted { background: var(--ps-grey-100); color: var(--ps-grey-700); }
+.tag--marktype { background: var(--ps-white); color: var(--ps-moss-green); box-shadow: inset 0 0 0 1px var(--ps-grey-300); }
+.tag--sound { background: var(--ps-light-purple); color: var(--ps-black); box-shadow: none; }
 
 /* Domeneoversikt */
 .domain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

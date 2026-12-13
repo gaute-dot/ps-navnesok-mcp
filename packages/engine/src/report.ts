@@ -10,7 +10,9 @@ import {
   GOODS_LABEL,
   ISSUE_LABEL,
   LEVEL_LABEL,
+  MARK_TYPE_LABEL,
   RISK_LABEL,
+  statusLabel,
   RISK_ORDER,
   SOURCE_NAMES as SOURCE_NAME,
   STRENGTH_LABEL,
@@ -66,6 +68,10 @@ const trademark = z.object({
   applicationNumber: optCut(40),
   registrationNumber: optCut(40),
   status: optCut(100),
+  markType: z
+    .enum(["ord", "figur", "kombinert", "form", "farge", "lyd", "posisjon", "monster", "bevegelse", "multimedia", "hologram", "annet", ""])
+    .optional()
+    .catch(undefined),
   active: z.boolean().catch(true),
   classes: list(classNo, 45),
   owner: optCut(300),
@@ -451,7 +457,7 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
       .filter(Boolean)
       .join(", ");
     w.text(
-      [h.status, ids, h.owner && `eier: ${h.owner}`, h.classes.length && `klasse ${h.classes.join(", ")}`, h.international && "internasjonal registrering"]
+      [h.markType && MARK_TYPE_LABEL[h.markType], statusLabel(h.status), ids, h.owner && `eier: ${h.owner}`, h.classes.length && `klasse ${h.classes.join(", ")}`, h.international && "internasjonal registrering"]
         .filter(Boolean)
         .join(" · "),
       { size: 9, color: C.muted, gap: 2 },

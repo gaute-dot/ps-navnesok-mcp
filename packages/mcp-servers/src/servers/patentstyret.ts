@@ -55,11 +55,40 @@ function partyName(party: unknown): string | undefined {
   );
 }
 
-function markType(tm: Json): TrademarkHit["markType"] {
-  const k = String(text(tm.markFeatureDescription) ?? text(tm.markFeatureCategory) ?? "");
+/** Navnet som vises for merker uten tekst. */
+const NO_TEXT_NAME: Partial<Record<NonNullable<TrademarkHit["markType"]>, string>> = {
+  figur: "(figurmerke uten tekst)",
+  form: "(formmerke uten tekst)",
+  farge: "(fargemerke)",
+  lyd: "(lydmerke uten tekst)",
+  posisjon: "(posisjonsmerke)",
+  monster: "(mønstermerke)",
+  bevegelse: "(bevegelsesmerke)",
+  multimedia: "(multimediemerke)",
+  hologram: "(hologrammerke)",
+};
+
+/** Merketypen fra ST.97: markFeatureCategory først (fast kodeliste), ellers beskrivelsen. */
+export function markType(tm: Json): TrademarkHit["markType"] {
+  // Beskrivelsen kan være fri tekst («merket består av fargen rød …»), så kategorien vinner.
+  return classifyMark(text(tm.markFeatureCategory)) || classifyMark(text(tm.markFeatureDescription));
+}
+
+function classifyMark(k: string | undefined): NonNullable<TrademarkHit["markType"]> {
+  if (!k) return "";
+  // Rekkefølgen betyr noe: «Combined/figurative mark» er kombinert, ikke figur.
   if (/combin|kombin|composite/i.test(k)) return "kombinert";
-  if (/figur|device|image|logo|stylized|three/i.test(k)) return "figur";
-  if (/word|ord/i.test(k)) return "ord";
+  if (/sound|lyd/i.test(k)) return "lyd";
+  if (/multimedia/i.test(k)) return "multimedia";
+  if (/motion|movement|bevegelse/i.test(k)) return "bevegelse";
+  if (/hologram/i.test(k)) return "hologram";
+  if (/position|posisjon/i.test(k)) return "posisjon";
+  if (/pattern|mønster/i.test(k)) return "monster";
+  if (/colou?r|farge/i.test(k)) return "farge";
+  if (/3-?d|three|shape|form(?!at)/i.test(k)) return "form";
+  if (/figur|device|image|logo|styli[sz]ed/i.test(k)) return "figur";
+  if (/word|\bord/i.test(k)) return "ord";
+  if (/other|annet|olfactory|smell|lukt|tracer/i.test(k)) return "annet";
   return "";
 }
 
@@ -139,17 +168,18 @@ export function mapTrademark(caseObj: Json): TrademarkHit | null {
     .find((u) => !!u && /^https:\/\/[^/]*patentstyret\.no\//i.test(u));
 
   const status = text(tm.markCurrentStatusCode);
+  const type = markType(tm);
   return {
     source: "patentstyret",
     id: `patentstyret:${appNo ?? regNo}`,
-    name: name ?? "(figurmerke uten tekst)",
+    name: name ?? NO_TEXT_NAME[type || "figur"] ?? "(merke uten tekst)",
     applicationNumber: appNo,
     registrationNumber: regNo,
     status,
     active: isActive(status),
     classes: [...new Set(classes)].sort((a, b) => a - b),
     owner,
-    markType: markType(tm),
+    markType: type,
     imageUrl,
     // Bare https-lenker til Patentstyret brukes; alt annet erstattes med søkesiden.
     url: safeHttpsUrl(text(app.caseUrl), PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/",
@@ -279,7 +309,7 @@ export function registerPatentstyretTools(server: McpServer): void {
       title: "Søk i varemerkeregisteret",
       description:
         "Søker i Patentstyrets register over norske varemerker og internasjonale registreringer med virkning i Norge. " +
-        "Returnerer merketekst, søknads- og registreringsnummer, status, Nice-klasser, innehaver og merketype (ord/kombinert/figur). " +
+        "Returnerer merketekst, søknads- og registreringsnummer, status, Nice-klasser, innehaver og merketype (ord, figur, kombinert, form, farge, lyd, posisjon, mønster, bevegelse, multimedia, hologram eller annet). " +
         "Registerets tekstsøk er ikke fonetisk: søk derfor også på stavevarianter, lydlike former og deler av sammensatte navn.",
       inputSchema: {
         text: z.string().min(1).describe("Merketeksten det skal søkes etter"),
