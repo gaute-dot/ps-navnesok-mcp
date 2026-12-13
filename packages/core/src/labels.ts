@@ -109,3 +109,33 @@ export function statusLabel(status: string | undefined): string | undefined {
   if (!status) return undefined;
   return STATUS_LABEL.find(([re]) => re.test(status.trim()))?.[1] ?? status;
 }
+
+/**
+ * Forbeholdet som vises ved vurderingen, nederst i resultatet, på forsiden og i PDF-en.
+ * `ai`: om den utvidede vurderingen (KI) ble brukt. Uten den er vurderingen bare regelbasert,
+ * og teksten sier det, så den alltid stemmer. `link` er teksten som lenker til søknadsskjemaet.
+ */
+export function disclaimerParts(ai: boolean): { lead: string; body: string; link: string; end: string } {
+  return {
+    lead: ai ? "Vurderingen er laget automatisk med kunstig intelligens (KI)." : "Vurderingen er laget automatisk ut fra faste regler.",
+    body: "Den er bare veiledende og ikke bindende. For en gyldig vurdering, ta kontakt med en profesjonell rådgiver, for eksempel en varemerkefullmektig, eller",
+    link: "send en søknad om registrering til Patentstyret",
+    end: ".",
+  };
+}
+
+/** Forbeholdet som ren tekst (PDF og skjermlesermeldinger). */
+export function disclaimerText(ai: boolean): string {
+  const p = disclaimerParts(ai);
+  return `${p.lead} ${p.body} ${p.link}${p.end}`;
+}
+
+/** Forbeholdet på forsiden, før noe er søkt: avhenger av om utvidet vurdering er valgt. */
+export function disclaimerBeforeSearch(ai: boolean): { lead: string; body: string; link: string; end: string } {
+  return {
+    ...disclaimerParts(ai),
+    lead: ai
+      ? "Vurderingen lages automatisk med kunstig intelligens (KI)."
+      : "Vurderingen lages automatisk ut fra faste regler.",
+  };
+}

@@ -5,7 +5,7 @@ import { FILING_LINKS, FILING_PRICES, filingCost, formatNok } from "@navnesok/co
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL, niceClass } from "@navnesok/core/nice";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
-import {
+import { disclaimerText,
   DOMAIN_STATUS_LABEL as DOMAIN_LABEL,
   GOODS_LABEL,
   ISSUE_LABEL,
@@ -380,7 +380,7 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   doc.setCreationDate(now);
   doc.setLanguage("nb-NO");
 
-  const w = new Writer(doc, regular, bold, `Navnesøk for «${data.query}», laget ${stamp}. Veiledende, ikke juridisk rådgivning.`);
+  const w = new Writer(doc, regular, bold, `Navnesøk for «${data.query}», laget ${stamp}. Automatisk vurdering, bare veiledende og ikke bindende.`);
   const hits = data.hits as ScoredHit[];
   const byId = new Map(hits.map((h) => [h.id, h]));
   const conflicts = new Map((data.analysis?.conflicts ?? []).map((c) => [c.hitId, c]));
@@ -401,6 +401,8 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   // Konklusjon
   w.heading("Konklusjon");
   w.riskBox(RISK_LABEL[data.overallRisk], data.overallRisk, data.analysis?.summary);
+  w.text(disclaimerText(!!data.analysis), { size: 9, bold: true });
+  w.text(`Søknadsskjema: ${FILING_LINKS.altinnForm}`, { size: 9, color: C.moss });
   w.field("Kan navnet registreres (absolutte hindre)", RISK_LABEL[data.absoluteRisk].toLowerCase());
   w.field("Konflikt med eldre rettigheter (relative hindre)", RISK_LABEL[data.relativeRisk].toLowerCase());
   const down = (Object.entries(data.sources ?? {}) as [keyof typeof SOURCE_NAME, { ok: boolean }][])
@@ -560,7 +562,7 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   // Om rapporten
   w.heading("Om rapporten");
   w.text(
-    "Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket.",
+    `${disclaimerText(!!data.analysis)} Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket.`,
     { size: 9, color: C.muted },
   );
   w.text(

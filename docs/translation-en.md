@@ -515,11 +515,18 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 | Button | Slik forbereder du søknaden | How to prepare your application |
 | Copied text | Merketekst (ordmerke): {name} / Klasser: {list} / Varer og tjenester: / Klasse {n}: … / (velg varer og tjenester i søknaden) | **Stays in Norwegian**: it is pasted into the Norwegian form (see 0.4). |
 
-## 14. Disclaimer at the bottom of the results
+## 14. Disclaimer
 
-| Norwegian | English |
-|---|---|
-| Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket. | This search is for guidance only and does not replace a full clearance search or legal advice. Trademark rights can also arise through use without registration. EU trademarks do not apply in Norway, but international registrations designating Norway do, and they are included in the search. |
+Shown under the search form (before a search), next to the overall assessment, at the bottom of the results and in the PDF. The link goes to the application form in Altinn.
+
+| Where | Norwegian | English |
+|---|---|---|
+| With the extended assessment | **Vurderingen er laget automatisk med kunstig intelligens (KI).** Den er bare veiledende og ikke bindende. For en gyldig vurdering, ta kontakt med en profesjonell rådgiver, for eksempel en varemerkefullmektig, eller send en søknad om registrering til Patentstyret. | **This assessment was made automatically using artificial intelligence (AI).** It is for guidance only and is not binding. For a valid assessment, contact a professional adviser, such as a trademark attorney, or file an application for registration with Patentstyret. |
+| Rule-based only | **Vurderingen er laget automatisk ut fra faste regler.** (rest as above) | **This assessment was made automatically using fixed rules.** (rest as above) |
+| Front page, extended assessment chosen | **Vurderingen lages automatisk med kunstig intelligens (KI).** (rest as above) | **The assessment is made automatically using artificial intelligence (AI).** (rest as above) |
+| Front page, extended assessment off | **Vurderingen lages automatisk ut fra faste regler.** (rest as above) | **The assessment is made automatically using fixed rules.** (rest as above) |
+| Link text | send en søknad om registrering til Patentstyret | file an application for registration with Patentstyret |
+| Bottom of the results, after the disclaimer | Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket. | Trademark rights can also arise through use without registration. EU trademarks do not apply in Norway, but international registrations designating Norway do, and they are included in the search. |
 | Søket tok {s} s. | The search took {s} s. |
 | Resultatet er hentet fra et nylig identisk søk. | The result comes from a recent identical search. |
 
@@ -529,7 +536,8 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 |---|---|---|
 | File title | Navnesøk: {name} | Navnesøk: {name} |
 | File subject | Rapport fra navnesøk mot varemerker, foretaksnavn og domener | Name search report on trademarks, company names and domains |
-| Page footer | Navnesøk for «{name}», laget {date}. Veiledende, ikke juridisk rådgivning. / Side {n} | Name search for "{name}", created {date}. For guidance only, not legal advice. / Page {n} |
+| Page footer | Navnesøk for «{name}», laget {date}. Automatisk vurdering, bare veiledende og ikke bindende. / Side {n} | Name search for "{name}", created {date}. Automated assessment, for guidance only and not binding. / Page {n} |
+| Under the conclusion | (the disclaimer from section 14) / Søknadsskjema: {url} | (the disclaimer from section 14) / Application form: {url} |
 | Top line | Navnesøk – rapport | Navnesøk – report |
 | Field | Laget | Created |
 | Field | Søket gjort | Search run |
@@ -569,7 +577,7 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 | Field | Søknadsgebyr / priser hentet {date} | Application fee / prices retrieved {date} |
 | Links | Søknadsskjema (Altinn) / Forbered søknaden | Application form (Altinn) / Prepare the application |
 | Heading | Om rapporten | About this report |
-| Text | (same as the disclaimer in section 14) | (same as section 14) |
+| Text | (the disclaimer and the bottom text from section 14) | (section 14) |
 | Text | Kilder: Patentstyrets varemerkeregister, Enhetsregisteret (Brønnøysundregistrene), Norid og RDAP for andre toppdomener. Registrene kan endre seg etter at søket ble gjort. | Sources: Patentstyret's trademark register, Enhetsregisteret (Brønnøysund Register Centre), Norid and RDAP for other top-level domains. The registers may change after the search was run. |
 | File name | navnesok-{name}.pdf | navnesok-{name}-en.pdf |
 | Dates | 13.12.2026 | 13 December 2026 |
