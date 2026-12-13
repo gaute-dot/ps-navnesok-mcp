@@ -71,3 +71,41 @@ export const SOURCE_NAMES: Record<SourceKey, string> = {
 };
 
 export const DOMAIN_STATUS_LABEL: Record<DomainStatus, string> = { available: "ledig", taken: "opptatt", unknown: "ukjent" };
+
+/** Merketyper slik Patentstyret omtaler dem. */
+export const MARK_TYPE_LABEL: Record<Exclude<import("./types").MarkType, "">, string> = {
+  ord: "Ordmerke",
+  figur: "Figurmerke",
+  kombinert: "Kombinert merke",
+  form: "Formmerke",
+  farge: "Fargemerke",
+  lyd: "Lydmerke",
+  posisjon: "Posisjonsmerke",
+  monster: "Mønstermerke",
+  bevegelse: "Bevegelsesmerke",
+  multimedia: "Multimediemerke",
+  hologram: "Hologrammerke",
+  annet: "Annen merketype",
+};
+
+/** Statuskoder fra ST.97 på norsk. Ukjente koder vises som de er. */
+const STATUS_LABEL: [RegExp, string][] = [
+  [/^registered$/i, "Registrert"],
+  [/^pending$/i, "Under behandling"],
+  [/^filed$/i, "Søknad levert"],
+  [/^examined$/i, "Behandlet"],
+  [/^published$/i, "Kunngjort"],
+  [/^opposed$/i, "Innsigelse"],
+  [/^(ended|ceased)$/i, "Avsluttet"],
+  [/^expired$/i, "Utløpt"],
+  [/^(refused|rejected)$/i, "Avslått"],
+  [/^withdrawn$/i, "Trukket"],
+  [/^(cancell?ed|canceled)$/i, "Slettet"],
+  [/^surrendered$/i, "Oppgitt"],
+  [/^lapsed$/i, "Bortfalt"],
+];
+
+export function statusLabel(status: string | undefined): string | undefined {
+  if (!status) return undefined;
+  return STATUS_LABEL.find(([re]) => re.test(status.trim()))?.[1] ?? status;
+}

@@ -1,5 +1,5 @@
 import type { CompanyHit, DomainHit, RiskLevel, TrademarkHit } from "@navnesok/core";
-import { GOODS_LABEL, LEVEL_LABEL, MATCH_LABEL, RISK_LABEL, STRENGTH_LABEL } from "@navnesok/core/labels";
+import { GOODS_LABEL, LEVEL_LABEL, MARK_TYPE_LABEL, MATCH_LABEL, RISK_LABEL, STRENGTH_LABEL, statusLabel } from "@navnesok/core/labels";
 import { signFactors, trademarkNotes } from "@navnesok/core/legal";
 import { CLASS_RELATION_LABEL } from "@navnesok/core/nice";
 import { BRREG_HOSTS, PATENTSTYRET_HOSTS, safeHttpsUrl } from "@navnesok/core/url";
@@ -28,6 +28,11 @@ export function HitCard({
       <article className={`card card--${risk}`}>
         <div>
           <span className="tag tag--source">Varemerke</span>{" "}
+          {t.markType && (
+            <>
+              <span className={`tag tag--marktype${t.markType === "lyd" ? " tag--sound" : ""}`}>{MARK_TYPE_LABEL[t.markType]}</span>{" "}
+            </>
+          )}
           {t.classRelation && t.classRelation !== "unknown" && (
             <>
               <span className={`tag ${t.classRelation === "same" || t.classRelation === "related" ? "tag--medium" : "tag--muted"}`}>
@@ -39,10 +44,9 @@ export function HitCard({
           <h3 style={{ marginTop: 8 }}>{t.name}</h3>
           <ul className="facts">
             <li>{MATCH_LABEL[t.similarity.kind]}</li>
-            {t.status && <li>Status: {t.status}</li>}
+            {t.status && <li>Status: {statusLabel(t.status)}</li>}
             {t.classes.length > 0 && <li>Klasse {t.classes.join(", ")}</li>}
             {t.owner && <li>Innehaver: {t.owner}</li>}
-            {t.markType && <li>{t.markType}merke</li>}
             {t.applicationNumber && <li>Søknadsnr. {t.applicationNumber}</li>}
           </ul>
           {reason && <p className="reason">{reason}</p>}
@@ -60,7 +64,7 @@ export function HitCard({
           {safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS) && <img className="mark" src={safeHttpsUrl(t.imageUrl, PATENTSTYRET_HOSTS)} alt={`Merkebilde for ${t.name}`} loading="lazy" />}
           {t.url && (
             <a href={safeHttpsUrl(t.url, PATENTSTYRET_HOSTS) ?? "https://search.patentstyret.no/"} target="_blank" rel="noreferrer">
-              Se saken hos Patentstyret
+              {t.markType === "lyd" ? "Hør lydmerket hos Patentstyret" : "Se saken hos Patentstyret"}
             </a>
           )}
         </div>

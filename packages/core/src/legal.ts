@@ -176,7 +176,8 @@ export type TrademarkNoteKind =
   | "expired"
   | "international"
   | "disclaimer"
-  | "acquired";
+  | "acquired"
+  | "sound_mark";
 
 export interface TrademarkNote {
   kind: TrademarkNoteKind;
@@ -196,7 +197,9 @@ export function trademarkNotes(hit: TrademarkHit, now = new Date()): TrademarkNo
   const t = now.getTime();
   const reg = hit.registrationDate ? Date.parse(hit.registrationDate) : NaN;
   const exp = hit.expiryDate ? Date.parse(hit.expiryDate) : NaN;
-  const pending = /pending|under behandling|søkt|filed|application/i.test(hit.status ?? "") || (!hit.registrationNumber && hit.active);
+  const registered = /^(registered|registrert)$/i.test((hit.status ?? "").trim());
+  const pending =
+    !registered && (/pending|under behandling|søkt|filed|application/i.test(hit.status ?? "") || (!hit.registrationNumber && hit.active));
 
   if (hit.active && pending) {
     notes.push({ kind: "pending", text: "Søknad under behandling. Den gir en eldre rett fra søknadsdatoen hvis den blir registrert." });
@@ -216,6 +219,12 @@ export function trademarkNotes(hit: TrademarkHit, now = new Date()): TrademarkNo
   }
   if (hit.international) {
     notes.push({ kind: "international", text: "Internasjonal registrering med virkning i Norge." });
+  }
+  if (hit.markType === "lyd") {
+    notes.push({
+      kind: "sound_mark",
+      text: "Lydmerke: vernet gjelder lyden. Det kan kollidere med navnet hvis lyden inneholder navnet, sagt eller sunget. Lytt til merket hos Patentstyret.",
+    });
   }
   if (hit.disclaimer) notes.push({ kind: "disclaimer", text: hit.disclaimer });
   if (hit.acquiredDistinctiveness) {
