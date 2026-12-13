@@ -2,7 +2,7 @@
 
 This file lists every text a visitor sees on the search page and in the PDF report, in Norwegian with a proposed English version. The admin page stays in Norwegian and is not included.
 
-**How to proofread:** change the English column directly. Write `?` in front of a line to flag it for discussion. Section 0 has decisions to make before the code is written; the default proposal is marked in **bold**.
+**How to proofread:** change the English column directly. Write `?` in front of a line to flag it for discussion. Section 0 has the decisions made before the code is written (decided 13 December 2026); the proposed option is marked in **bold**, and the last column has the decision.
 
 Spelling is British English (colour, licence, organisation), as used by EUIPO and WIPO. `{name}`, `{n}` and similar are filled in by the code.
 
@@ -10,19 +10,19 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 
 ## 0. Decisions before implementation
 
-| # | Question | Options |
-|---|---|---|
-| 0.1 | Name of the service in English | **Keep «Navnesøk» as the brand name, with the subtitle "name search"** · translate to "Name Search" |
-| 0.2 | Language switch label | **«English» on Norwegian pages, «Norsk» on English pages**, top right in the header · a globe icon with both |
-| 0.3 | Register names | **English name at first mention, then the short form**: "the Norwegian Industrial Property Office (Patentstyret)", "the Central Coordinating Register for Legal Entities (Enhetsregisteret)", "Brønnøysund Register Centre". After that: "Patentstyret", "Enhetsregisteret". · Use only the Norwegian names |
-| 0.4 | Draft list of goods and services («Utkast til vare- og tjenestefortegnelse») and the terms from the official class list (the class headings themselves use WIPO's English text, see section 5) | **Stay in Norwegian.** The terms come from Patentstyret's Norwegian edition of the Nice list, and the application in Altinn is filed in Norwegian. The English page explains this in one line. · Fetch WIPO's English Nice list as well (more work, and the terms would then not match the Norwegian application) |
-| 0.5 | Class suggestions from an English description | Without the extended assessment, suggestions are found by matching words in the description against the Norwegian class list, so an English description finds few or no classes. **Proposal: on English pages, always use the extended assessment for class suggestions (it understands English), and tell the visitor to choose classes manually when it is unavailable.** · Add an English keyword list (more work) |
-| 0.6 | Check for descriptive words (distinctiveness) | The rule-based check knows Norwegian words only. **Proposal: keep it as is, and add a line on English pages that English descriptive words are only assessed in the extended assessment.** Patentstyret also refuses English descriptive words, so the extended assessment is told to check both languages. |
-| 0.7 | Data from the registers | **Shown as the register gives it** (owner, company type, industry, municipality). Only labels around it are translated. |
-| 0.8 | Assessment text and next steps written by the extended assessment | **Written in English on English pages** (an instruction to the assessment). |
-| 0.9 | Links to Patentstyret and Brreg | **Point to their English pages where these exist** (to be checked during implementation); otherwise the Norwegian page. |
-| 0.10 | Example name «Fjellbris» | **Keep it** (a Norwegian example fits a Norwegian register) · change to an English example |
-| 0.11 | How to show WIPO's class headings in chips, menus and the class list, where the Norwegian pages use short labels | **The official heading cut after its first part (up to the first semicolon), with the full heading on hover and in the class suggestions**, e.g. "25 · Clothing, footwear, headwear" and "35 · Advertising" · always the full heading · class number only |
+| # | Question | Options | Decision |
+|---|---|---|---|
+| 0.1 | Name of the service in English | **Keep «Navnesøk» as the brand name, with the subtitle "name search"** · translate to "Name Search" | As proposed |
+| 0.2 | Language switch label | **«English» on Norwegian pages, «Norsk» on English pages**, top right in the header · a globe icon with both | As proposed |
+| 0.3 | Register names | **English name at first mention, then the short form**: "the Norwegian Industrial Property Office (Patentstyret)", "the Central Coordinating Register for Legal Entities (Enhetsregisteret)", "Brønnøysund Register Centre". After that: "Patentstyret", "Enhetsregisteret". · Use only the Norwegian names | As proposed (English name at first mention, then the short form) |
+| 0.4 | Draft list of goods and services («Utkast til vare- og tjenestefortegnelse») and the terms from the official class list (the class headings themselves use WIPO's English text, see section 5) | **Stay in Norwegian.** The terms come from Patentstyret's Norwegian edition of the Nice list, and the application in Altinn is filed in Norwegian. The English page explains this in one line. · Fetch WIPO's English Nice list as well (more work, and the terms would then not match the Norwegian application) | As proposed |
+| 0.5 | Class suggestions from an English description | Without the extended assessment, suggestions are found by matching words in the description against the Norwegian class list, so an English description finds few or no classes. **Proposal: on English pages, always use the extended assessment for class suggestions (it understands English), and tell the visitor to choose classes manually when it is unavailable.** · Add an English keyword list (more work) | As proposed |
+| 0.6 | Check for descriptive words (distinctiveness) | The rule-based check knows Norwegian words only. **Proposal: keep it as is, and add a line on English pages that English descriptive words are only assessed in the extended assessment.** Patentstyret also refuses English descriptive words, so the extended assessment is told to check both languages. | As proposed |
+| 0.7 | Data from the registers | **Shown as the register gives it** (owner, company type, industry, municipality). Only labels around it are translated. | As proposed |
+| 0.8 | Assessment text and next steps written by the extended assessment | **Written in English on English pages** (an instruction to the assessment). | As proposed |
+| 0.9 | Links to Patentstyret and Brreg | **Point to their English pages where these exist** (to be checked during implementation); otherwise the Norwegian page. | As proposed |
+| 0.10 | Example name «Fjellbris» | **Keep it** (a Norwegian example fits a Norwegian register) · change to an English example | Keep «Fjellbris» |
+| 0.11 | How to show WIPO's class headings in chips, menus and the class list, where the Norwegian pages use short labels | **The official heading cut after its first part (up to the first semicolon), with the full heading on hover and in the class suggestions**, e.g. "25 · Clothing, footwear, headwear" and "35 · Advertising" · always the full heading · class number only | **Full official heading** everywhere |
 
 ---
 
