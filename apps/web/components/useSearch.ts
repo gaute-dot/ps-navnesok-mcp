@@ -1,5 +1,7 @@
 "use client";
 
+import type { Lang } from "@navnesok/core/i18n";
+import { apiPath, DICT, type Dict } from "@/lib/i18n";
 import { useCallback, useRef, useState } from "react";
 import type { RiskLevel, ScoredHit } from "@navnesok/core";
 import type { AbsoluteAssessment, Analysis, SearchEvent, SearchRequest } from "@navnesok/engine";
@@ -38,27 +40,15 @@ export interface SearchState {
 
 const initial = (): SearchState => ({ phase: "idle", hits: new Map(), sources: {}, activity: [], errors: [] });
 
-const TOOL_LABELS: Record<string, string> = {
-  search_trademarks: "Søker i varemerkeregisteret",
-  search_companies: "Søker i Enhetsregisteret",
-  get_company: "Henter foretak",
-  check_no_domains: "Sjekker .no-domener",
-  check_name_as_no_domain: "Sjekker .no-domener",
-  check_domains: "Sjekker andre toppdomener",
-  check_distinctiveness: "Sjekker særpreg",
-  get_nice_class: "Slår opp klasse",
-  search_goods_services: "Søker i varer og tjenester",
-};
-
-function describeTool(tool: string, input: Record<string, unknown>): string {
+function describeTool(tool: string, input: Record<string, unknown>, t: Dict): string {
   const name = tool.split("__").pop() ?? tool;
-  const label = TOOL_LABELS[name] ?? `Kaller ${name}`;
+  const label = t.tools[name] ?? t.callingTool(name);
   const arg =
     input.text ?? input.name ?? input.label ?? input.query ?? input.class ?? (Array.isArray(input.domains) ? input.domains.join(", ") : "");
-  return arg ? `${label}: «${String(arg)}»` : label;
+  return arg ? `${label}: ${t.quote(String(arg))}` : label;
 }
 
-function reduce(state: SearchState, e: SearchEvent): SearchState {
+function reduce(state: SearchState, e: SearchEvent, t: Dict): SearchState {
   switch (e.type) {
     case "status":
       return { ...state, phase: e.phase === "done" ? state.phase : e.phase };
@@ -86,7 +76,7 @@ function reduce(state: SearchState, e: SearchEvent): SearchState {
       return { ...state, hits, sources };
     }
     case "tool":
-      return { ...state, activity: [...state.activity, describeTool(e.tool, e.input)] };
+      return { ...state, activity: [...state.activity, describeTool(e.tool, e.input, t)] };
     case "absolute":
       return { ...state, absolute: e.assessment };
     case "analysis":
@@ -107,7 +97,8 @@ function reduce(state: SearchState, e: SearchEvent): SearchState {
   }
 }
 
-export function useSearch() {
+export function useSearch(lang: Lang = "nb") {
+  const t = DICT[lang];
   const [state, setState] = useState<SearchState>(initial);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -118,7 +109,7 @@ export function useSearch() {
     setState({ ...initial(), phase: "baseline", request });
 
     try {
-      const res = await fetch("/api/search", {
+      const res = await fetch(apiPath("/api/search", lang), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -126,7 +117,7 @@ export function useSearch() {
       });
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Søket feilet (${res.status})`);
+        throw new Error(body.error ?? t.searchFailedCode(res.status));
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
@@ -137,13 +128,13 @@ export function useSearch() {
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         const events = lines.filter(Boolean).map((l) => JSON.parse(l) as SearchEvent);
-        if (events.length) setState((s) => events.reduce(reduce, s));
+        if (events.length) setState((s) => events.reduce((acc, ev) => reduce(acc, ev, t), s));
       }
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       setState((s) => ({ ...s, phase: "error", errors: [...s.errors, (e as Error).message] }));
     }
-  }, []);
+  }, [lang, t]);
 
   return { state, search };
 }

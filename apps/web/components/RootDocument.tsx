@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
-import "./globals.css";
+import type { Lang } from "@navnesok/core/i18n";
+import "@/app/globals.css";
 
 // Patentstyret.no bruker Roboto (variabel vekt 100–900). next/font lagrer fonten lokalt,
 // så brukerne ikke sendes til Google ved sidevisning.
@@ -11,15 +11,10 @@ const roboto = Roboto({
   variable: "--font-roboto",
 });
 
-export const metadata: Metadata = {
-  title: "Navnesøk – sjekk varemerker, foretaksnavn og domener",
-  description:
-    "Søk i Patentstyrets varemerkeregister, Enhetsregisteret og domeneregistrene samtidig, med vurdering av særpreg og forvekslingsfare.",
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** <html> og <body> for begge språk. Norsk og engelsk har hver sin rotlayout, så lang-attributtet blir riktig. */
+export function RootDocument({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return (
-    <html lang="nb" className={roboto.variable}>
+    <html lang={lang === "en" ? "en" : "nb"} className={roboto.variable}>
       <head>
         {/* Farger og font fra adminsiden. Tom når ingenting er endret. */}
         <link rel="stylesheet" href="/api/theme.css" />

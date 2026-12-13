@@ -16,6 +16,9 @@ export interface NordicRegister {
   name: string;
   url: string;
   note: string;
+  /** Region og merknad på engelsk. */
+  regionEn: string;
+  noteEn: string;
 }
 
 export const NORDIC_REGISTERS: NordicRegister[] = [
@@ -25,6 +28,8 @@ export const NORDIC_REGISTERS: NordicRegister[] = [
     name: "PRV, Sök i PRV:s databaser",
     url: "https://tc.prv.se/spd/search",
     note: "Svenske varemerker og internasjonale registreringer som gjelder i Sverige.",
+    regionEn: "Sweden",
+    noteEn: "Swedish trademarks and international registrations that apply in Sweden.",
   },
   {
     id: "dk",
@@ -32,6 +37,8 @@ export const NORDIC_REGISTERS: NordicRegister[] = [
     name: "DKPTO, PVSonline",
     url: "https://onlineweb.dkpto.dk/pvsonline/",
     note: "Danske varemerker og internasjonale registreringer som gjelder i Danmark.",
+    regionEn: "Denmark",
+    noteEn: "Danish trademarks and international registrations that apply in Denmark.",
   },
   {
     id: "fi",
@@ -39,6 +46,8 @@ export const NORDIC_REGISTERS: NordicRegister[] = [
     name: "PRH, Tavaramerkkitietopalvelu",
     url: "https://tavaramerkkitietopalvelu.prh.fi/",
     note: "Finske varemerker og internasjonale registreringer som gjelder i Finland. Bare grunnopplysninger.",
+    regionEn: "Finland",
+    noteEn: "Finnish trademarks and international registrations that apply in Finland. Basic information only.",
   },
   {
     id: "eu",
@@ -46,6 +55,8 @@ export const NORDIC_REGISTERS: NordicRegister[] = [
     name: "EUIPO, eSearch plus",
     url: "https://euipo.europa.eu/eSearch/",
     note: "EU-varemerker. De gjelder i Sverige, Danmark og Finland, men ikke i Norge.",
+    regionEn: "EU",
+    noteEn: "EU trademarks. They apply in Sweden, Denmark and Finland, but not in Norway.",
   },
   {
     id: "tmview",
@@ -53,6 +64,8 @@ export const NORDIC_REGISTERS: NordicRegister[] = [
     name: "TMview",
     url: "https://www.tmdn.org/tmview/",
     note: "Søk i mange registre samtidig, blant annet de nordiske og EU. Velg kontorene SE, DK, FI og EM.",
+    regionEn: "Several countries",
+    noteEn: "Search many registers at once, including the Nordic ones and the EU. Choose the offices SE, DK, FI and EM.",
   },
 ];
 

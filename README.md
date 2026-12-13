@@ -359,6 +359,17 @@ CI runs it after every build.
 - Norid's RDAP is rate-limited, and heavy traffic will give "unknown" status. For production, consider Norid's registrar interface (EPP) through a registrar agreement.
 - Enhetsregisteret's name search is a plain text search. Phonetic matching happens in this engine (`packages/core/src/similarity.ts`) and in the AI's variant searches.
 
+## English version
+
+The search page is also available in English at `/en`. The admin page stays in Norwegian.
+
+- **Choosing the language.** A link in the header reads **English** on Norwegian pages and **Norsk** on English pages. The choice is stored in the `navnesok-lang` cookie for a year. Without the cookie, `/` sends the visitor to `/en` (307) only if the browser prefers English over Norwegian (`nb`, `nn` or `no`) in `Accept-Language`. A shared link with `q` in the address is never redirected. The redirect is in `apps/web/proxy.ts`.
+- **What is translated.** Everything on the page, the API's error messages (`?lang=en`), the AI's texts, the rule-based notes and the PDF report. Class names are WIPO's official English headings (Nice 13-2026), shown in full. In chips they are cut to one line, with the full heading on hover and for screen readers.
+- **What stays Norwegian.** Register data (status texts, owners, industries) as the register gives it, the suggested goods and services terms and the text copied into the application, because the Altinn form is Norwegian. The page says so where it matters.
+- **Class suggestions.** On English pages they always use the extended assessment, since the rule-based matching only knows Norwegian words. When it is unavailable, the visitor is asked to choose classes manually.
+- **Distinctiveness.** The rule-based check knows Norwegian words only, and the page says so. The extended assessment is told to check English descriptive words as well.
+- **Code.** Page texts are in `apps/web/lib/dict.ts` (with `useT()` and `useLang()` in `apps/web/lib/i18n.tsx`). Texts shared with the engine and the PDF are in `packages/core/src/labels.ts` (`labelsFor`, `ruleText`). Norwegian cache keys are unchanged; English searches get their own.
+
 ## Sharing a search
 
 The address follows the search on screen, for example `/?q=Fjellbris&klasser=30,43`. Opening such a link fills in the form and runs the search at once. **Kopier lenke til søket** next to the PDF button copies it.

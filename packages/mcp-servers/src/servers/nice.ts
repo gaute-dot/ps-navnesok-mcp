@@ -214,10 +214,11 @@ export function registerNiceTools(server: McpServer): void {
       inputSchema: {
         name: z.string().min(1).describe("Navnet som skal vurderes"),
         classes: z.array(z.number().int().min(1).max(45)).optional().describe("Klassene navnet skal brukes i"),
+        lang: z.enum(["nb", "en"]).optional().describe("Språket forklaringene skal ha. Standard: nb"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ name, classes }) => toolResult(checkDistinctiveness(name, classes ?? [])),
+    async ({ name, classes, lang }) => toolResult(checkDistinctiveness(name, classes ?? [], lang ?? "nb")),
   );
 
   server.registerTool(

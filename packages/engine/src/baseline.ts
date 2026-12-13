@@ -43,7 +43,7 @@ export function emitSource(
  */
 export async function runAbsoluteCheck(hub: McpHub, req: SearchRequest, emit: Emit): Promise<AbsoluteAssessment | undefined> {
   if (!hub.hasServer("nice")) return undefined;
-  const out = await hub.call("nice", "check_distinctiveness", { name: req.query, classes: req.niceClasses ?? [] });
+  const out = await hub.call("nice", "check_distinctiveness", { name: req.query, classes: req.niceClasses ?? [], ...(req.lang === "en" ? { lang: "en" } : {}) });
   const a = out.data as AbsoluteAssessment | undefined;
   if (!out.ok || !a || typeof a.risk !== "string" || !Array.isArray(a.findings)) return undefined;
   emit({ type: "absolute", assessment: a, via: "rules" });

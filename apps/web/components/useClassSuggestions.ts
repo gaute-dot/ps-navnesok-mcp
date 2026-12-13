@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { Lang } from "@navnesok/core/i18n";
 import type { ClassSuggestionResult } from "@navnesok/engine";
+import { apiPath, DICT } from "@/lib/i18n";
 
 export type ClassResult = ClassSuggestionResult & { notice?: string; cached?: boolean };
 
@@ -20,7 +22,8 @@ export const termsOf = (r: ClassResult): Record<number, string[]> =>
  * Klasseforslag fra beskrivelsen. Brukes både av knappen «Foreslå klasser» og av søket,
  * som henter forslag selv når beskrivelsen er fylt ut, men ingen klasser er valgt.
  */
-export function useClassSuggestions() {
+export function useClassSuggestions(lang: Lang = "nb") {
+  const t = DICT[lang];
   const [result, setResult] = useState<ClassResult | null>(null);
   /** Beskrivelsen forslagene gjelder. Forslag til en eldre beskrivelse er utdaterte. */
   const [resultFor, setResultFor] = useState<string | null>(null);
@@ -32,23 +35,23 @@ export function useClassSuggestions() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/classes", {
+      const res = await fetch(apiPath("/api/classes", lang), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description, ai }),
       });
       const body = (await res.json()) as ClassResult & { error?: string };
-      if (!res.ok) throw new Error(body.error ?? `Klasseforslaget feilet (${res.status})`);
+      if (!res.ok) throw new Error(body.error ?? t.classErrorCode(res.status));
       setResult(body);
       setResultFor(description);
       return body;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Klasseforslaget feilet.");
+      setError(e instanceof Error ? e.message : t.classError);
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang, t]);
 
   const clear = useCallback(() => {
     setResult(null);

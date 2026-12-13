@@ -112,6 +112,8 @@ main:focus { outline: none; }
 .site-header nav { display: flex; gap: 24px; font-size: 15px; }
 .site-header nav a { color: var(--ps-bg); text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; color: var(--ps-sprout-green); }
+.site-header nav .lang-switch { border: 1px solid var(--ps-bg); border-radius: 4px; padding: 2px 10px; font-weight: 500; }
+.site-header nav .lang-switch:hover { border-color: var(--ps-sprout-green); }
 
 /* ---------- Hero med søk ---------- */
 .hero { background: var(--ps-moss-green); color: var(--ps-bg); padding: 56px 0 72px; }
@@ -204,6 +206,9 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .class-selected .label { font-weight: 500; color: var(--ps-moss-green); }
 .class-selected select { font: inherit; font-size: 14px; padding: 6px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); color: var(--ps-moss-green); max-width: 100%; }
 .chip { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: var(--radius-pill); border: 2px solid var(--ps-moss-green); background: transparent; color: var(--ps-moss-green); cursor: pointer; }
+/* Lange klasseoverskrifter (WIPO på engelsk) kuttes til én linje; hele teksten ligger i title og aria-label. */
+.chip { display: inline-flex; align-items: baseline; max-width: 100%; }
+.chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip:hover, .chip[aria-pressed="true"], .chip--on { background: var(--ps-moss-green); color: var(--ps-white); }
 .class-draft { margin-top: 16px; }
 .class-draft summary { cursor: pointer; font-weight: 500; color: var(--ps-moss-green); }
@@ -330,7 +335,7 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .site-footer a { color: var(--ps-sprout-green); }
 
 @media (max-width: 767px) {
-  .site-header nav { display: none; }
+  .site-header nav a:not(.lang-switch) { display: none; }
   .search-input-wrapper .btn { padding: 0 24px; }
   .hero { padding: 40px 0 56px; }
 }

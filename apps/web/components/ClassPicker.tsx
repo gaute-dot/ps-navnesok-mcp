@@ -1,15 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { NICE_CLASSES, NICE_SOURCE, niceClass } from "@navnesok/core/nice";
-import type { ClassSuggestion } from "@navnesok/engine";
+import { classLabel, NICE_CLASSES, NICE_SOURCE } from "@navnesok/core/nice";
+import { useLang, useT } from "@/lib/i18n";
 import { likelyClasses, MIN_DESCRIPTION, termsOf, type ClassSuggestions } from "./useClassSuggestions";
-
-const CONFIDENCE_LABEL: Record<ClassSuggestion["confidence"], string> = {
-  high: "Trengs",
-  medium: "Trengs trolig",
-  low: "Avhenger av planene",
-};
 
 /**
  * Beskrivelse av virksomheten → foreslåtte Nice-klasser. Brukeren velger klassene
@@ -34,7 +28,14 @@ export function ClassPicker({
   /** Delt med søket, som henter forslag selv hvis ingen klasser er valgt. */
   suggestions: ClassSuggestions;
 }) {
+  const lang = useLang();
+  const t = useT();
   const { result, loading, error } = suggestions;
+  const label = (c: number) => classLabel(c, lang);
+  const sourceName =
+    lang === "en"
+      ? "the Nice Classification, 13th edition (version 2026.01.01), Norwegian edition by Patentstyret; English class headings from WIPO"
+      : NICE_SOURCE.name;
   const [copied, setCopied] = useState(false);
 
   const toggle = (c: number, on: boolean) =>
@@ -51,7 +52,7 @@ export function ClassPicker({
   const termsByClass = new Map((result?.suggestions ?? []).map((s) => [s.class, s.terms]));
   const draft = classes
     .filter((c) => termsByClass.get(c)?.length)
-    .map((c) => `Klasse ${c}: ${termsByClass.get(c)!.join("; ")}.`)
+    .map((c) => t.draftLine(c, termsByClass.get(c)!.join("; ")))
     .join("\n");
 
   const copy = async () => {
@@ -63,11 +64,11 @@ export function ClassPicker({
   return (
     <div className="class-panel">
       <div className="field">
-        <label htmlFor="desc">Hva skal navnet brukes til?</label>
+        <label htmlFor="desc">{t.descLabel}</label>
         <textarea
           id="desc"
           rows={2}
-          placeholder="F.eks. vi selger vegansk iskrem fra en matbil og i nettbutikk"
+          placeholder={t.descPlaceholder}
           value={description}
           onChange={(e) => {
             onDescription(e.target.value);
@@ -83,11 +84,9 @@ export function ClassPicker({
             onClick={suggest}
             disabled={loading || description.trim().length < MIN_DESCRIPTION}
           >
-            {loading ? "Finner klasser …" : "Foreslå klasser"}
+            {loading ? t.findingClasses : t.suggestClasses}
           </button>
-          <p className="hint">
-            Beskriv varene og tjenestene med vanlige ord. Klassene avgjør hvilke varemerker som faktisk er i konflikt.
-          </p>
+          <p className="hint">{t.descHint}</p>
         </div>
       </div>
 
@@ -95,18 +94,18 @@ export function ClassPicker({
       {result?.notice && <p className="notice">{result.notice}</p>}
       <p className="visually-hidden" role="status">
         {loading
-          ? "Finner klasser …"
+          ? t.findingClasses
           : result
             ? result.suggestions.length
-              ? `Fant forslag til ${result.suggestions.length} klasser. Klassene er listet under.`
-              : "Fant ingen klasser for beskrivelsen."
+              ? t.foundClasses(result.suggestions.length)
+              : t.noClassesFound
             : ""}
       </p>
 
       {result && (
         <div className="class-suggestions">
           {result.suggestions.length === 0 ? (
-            <p className="hint">Fant ingen klasser for beskrivelsen. Prøv å nevne konkrete varer eller tjenester.</p>
+            <p className="hint">{t.noClassesHint}</p>
           ) : (
             <ul>
               {result.suggestions.map((s) => (
@@ -114,10 +113,10 @@ export function ClassPicker({
                   <label className="check">
                     <input type="checkbox" checked={classes.includes(s.class)} onChange={(e) => toggle(s.class, e.target.checked)} />
                     <span>
-                      <strong>Klasse {s.class}</strong> · {s.label}
+                      <strong>{t.classLine(s.class)}</strong> · {label(s.class)}
                     </span>
                     <span className={`tag ${s.confidence === "high" ? "tag--low" : s.confidence === "medium" ? "tag--medium" : "tag--muted"}`}>
-                      {CONFIDENCE_LABEL[s.confidence]}
+                      {t.confidence[s.confidence]}
                     </span>
                   </label>
                   <p className="class-reason">{s.reason}</p>
@@ -128,49 +127,49 @@ export function ClassPicker({
           )}
           {result.consider.length > 0 && (
             <div className="class-consider">
-              <strong>Vurder også:</strong>
+              <strong>{t.alsoConsider}</strong>
               {result.consider.map((c) => (
                 <button
                   key={c.class}
                   type="button"
                   className="chip"
-                  title={c.reason}
+                  title={`${t.classLine(c.class)} · ${label(c.class)}\n${c.reason}`}
                   aria-pressed={classes.includes(c.class)}
                   onClick={() => toggle(c.class, !classes.includes(c.class))}
                 >
-                  <span aria-hidden="true">{classes.includes(c.class) ? "✓" : "+"}</span> Klasse {c.class} · {c.label}
+                  <span aria-hidden="true">{classes.includes(c.class) ? "✓" : "+"}</span>
+                  <span className="chip-text">{"\u00a0"}{t.classLine(c.class)} · {label(c.class)}</span>
                   <span className="visually-hidden">. {c.reason}</span>
                 </button>
               ))}
             </div>
           )}
           <p className="class-source">
-            {result.method === "ai" ? "Vurdert forslag" : "Regelbasert forslag"} ut fra {NICE_SOURCE.name}.
-            Patentstyret avgjør klassifiseringen.
+            {t.suggestionSource(result.method === "ai", sourceName)}
           </p>
         </div>
       )}
 
       <div className="class-selected">
-        <span className="label">Valgte klasser:</span>
-        {classes.length === 0 && <span className="hint">ingen (alle varemerker vurderes likt)</span>}
+        <span className="label">{t.selectedClasses}</span>
+        {classes.length === 0 && <span className="hint">{t.noneSelected}</span>}
         {classes.map((c) => (
-          <button key={c} type="button" className="chip chip--on" onClick={() => toggle(c, false)} title="Fjern klassen" aria-label={`Fjern klasse ${c}, ${niceClass(c)?.label ?? ""}`}>
-            {c} · {niceClass(c)?.label}{"\u00a0×"}
+          <button key={c} type="button" className="chip chip--on" onClick={() => toggle(c, false)} title={`${c} · ${label(c)}\n${t.removeClass}`} aria-label={t.removeClassLabel(c, label(c))}>
+            <span className="chip-text">{c} · {label(c)}</span>{"\u00a0×"}
           </button>
         ))}
         <select
-          aria-label="Legg til klasse"
+          aria-label={t.addClassLabel}
           value=""
           onChange={(e) => {
             const n = Number(e.target.value);
             if (n) toggle(n, true);
           }}
         >
-          <option value="">+ Legg til klasse</option>
+          <option value="">{t.addClass}</option>
           {NICE_CLASSES.filter((c) => !classes.includes(c.class)).map((c) => (
             <option key={c.class} value={c.class}>
-              {c.class} · {c.label}
+              {c.class} · {label(c.class)}
             </option>
           ))}
         </select>
@@ -178,12 +177,15 @@ export function ClassPicker({
 
       {draft && (
         <details className="class-draft">
-          <summary>Utkast til vare- og tjenestefortegnelse</summary>
+          <summary>{t.draftTitle}</summary>
           <pre>{draft}</pre>
           <button className="btn btn--secondary btn--small" type="button" onClick={copy}>
-            {copied ? "Kopiert" : "Kopier"}
+            {copied ? t.copied : t.copy}
           </button>
-          <p className="hint">Betegnelsene er hentet fra den offisielle listen. Gå gjennom dem før du søker hos Patentstyret.</p>
+          <p className="hint">
+            {t.draftHint}
+            {t.draftHintNorwegian && ` ${t.draftHintNorwegian}`}
+          </p>
         </details>
       )}
     </div>

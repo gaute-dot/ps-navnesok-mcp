@@ -37,8 +37,9 @@ export function filingCost(classCount: number): FilingCost {
   return { classes, base: FILING_PRICES.base, extra, total: FILING_PRICES.base + extra };
 }
 
-export function formatNok(n: number): string {
-  return `kr ${n.toLocaleString("nb-NO").replace(/ /g, " ")}`;
+export function formatNok(n: number, lang: "nb" | "en" = "nb"): string {
+  if (lang === "en") return `NOK ${n.toLocaleString("en-GB")}`;
+  return `kr ${n.toLocaleString("nb-NO").replace(/\u00a0/g, " ")}`;
 }
 
 /** Teksten brukeren kan lime inn i søknaden: merketekst, klasser og varer og tjenester. */

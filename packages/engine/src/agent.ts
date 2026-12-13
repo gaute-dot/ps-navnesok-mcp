@@ -208,8 +208,19 @@ function buildUserMessage(req: SearchRequest, baseline: SourceResult[], absolute
     "Resultater fra første søkerunde (eksakt navn):",
     JSON.stringify(baseline.map((r) => compactForModel(req.query, r, { niceClasses: req.niceClasses, weakWords: req.weakWords }))),
   );
+  if (req.lang === "en") parts.push(ENGLISH_ANSWER);
   return parts.join("\n\n");
 }
+
+/**
+ * Språkinstruks for den engelske siden. Står i brukermeldingen, så systemprompten (og cachen av den)
+ * er den samme for begge språk.
+ */
+export const ENGLISH_ANSWER = [
+  "Språk: brukeren leser den engelske siden. Skriv alle tekstfelt i svaret (summary, assessment, reason, explanation og nextSteps) på britisk engelsk, med de samme reglene for tone og form.",
+  "Bruk de engelske fagordene «distinctiveness», «likelihood of confusion», «earlier rights», «absolute grounds for refusal» og «relative grounds for refusal».",
+  "Navnet kan også være beskrivende på engelsk. Patentstyret nekter registrering av engelske beskrivende og rosende ord på samme måte som norske, og den regelbaserte særpregssjekken kjenner bare norske ord, så vurder engelske ord i navnet selv.",
+].join(" ");
 
 /**
  * Kjører Claude med MCP-verktøyene i en tool-use-løkke og returnerer den

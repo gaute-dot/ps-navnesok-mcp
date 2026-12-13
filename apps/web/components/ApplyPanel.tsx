@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { RiskLevel } from "@navnesok/core";
 import { FILING_LINKS, FILING_PRICES, filingCost, filingText, formatNok } from "@navnesok/core/filing";
-import { niceClass } from "@navnesok/core/nice";
+import { classLabel } from "@navnesok/core/nice";
+import { LOCALE } from "@navnesok/core/i18n";
+import { useLang, useT } from "@/lib/i18n";
 
 /**
  * «Klar til å søke?»: alt brukeren trenger for å fylle ut søknaden i Altinn.
@@ -20,10 +22,15 @@ export function ApplyPanel({
   terms: Record<number, string[]>;
   risk: RiskLevel;
 }) {
+  const lang = useLang();
+  const t = useT();
   const [copied, setCopied] = useState<string | null>(null);
   const cost = filingCost(classes.length || 1);
   const text = filingText(name, classes, terms);
-  const checked = new Date(FILING_PRICES.checked).toLocaleDateString("nb-NO");
+  const checked = new Date(FILING_PRICES.checked).toLocaleDateString(
+    LOCALE[lang],
+    lang === "en" ? { day: "numeric", month: "long", year: "numeric" } : undefined,
+  );
 
   const copy = async (key: string, value: string) => {
     await navigator.clipboard.writeText(value);
@@ -33,47 +40,45 @@ export function ApplyPanel({
 
   return (
     <section className="section apply" aria-labelledby="apply-title">
-      <h2 id="apply-title">Klar til å søke?</h2>
+      <h2 id="apply-title">{t.applyTitle}</h2>
       <p>
-        Søknaden sendes til Patentstyret i Altinn. Skjemaet krever innlogging og kan ikke fylles ut herfra, men alt under
-        kan kopieres rett inn.
+        {t.applyText}
+        {t.applyFormNorwegian && ` ${t.applyFormNorwegian}`}
       </p>
 
       {(risk === "high" || risk === "medium") && (
         <p className={`apply-warning apply-warning--${risk}`} role="note">
-          {risk === "high"
-            ? "Søket fant høy risiko. Vurder navnet på nytt eller få råd før du betaler søknadsgebyret."
-            : "Søket fant middels risiko. Se gjennom treffene over før du søker."}
+          {risk === "high" ? t.applyHigh : t.applyMedium}
         </p>
       )}
 
       <dl className="apply-list">
         <div>
-          <dt>Merketekst</dt>
+          <dt>{t.markText}</dt>
           <dd>
             <span className="apply-mark">{name}</span>
             <button type="button" className="btn btn--secondary btn--small" onClick={() => copy("name", name)}>
-              {copied === "name" ? "Kopiert" : "Kopier"}
+              {copied === "name" ? t.copied : t.copy}
             </button>
           </dd>
         </div>
         <div>
-          <dt>Klasser og varer/tjenester</dt>
+          <dt>{t.classesAndGoods}</dt>
           <dd>
             {classes.length === 0 ? (
-              <span>Ingen klasser valgt. Velg klasser over og søk på nytt, eller velg dem i søknaden.</span>
+              <span>{t.applyNoClasses}</span>
             ) : (
               <ul className="apply-classes">
                 {classes.map((c) => (
                   <li key={c}>
                     <strong>
-                      Klasse {c}
-                      {niceClass(c) ? `: ${niceClass(c)!.label}` : ""}
+                      {t.classLine(c)}
+                      {classLabel(c, lang) ? `: ${classLabel(c, lang).replace(/\.$/, "")}` : ""}
                     </strong>
                     <span>
                       {terms[c]?.length
                         ? `${terms[c].join("; ")}.`
-                        : "Ingen betegnelser foreslått. Velg varer og tjenester i søknaden."}
+                        : t.applyNoTerms}
                     </span>
                   </li>
                 ))}
@@ -82,18 +87,18 @@ export function ApplyPanel({
           </dd>
         </div>
         <div>
-          <dt>Søknadsgebyr</dt>
+          <dt>{t.fee}</dt>
           <dd>
             <span>
-              {formatNok(cost.total)}
+              {formatNok(cost.total, lang)}
               {cost.classes > 1
-                ? ` (${formatNok(cost.base)} med én klasse + ${cost.classes - 1} × ${formatNok(FILING_PRICES.perExtraClass)})`
-                : " med én klasse"}
+                ? t.feeMore(formatNok(cost.base, lang), cost.classes - 1, formatNok(FILING_PRICES.perExtraClass, lang))
+                : t.feeOneClass}
               .{" "}
               <a href={FILING_LINKS.prices} target="_blank" rel="noreferrer">
-                Priser
+                {t.prices}
               </a>{" "}
-              hentet {checked}.
+              {t.pricesRetrieved(checked)}
             </span>
           </dd>
         </div>
@@ -101,13 +106,13 @@ export function ApplyPanel({
 
       <div className="apply-actions">
         <button type="button" className="btn btn--primary" onClick={() => copy("all", text)}>
-          {copied === "all" ? "Kopiert" : "Kopier alt"}
+          {copied === "all" ? t.copied : t.copyAll}
         </button>
         <a className="btn btn--special" href={FILING_LINKS.altinnForm} target="_blank" rel="noreferrer">
-          Gå til søknadsskjemaet
+          {t.goToForm}
         </a>
         <a className="btn btn--secondary" href={FILING_LINKS.prepare} target="_blank" rel="noreferrer">
-          Slik forbereder du søknaden
+          {t.howToPrepare}
         </a>
       </div>
     </section>

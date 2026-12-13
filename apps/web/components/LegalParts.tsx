@@ -1,9 +1,15 @@
+"use client";
+
 import type { RiskLevel } from "@navnesok/core";
-import { ISSUE_LABEL, RISK_LABEL } from "@navnesok/core/labels";
+import { labelsFor } from "@navnesok/core/labels";
+import { useLang, useT } from "@/lib/i18n";
 import type { SearchState } from "./useSearch";
 
 /** Verdikt i to deler: absolutte hindre (særpreg) og relative hindre (eldre rettigheter). */
 export function LegalParts({ state }: { state: SearchState }) {
+  const lang = useLang();
+  const t = useT();
+  const { ISSUE_LABEL, RISK_LABEL } = labelsFor(lang);
   const ai = state.analysis?.absoluteGrounds;
   const rules = state.absolute;
   const absRisk: RiskLevel | undefined = ai ? (ai.risk === "low" ? "none" : ai.risk) : rules ? (rules.risk === "low" ? "none" : rules.risk) : undefined;
@@ -14,10 +20,11 @@ export function LegalParts({ state }: { state: SearchState }) {
     <div className="legal-parts">
       <div className="legal-part">
         <h3>
-          Kan navnet registreres?{" "}
-          {absRisk && <span className={`tag tag--${absRisk}`}>{absRisk === "none" ? "Godt særpreg" : RISK_LABEL[absRisk]}</span>}
+          {t.canRegister}{" "}
+          {absRisk && <span className={`tag tag--${absRisk}`}>{absRisk === "none" ? t.distinctive : RISK_LABEL[absRisk]}</span>}
         </h3>
-        <p>{ai?.assessment ?? rules?.summary ?? "Vurderer særpreg …"}</p>
+        <p>{ai?.assessment ?? rules?.summary ?? t.assessingDistinctiveness}</p>
+        {!ai && rules && t.englishWordsNote && <p className="hint">{t.englishWordsNote}</p>}
         {findings.length > 0 && (
           <ul className="findings">
             {findings.map((f) => (
@@ -30,14 +37,12 @@ export function LegalParts({ state }: { state: SearchState }) {
       </div>
       <div className="legal-part">
         <h3>
-          Kolliderer det med eldre rettigheter?{" "}
+          {t.clash}{" "}
           {relRisk && <span className={`tag tag--${relRisk}`}>{RISK_LABEL[relRisk]}</span>}
         </h3>
         <p>
-          {state.request?.niceClasses?.length
-            ? `Varemerker er vurdert mot klasse ${state.request.niceClasses.join(", ")}, foretak mot bransjen.`
-            : "Ingen klasser valgt: alle varemerker er vurdert som om de gjaldt de samme varene. Velg klasser for en sikrere vurdering."}{" "}
-          Se de viktigste treffene nedenfor.
+          {state.request?.niceClasses?.length ? t.clashWithClasses(state.request.niceClasses.join(", ")) : t.clashNoClasses}{" "}
+          {t.seeBelow}
         </p>
       </div>
     </div>

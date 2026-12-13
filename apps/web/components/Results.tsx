@@ -2,8 +2,9 @@
 
 import { useMemo } from "react";
 import type { CompanyHit, DomainHit, RiskLevel, TrademarkHit } from "@navnesok/core";
-import { RISK_LABEL, RISK_ORDER } from "@navnesok/core/labels";
-import { niceClass } from "@navnesok/core/nice";
+import { labelsFor, RISK_ORDER } from "@navnesok/core/labels";
+import { classLabel } from "@navnesok/core/nice";
+import { useLang, useT } from "@/lib/i18n";
 import type { ConflictFactors } from "@navnesok/engine";
 import { AllHits } from "./AllHits";
 import { Disclaimer } from "./Disclaimer";
@@ -35,6 +36,9 @@ export function Results({
   autoClasses?: AutoClasses | null;
   onSearchWithClasses?: (classes: number[]) => void;
 }) {
+  const lang = useLang();
+  const t = useT();
+  const { RISK_LABEL } = labelsFor(lang);
   const hits = useMemo(() => [...state.hits.values()], [state.hits]);
   const byId = useMemo(() => new Map(hits.map((h) => [h.id, h])), [hits]);
 
@@ -78,13 +82,13 @@ export function Results({
 
       <section aria-labelledby="verdict-title">
         <h2 id="verdict-title" className="visually-hidden">
-          Samlet vurdering
+          {t.overall}
         </h2>
         <div className={`verdict verdict--${risk}`}>
           <div className="verdict-badge">
-            <span className="label">Samlet vurdering</span>
-            <span className="value">{state.phase === "done" || state.analysis ? RISK_LABEL[risk] : "Vurderer …"}</span>
-            <span>«{state.request?.query}»</span>
+            <span className="label">{t.overall}</span>
+            <span className="value">{state.phase === "done" || state.analysis ? RISK_LABEL[risk] : t.assessing}</span>
+            <span>{t.quote(state.request?.query ?? "")}</span>
           </div>
           <div className="verdict-body">
             {state.analysis ? (
@@ -92,19 +96,16 @@ export function Results({
                 <p>{state.analysis.summary}</p>
                 {state.analysis.variantsSearched.length > 0 && (
                   <p className="meta">
-                    <strong>Varianter vi søkte på:</strong> {state.analysis.variantsSearched.join(", ")}
+                    <strong>{t.variantsSearched}</strong> {state.analysis.variantsSearched.join(", ")}
                   </p>
                 )}
               </>
             ) : state.phase === "ai" ? (
-              <p>Søker etter stavevarianter og lydlike navn og vurderer treffene. Treffene fra første søk vises nedenfor.</p>
+              <p>{t.whileAi}</p>
             ) : state.phase === "done" ? (
-              <p>
-                Vurderingen er regelbasert: den bygger på hvor likt navnet er registrerte varemerker og foretaksnavn,
-                klassene og bransjene, og om rettighetene fortsatt er aktive.
-              </p>
+              <p>{t.ruleBased}</p>
             ) : (
-              <p>Søker i registrene …</p>
+              <p>{t.searchingRegisters}</p>
             )}
             <Disclaimer ai={aiUsed} />
             <LegalParts state={state} />
@@ -117,8 +118,8 @@ export function Results({
       <section className="section" aria-labelledby="top-title">
         <div className="section-head">
           <div>
-            <h2 id="top-title">Viktigste treff</h2>
-            <p>{state.analysis ? "Valgt og begrunnet i vurderingen, sortert etter risiko." : "Sortert etter risiko og likhet."}</p>
+            <h2 id="top-title">{t.topTitle}</h2>
+            <p>{state.analysis ? t.topAi : t.topRules}</p>
           </div>
         </div>
         {top.length ? (
@@ -129,7 +130,7 @@ export function Results({
           </div>
         ) : (
           <p className="empty">
-            {state.phase === "done" ? "Ingen treff som ser ut til å være i konflikt med navnet." : "Venter på treff …"}
+            {state.phase === "done" ? t.topNone : t.waiting}
           </p>
         )}
       </section>
@@ -137,8 +138,8 @@ export function Results({
       <section className="section" aria-labelledby="domain-title">
         <div className="section-head">
           <div>
-            <h2 id="domain-title">Domener</h2>
-            <p>.no sjekkes hos Norid, andre toppdomener via RDAP.</p>
+            <h2 id="domain-title">{t.domainsTitle}</h2>
+            <p>{t.domainsSub}</p>
           </div>
         </div>
         <SourceNotice state={state} source="norid" />
@@ -157,7 +158,7 @@ export function Results({
 
       {state.analysis && state.analysis.nextSteps.length > 0 && (
         <section className="section" aria-labelledby="next-title">
-          <h2 id="next-title">Neste steg</h2>
+          <h2 id="next-title">{t.nextSteps}</h2>
           <ol className="steps" style={{ marginTop: 12 }}>
             {state.analysis.nextSteps.map((s) => (
               <li key={s}>{s}</li>
@@ -179,28 +180,26 @@ export function Results({
 
       <Disclaimer ai={aiUsed} className="disclaimer" />
       <p className="disclaimer disclaimer--facts">
-        Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som
-        utpeker Norge, gjør det og er med i søket.
-        {state.durationMs ? ` Søket tok ${(state.durationMs / 1000).toFixed(1)} s.` : ""}
-        {state.cached ? " Resultatet er hentet fra et nylig identisk søk." : ""}
+        {t.bottomFacts}
+        {state.durationMs ? t.took((state.durationMs / 1000).toFixed(1)) : ""}
+        {state.cached ? t.cachedResult : ""}
       </p>
     </>
   );
 }
 
 export function Progress({ state }: { state: SearchState }) {
+  const t = useT();
   const steps = [
-    { key: "baseline", label: "Søker i registrene" },
-    ...(state.request?.ai !== false && !(state.phase === "done" && !state.aiUsed)
-      ? [{ key: "ai", label: "Behandler søkeresultater" }]
-      : []),
-    { key: "done", label: "Ferdig" },
+    { key: "baseline", label: t.stepBaseline },
+    ...(state.request?.ai !== false && !(state.phase === "done" && !state.aiUsed) ? [{ key: "ai", label: t.stepAi }] : []),
+    { key: "done", label: t.stepDone },
   ];
   const order = ["baseline", "ai", "done"];
   const current = state.phase === "error" ? "done" : state.phase;
   return (
     <div>
-      <ol className="progress" aria-label="Fremdrift">
+      <ol className="progress" aria-label={t.progress}>
         {steps.map((s) => {
           const cls =
             order.indexOf(s.key) < order.indexOf(current) || current === "done"
@@ -216,28 +215,16 @@ export function Progress({ state }: { state: SearchState }) {
           );
         })}
       </ol>
-      {state.phase === "ai" && <p className="activity">{state.activity.at(-1) ?? "Behandler søkeresultatene …"}</p>}
+      {state.phase === "ai" && <p className="activity">{state.activity.at(-1) ?? t.processing}</p>}
     </div>
   );
 }
 
 function AutoClassesNotice({ auto }: { auto: AutoClasses }) {
-  if (auto.failed) {
-    return <p className="notice">Klasser kunne ikke foreslås ut fra beskrivelsen. Søket er gjort uten klasser.</p>;
-  }
-  if (!auto.classes.length) {
-    return (
-      <p className="notice">
-        Beskrivelsen ga ingen klare klasser. Søket er gjort uten klasser. Velg klasser under «Hva skal navnet brukes til?» for en
-        sikrere vurdering.
-      </p>
-    );
-  }
-  const list = auto.classes.map((c) => `${c} (${niceClass(c)?.label ?? ""})`).join(", ");
-  return (
-    <p className="notice">
-      {auto.classes.length > 1 ? "Klassene" : "Klasse"} {list} er valgt automatisk ut fra beskrivelsen. Klassene kan endres under
-      «Hva skal navnet brukes til?» eller i listen «Alle treff».
-    </p>
-  );
+  const lang = useLang();
+  const t = useT();
+  if (auto.failed) return <p className="notice">{t.autoFailed}</p>;
+  if (!auto.classes.length) return <p className="notice">{t.autoNone}</p>;
+  const list = auto.classes.map((c) => `${c} (${classLabel(c, lang).replace(/\.$/, "")})`).join(lang === "en" ? "; " : ", ");
+  return <p className="notice">{t.autoChosen(auto.classes.length, list)}</p>;
 }

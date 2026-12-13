@@ -30,8 +30,9 @@ export function aiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
 
 export function validateRequest(raw: unknown): SearchRequest {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const en = r.lang === "en";
   const query = typeof r.query === "string" ? r.query.trim().slice(0, 120) : "";
-  if (query.length < 2) throw new Error("Skriv inn et navn på minst to tegn.");
+  if (query.length < 2) throw new Error(en ? "Enter a name of at least two characters." : "Skriv inn et navn på minst to tegn.");
   const description = typeof r.description === "string" ? r.description.trim().slice(0, 500) : undefined;
   const niceClasses = Array.isArray(r.niceClasses)
     ? r.niceClasses.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 45).slice(0, 45)
@@ -43,7 +44,7 @@ export function validateRequest(raw: unknown): SearchRequest {
   const tlds = Array.isArray(r.tlds)
     ? r.tlds.filter((t): t is string => typeof t === "string" && /^[a-z]{2,24}$/i.test(t)).slice(0, 30)
     : undefined;
-  return { query, description: description || undefined, niceClasses, sources, tlds, ai: r.ai !== false };
+  return { query, description: description || undefined, niceClasses, sources, tlds, ai: r.ai !== false, ...(en ? { lang: "en" as const } : {}) };
 }
 
 /**
@@ -80,7 +81,12 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
     emit(e);
   };
 
-  emit({ type: "status", phase: "baseline", message: "Søker i Patentstyret, Enhetsregisteret og domeneregistrene …" });
+  const en = req.lang === "en";
+  emit({
+    type: "status",
+    phase: "baseline",
+    message: en ? "Searching Patentstyret, Enhetsregisteret and the domain registries …" : "Søker i Patentstyret, Enhetsregisteret og domeneregistrene …",
+  });
   // Særpregssjekken er lokal og rask; den kjøres først fordi ordene uten særpreg brukes i sammenligningen.
   const absoluteRules = await runAbsoluteCheck(hub, req, tap).catch(() => undefined);
   req = { ...req, weakWords: weakWordsFrom(absoluteRules) };
@@ -100,13 +106,15 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   if (req.ai !== false && !useAi) {
     emit({
       type: "error",
-      message: "Den utvidede vurderingen er ikke tilgjengelig. Viser regelbasert vurdering.",
+      message: en
+        ? "The extended assessment is not available. Showing the rule-based assessment."
+        : "Den utvidede vurderingen er ikke tilgjengelig. Viser regelbasert vurdering.",
       recoverable: true,
     });
   }
 
   if (useAi) {
-    emit({ type: "status", phase: "ai", message: "Søker etter varianter og vurderer treffene …" });
+    emit({ type: "status", phase: "ai", message: en ? "Searching for variants and assessing the results …" : "Søker etter varianter og vurderer treffene …" });
     try {
       const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage, absoluteRules);
       aiUsed = true;
@@ -126,18 +134,24 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
       const status = e instanceof Anthropic.APIError ? e.status : e instanceof ProviderHttpError ? e.status : undefined;
       const message =
         status === 401 || status === 403
-          ? "Den utvidede vurderingen er ikke tilgjengelig akkurat nå. Viser regelbasert vurdering."
+          ? en
+            ? "The extended assessment is not available right now. Showing the rule-based assessment."
+            : "Den utvidede vurderingen er ikke tilgjengelig akkurat nå. Viser regelbasert vurdering."
           : status === 429
-            ? "Tjenesten er overbelastet akkurat nå. Viser regelbasert vurdering."
+            ? en
+              ? "The service is overloaded right now. Showing the rule-based assessment."
+              : "Tjenesten er overbelastet akkurat nå. Viser regelbasert vurdering."
             : // Ikke vis rå feiltekst (kan inneholde API-detaljer). Feiltypen logges som aiError.
-              "Den utvidede vurderingen kunne ikke fullføres. Viser regelbasert vurdering.";
+              en
+              ? "The extended assessment could not be completed. Showing the rule-based assessment."
+              : "Den utvidede vurderingen kunne ikke fullføres. Viser regelbasert vurdering.";
       aiError = status !== undefined ? `api_${status}` : e instanceof Error ? e.name : "unknown";
       emit({ type: "error", message, recoverable: true });
     }
   }
 
   const durationMs = Date.now() - started;
-  emit({ type: "status", phase: "done", message: "Ferdig" });
+  emit({ type: "status", phase: "done", message: en ? "Done" : "Ferdig" });
   const risk: RiskLevel = RISK_ORDER[absoluteRisk] > RISK_ORDER[relativeRisk] ? absoluteRisk : relativeRisk;
   emit({ type: "done", overallRisk: risk, relativeRisk, absoluteRisk, aiUsed, durationMs });
   return {

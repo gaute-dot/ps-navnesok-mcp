@@ -4,6 +4,8 @@ This file lists every text a visitor sees on the search page and in the PDF repo
 
 **How to proofread:** change the English column directly. Write `?` in front of a line to flag it for discussion. Section 0 has the decisions made before the code is written (decided 13 December 2026); the proposed option is marked in **bold**, and the last column has the decision.
 
+**Implemented** in the English version at `/en`. One change from the decisions: class chips show the full heading cut to one line, with the full heading on hover and for screen readers, because headings up to 871 characters (class 9) do not fit in a chip. Menus, class suggestions, the application panel and the PDF show the full heading. The date in «Prices retrieved» is written out (12 December 2026).
+
 Spelling is British English (colour, licence, organisation), as used by EUIPO and WIPO. `{name}`, `{n}` and similar are filled in by the code.
 
 ---

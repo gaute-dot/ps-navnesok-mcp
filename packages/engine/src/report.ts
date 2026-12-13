@@ -3,20 +3,10 @@ import { z } from "zod";
 import type { CompanyHit, DomainHit, RiskLevel, ScoredHit, TrademarkHit } from "@navnesok/core";
 import { FILING_LINKS, FILING_PRICES, filingCost, formatNok } from "@navnesok/core/filing";
 import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/legal";
-import { CLASS_RELATION_LABEL, niceClass } from "@navnesok/core/nice";
+import { classLabel, classRelationLabel } from "@navnesok/core/nice";
+import type { Lang } from "@navnesok/core/i18n";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
-import { disclaimerText,
-  DOMAIN_STATUS_LABEL as DOMAIN_LABEL,
-  GOODS_LABEL,
-  ISSUE_LABEL,
-  LEVEL_LABEL,
-  MARK_TYPE_LABEL,
-  RISK_LABEL,
-  statusLabel,
-  RISK_ORDER,
-  SOURCE_NAMES as SOURCE_NAME,
-  STRENGTH_LABEL,
-} from "@navnesok/core/labels";
+import { companyStatusLabel, disclaimerText, labelsFor, RISK_ORDER, ruleText, SOURCE_NAMES as SOURCE_NAME, statusLabel } from "@navnesok/core/labels";
 import type { Analysis, ConflictFactors } from "./types";
 
 /**
@@ -232,6 +222,7 @@ class Writer {
     readonly regular: PDFFont,
     readonly bold: PDFFont,
     readonly footer: string,
+    readonly pageWord = "Side",
   ) {
     this.clean = makeSanitizer(regular);
     this.newPage();
@@ -242,7 +233,7 @@ class Writer {
     this.pageNo++;
     this.y = A4[1] - M;
     this.page.drawText(this.clean(this.footer), { x: M, y: 28, size: 8, font: this.regular, color: C.muted });
-    this.page.drawText(`Side ${this.pageNo}`, { x: A4[0] - M - 40, y: 28, size: 8, font: this.regular, color: C.muted });
+    this.page.drawText(`${this.pageWord} ${this.pageNo}`, { x: A4[0] - M - 40, y: 28, size: 8, font: this.regular, color: C.muted });
   }
 
   ensure(h: number) {
@@ -357,10 +348,12 @@ class Writer {
   }
 }
 
-function dateNo(iso?: string): string | undefined {
+function dateNo(iso?: string, lang: Lang = "nb"): string | undefined {
   if (!iso) return undefined;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("nb-NO", { timeZone: "Europe/Oslo" });
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString(lang === "en" ? "en-GB" : "nb-NO", { timeZone: "Europe/Oslo", ...(lang === "en" ? { dateStyle: "long" as const } : {}) });
 }
 
 type THit = ScoredHit & TrademarkHit;
@@ -368,43 +361,59 @@ type CHit = ScoredHit & CompanyHit;
 type DHit = ScoredHit & DomainHit;
 
 /** Bygger PDF-rapporten. Returnerer filens bytes. */
-export async function buildReport(data: ReportData, now = new Date()): Promise<Uint8Array> {
+export async function buildReport(data: ReportData, now = new Date(), lang: Lang = "nb"): Promise<Uint8Array> {
+  const en = lang === "en";
+  const L = labelsFor(lang);
+  const q = (s: string) => (en ? `\u201c${s}\u201d` : `«${s}»`);
+  const tr = (s: string) => ruleText(s, lang);
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const stamp = now.toLocaleString("nb-NO", { timeZone: "Europe/Oslo", dateStyle: "short", timeStyle: "short" });
+  const stamp = now.toLocaleString(en ? "en-GB" : "nb-NO", { timeZone: "Europe/Oslo", dateStyle: en ? "long" : "short", timeStyle: "short" });
   doc.setTitle(`Navnesøk: ${data.query}`);
-  doc.setSubject("Rapport fra navnesøk mot varemerker, foretaksnavn og domener");
+  doc.setSubject(en ? "Name search report on trademarks, company names and domains" : "Rapport fra navnesøk mot varemerker, foretaksnavn og domener");
   doc.setCreator("Navnesøk");
   doc.setProducer("Navnesøk (pdf-lib)");
   doc.setCreationDate(now);
-  doc.setLanguage("nb-NO");
+  doc.setLanguage(en ? "en-GB" : "nb-NO");
 
-  const w = new Writer(doc, regular, bold, `Navnesøk for «${data.query}», laget ${stamp}. Automatisk vurdering, bare veiledende og ikke bindende.`);
+  const w = new Writer(doc, regular, bold, en
+      ? `Name search for ${q(data.query)}, created ${stamp}. Automated assessment, for guidance only and not binding.`
+      : `Navnesøk for «${data.query}», laget ${stamp}. Automatisk vurdering, bare veiledende og ikke bindende.`, en ? "Page" : "Side");
   const hits = data.hits as ScoredHit[];
   const byId = new Map(hits.map((h) => [h.id, h]));
   const conflicts = new Map((data.analysis?.conflicts ?? []).map((c) => [c.hitId, c]));
 
   // Tittel
   w.page.drawRectangle({ x: 0, y: A4[1] - 8, width: A4[0], height: 8, color: C.moss });
-  w.text("Navnesøk – rapport", { size: 11, bold: true, color: C.moss, gap: 2 });
-  w.text(`«${data.query}»`, { size: 24, bold: true, color: C.moss, gap: 6, lineHeight: 30 });
-  w.field("Laget", stamp);
-  if (data.searchedAt) w.field("Søket gjort", new Date(data.searchedAt).toLocaleString("nb-NO", { timeZone: "Europe/Oslo", dateStyle: "short", timeStyle: "short" }));
+  w.text(en ? "Navnesøk – report" : "Navnesøk – rapport", { size: 11, bold: true, color: C.moss, gap: 2 });
+  w.text(q(data.query), { size: 24, bold: true, color: C.moss, gap: 6, lineHeight: 30 });
+  w.field(en ? "Created" : "Laget", stamp);
+  if (data.searchedAt) {
+    w.field(
+      en ? "Search run" : "Søket gjort",
+      new Date(data.searchedAt).toLocaleString(en ? "en-GB" : "nb-NO", { timeZone: "Europe/Oslo", dateStyle: en ? "long" : "short", timeStyle: "short" }),
+    );
+  }
   w.field(
-    "Klasser",
-    data.classes.length ? data.classes.map((c) => `${c}${niceClass(c) ? ` (${niceClass(c)!.label})` : ""}`).join(", ") : "ingen valgt",
+    en ? "Classes" : "Klasser",
+    data.classes.length ? data.classes.map((c) => `${c} (${classLabel(c, lang).replace(/\.$/, "")})`).join(en ? "; " : ", ") : en ? "none chosen" : "ingen valgt",
   );
-  if (data.description) w.field("Bruk", data.description);
-  w.field("Vurdering", data.analysis ? "Utvidet vurdering og regelbasert analyse" : "Regelbasert analyse");
+  if (data.description) w.field(en ? "Intended use" : "Bruk", data.description);
+  w.field(
+    en ? "Assessment" : "Vurdering",
+    data.analysis
+      ? en ? "Extended assessment and rule-based analysis" : "Utvidet vurdering og regelbasert analyse"
+      : en ? "Rule-based analysis" : "Regelbasert analyse",
+  );
 
   // Konklusjon
-  w.heading("Konklusjon");
-  w.riskBox(RISK_LABEL[data.overallRisk], data.overallRisk, data.analysis?.summary);
-  w.text(disclaimerText(!!data.analysis), { size: 9, bold: true });
-  w.text(`Søknadsskjema: ${FILING_LINKS.altinnForm}`, { size: 9, color: C.moss });
-  w.field("Kan navnet registreres (absolutte hindre)", RISK_LABEL[data.absoluteRisk].toLowerCase());
-  w.field("Konflikt med eldre rettigheter (relative hindre)", RISK_LABEL[data.relativeRisk].toLowerCase());
+  w.heading(en ? "Conclusion" : "Konklusjon");
+  w.riskBox(L.RISK_LABEL[data.overallRisk], data.overallRisk, data.analysis?.summary);
+  w.text(disclaimerText(!!data.analysis, lang), { size: 9, bold: true });
+  w.text(`${en ? "Application form" : "Søknadsskjema"}: ${FILING_LINKS.altinnForm}`, { size: 9, color: C.moss });
+  w.field(en ? "Can the name be registered (absolute grounds)" : "Kan navnet registreres (absolutte hindre)", L.RISK_LABEL[data.absoluteRisk].toLowerCase());
+  w.field(en ? "Conflict with earlier rights (relative grounds)" : "Konflikt med eldre rettigheter (relative hindre)", L.RISK_LABEL[data.relativeRisk].toLowerCase());
   const down = (Object.entries(data.sources ?? {}) as [keyof typeof SOURCE_NAME, { ok: boolean }][])
     .filter(([, v]) => !v.ok)
     .map(([k]) => SOURCE_NAME[k]);
@@ -412,26 +421,39 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
     .filter(([, v]) => v.ok && v.truncated)
     .map(([k]) => SOURCE_NAME[k]);
   if (partial.length) {
-    w.text(`${partial.join(" og ")} hadde flere treff enn søket hentet. Treff kan mangle.`, { bold: true, color: C.medium });
+    w.text(
+      en
+        ? `${partial.join(" and ")} had more results than the search fetched. Results may be missing.`
+        : `${partial.join(" og ")} hadde flere treff enn søket hentet. Treff kan mangle.`, { bold: true, color: C.medium });
   }
   if (down.length) {
-    w.text(`Svarte ikke: ${down.join(", ")}. Treff derfra mangler, og vurderingen er ufullstendig.`, { bold: true, color: C.high });
+    w.text(
+      en
+        ? `Did not respond: ${down.join(", ")}. Results from there are missing, and the assessment is incomplete.`
+        : `Svarte ikke: ${down.join(", ")}. Treff derfra mangler, og vurderingen er ufullstendig.`, { bold: true, color: C.high });
   }
-  for (const e of data.errors ?? []) w.text(`Merk: ${e}`, { color: C.high });
+  for (const e of data.errors ?? []) w.text(`${en ? "Note" : "Merk"}: ${tr(e)}`, { color: C.high });
 
   // A. Absolutte hindre
-  w.heading("A. Kan navnet registreres?");
+  w.heading(en ? "A. Can the name be registered?" : "A. Kan navnet registreres?");
   const abs = data.analysis?.absoluteGrounds;
   const absText = abs?.assessment ?? data.absolute?.summary;
   if (absText) w.text(absText);
   const findings = abs?.findings ?? data.absolute?.findings ?? [];
-  for (const f of findings) w.bullet(`${ISSUE_LABEL[f.issue] ?? f.issue} – «${f.word}»: ${f.explanation}`);
-  if (!absText && !findings.length) w.text("Ingen funn.");
-  if (!data.classes.length) w.text("Ingen klasser er valgt, så beskrivende ord er ikke sjekket mot varene og tjenestene.", { color: C.muted });
+  for (const f of findings) w.bullet(`${L.ISSUE_LABEL[f.issue] ?? f.issue} – ${q(f.word)}: ${f.explanation}`);
+  if (!absText && !findings.length) w.text(en ? "No findings." : "Ingen funn.");
+  if (!data.classes.length) {
+    w.text(
+      en
+        ? "No classes were chosen, so descriptive words were not checked against the goods and services."
+        : "Ingen klasser er valgt, så beskrivende ord er ikke sjekket mot varene og tjenestene.",
+      { color: C.muted },
+    );
+  }
 
   // B. Relative hindre
-  w.heading("B. Konflikt med eldre rettigheter");
-  if (data.analysis?.variantsSearched.length) w.field("Varianter søkt", data.analysis.variantsSearched.join(", "));
+  w.heading(en ? "B. Conflict with earlier rights" : "B. Konflikt med eldre rettigheter");
+  if (data.analysis?.variantsSearched.length) w.field(en ? "Variants searched" : "Varianter søkt", data.analysis.variantsSearched.join(", "));
 
   const trademarks = hits
     .filter((h): h is THit => h.source === "patentstyret")
@@ -445,114 +467,154 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
     return RISK_ORDER[(conflicts.get(h.id)?.risk as RiskLevel | undefined) ?? h.risk];
   }
 
-  w.subheading(`Varemerker (${trademarks.length})`, C.moss);
+  w.subheading(`${en ? "Trademarks" : "Varemerker"} (${trademarks.length})`, C.moss);
   if (data.sources?.patentstyret && !data.sources.patentstyret.ok) {
-    w.text("Patentstyret svarte ikke på alle søk, så varemerker kan mangle.", { color: C.high });
+    w.text(en ? "Patentstyret did not respond to every search, so trademarks may be missing." : "Patentstyret svarte ikke på alle søk, så varemerker kan mangle.", { color: C.high });
   }
-  if (!trademarks.length && data.sources?.patentstyret?.ok !== false) w.text("Ingen varemerker med risiko ble funnet.");
+  if (!trademarks.length && data.sources?.patentstyret?.ok !== false) w.text(en ? "No trademarks with a risk were found." : "Ingen varemerker med risiko ble funnet.");
   for (const h of trademarks.slice(0, 25)) {
     const c = conflicts.get(h.id);
     const r = (c?.risk as RiskLevel | undefined) ?? h.risk;
     w.rule();
-    w.text(`${h.name}  ·  ${RISK_LABEL[r]}`, { bold: true, color: RISK_COLOR[r], gap: 2 });
-    const ids = [h.registrationNumber && `reg.nr. ${h.registrationNumber}`, h.applicationNumber && `søknadsnr. ${h.applicationNumber}`]
+    w.text(`${h.name}  ·  ${L.RISK_LABEL[r]}`, { bold: true, color: RISK_COLOR[r], gap: 2 });
+    const ids = [
+      h.registrationNumber && `${en ? "reg. no." : "reg.nr."} ${h.registrationNumber}`,
+      h.applicationNumber && `${en ? "application no." : "søknadsnr."} ${h.applicationNumber}`,
+    ]
       .filter(Boolean)
       .join(", ");
     w.text(
-      [h.markType && MARK_TYPE_LABEL[h.markType], statusLabel(h.status), ids, h.owner && `eier: ${h.owner}`, h.classes.length && `klasse ${h.classes.join(", ")}`, h.international && "internasjonal registrering"]
+      [
+        h.markType && L.MARK_TYPE_LABEL[h.markType],
+        statusLabel(h.status, lang),
+        ids,
+        h.owner && `${en ? "owner" : "eier"}: ${h.owner}`,
+        h.classes.length && `${en ? "class" : "klasse"} ${h.classes.join(", ")}`,
+        h.international && (en ? "international registration" : "internasjonal registrering"),
+      ]
         .filter(Boolean)
         .join(" · "),
       { size: 9, color: C.muted, gap: 2 },
     );
-    w.text(c?.reason ?? h.similarity.reason, { gap: 2 });
+    w.text(c?.reason ?? tr(h.similarity.reason), { gap: 2 });
     if (c) {
       w.text(
-        `Skrift ${LEVEL_LABEL[c.factors.visual]} · lyd ${LEVEL_LABEL[c.factors.aural]} · betydning ${LEVEL_LABEL[c.factors.conceptual]} · varer/tjenester ${GOODS_LABEL[c.factors.goodsServices]} · eldre merke ${STRENGTH_LABEL[c.factors.earlierMarkStrength]}`,
+        en
+          ? `Visual ${L.LEVEL_LABEL[c.factors.visual]} · aural ${L.LEVEL_LABEL[c.factors.aural]} · conceptual ${L.LEVEL_LABEL[c.factors.conceptual]} · goods/services ${L.GOODS_LABEL[c.factors.goodsServices]} · earlier mark ${L.STRENGTH_LABEL[c.factors.earlierMarkStrength]}`
+          : `Skrift ${L.LEVEL_LABEL[c.factors.visual]} · lyd ${L.LEVEL_LABEL[c.factors.aural]} · betydning ${L.LEVEL_LABEL[c.factors.conceptual]} · varer/tjenester ${L.GOODS_LABEL[c.factors.goodsServices]} · eldre merke ${L.STRENGTH_LABEL[c.factors.earlierMarkStrength]}`,
         { size: 9, color: C.muted, gap: 2 },
       );
     } else {
       const f = signFactors(data.query, h.name, h.similarity);
       w.text(
-        `Skrift ${LEVEL_LABEL[f.visual]} · lyd ${LEVEL_LABEL[f.aural]} · varer/tjenester ${CLASS_RELATION_LABEL[h.classRelation ?? "unknown"].toLowerCase()}`,
+        en
+          ? `Visual ${L.LEVEL_LABEL[f.visual]} · aural ${L.LEVEL_LABEL[f.aural]} · goods/services ${classRelationLabel(h.classRelation ?? "unknown", lang).toLowerCase()}`
+          : `Skrift ${L.LEVEL_LABEL[f.visual]} · lyd ${L.LEVEL_LABEL[f.aural]} · varer/tjenester ${classRelationLabel(h.classRelation ?? "unknown").toLowerCase()}`,
         { size: 9, color: C.muted, gap: 2 },
       );
     }
-    for (const n of trademarkNotes(h, now)) w.bullet(n.text, 8);
+    for (const n of trademarkNotes(h, now, lang)) w.bullet(n.text, 8);
     if (h.url) w.text(h.url, { size: 8, color: C.muted, gap: 2 });
   }
-  if (trademarks.length > 25) w.text(`… og ${trademarks.length - 25} til.`, { color: C.muted });
+  if (trademarks.length > 25) w.text(en ? `… and ${trademarks.length - 25} more.` : `… og ${trademarks.length - 25} til.`, { color: C.muted });
 
-  w.subheading(`Foretaksnavn (${companies.length})`, C.moss);
+  w.subheading(`${en ? "Company names" : "Foretaksnavn"} (${companies.length})`, C.moss);
   if (data.sources?.brreg && !data.sources.brreg.ok) {
-    w.text("Enhetsregisteret svarte ikke på alle søk, så foretaksnavn kan mangle.", { color: C.high });
+    w.text(
+      en ? "Enhetsregisteret did not respond to every search, so company names may be missing." : "Enhetsregisteret svarte ikke på alle søk, så foretaksnavn kan mangle.",
+      { color: C.high },
+    );
   }
-  if (!companies.length && data.sources?.brreg?.ok !== false) w.text("Ingen foretaksnavn med risiko ble funnet.");
+  if (!companies.length && data.sources?.brreg?.ok !== false) w.text(en ? "No company names with a risk were found." : "Ingen foretaksnavn med risiko ble funnet.");
   for (const h of companies.slice(0, 20)) {
     const c = conflicts.get(h.id);
     const r = (c?.risk as RiskLevel | undefined) ?? h.risk;
     w.rule();
-    w.text(`${h.name}  ·  ${RISK_LABEL[r]}`, { bold: true, color: RISK_COLOR[r], gap: 2 });
+    w.text(`${h.name}  ·  ${L.RISK_LABEL[r]}`, { bold: true, color: RISK_COLOR[r], gap: 2 });
     w.text(
-      [`org.nr. ${h.orgnr}`, h.status, h.industry, h.municipality, h.classRelation && `bransje: ${CLASS_RELATION_LABEL[h.classRelation].toLowerCase()}`]
+      [
+        `${en ? "org. no." : "org.nr."} ${h.orgnr}`,
+        companyStatusLabel(h.status, lang),
+        h.industry,
+        h.municipality,
+        h.classRelation && `${en ? "industry" : "bransje"}: ${classRelationLabel(h.classRelation, lang).toLowerCase()}`,
+      ]
         .filter(Boolean)
         .join(" · "),
       { size: 9, color: C.muted, gap: 2 },
     );
-    w.text(c?.reason ?? h.similarity.reason, { gap: 2 });
+    w.text(c?.reason ?? tr(h.similarity.reason), { gap: 2 });
   }
-  if (companies.length > 20) w.text(`… og ${companies.length - 20} til.`, { color: C.muted });
+  if (companies.length > 20) w.text(en ? `… and ${companies.length - 20} more.` : `… og ${companies.length - 20} til.`, { color: C.muted });
 
   // Domener
   const domains = hits.filter((h): h is DHit => h.source === "norid" || h.source === "domains");
   if (domains.length) {
-    w.heading("Domener");
+    w.heading(en ? "Domains" : "Domener");
     const groups: [DomainHit["status"], DHit[]][] = (["available", "taken", "unknown"] as const).map((s) => [
       s,
       domains.filter((d) => d.status === s).sort((a, b) => a.domain.localeCompare(b.domain)),
     ]);
     for (const [s, list] of groups) {
-      if (list.length) w.field(DOMAIN_LABEL[s][0]!.toUpperCase() + DOMAIN_LABEL[s].slice(1), list.map((d) => d.domain).join(", "));
+      if (list.length) w.field(L.DOMAIN_STATUS_LABEL[s][0]!.toUpperCase() + L.DOMAIN_STATUS_LABEL[s].slice(1), list.map((d) => d.domain).join(", "));
     }
-    w.text("Et opptatt domene hindrer ikke registrering av varemerket, men kan være et praktisk problem.", { size: 9, color: C.muted });
+    w.text(
+      en
+        ? "A taken domain does not prevent registration of the trademark, but can be a practical problem."
+        : "Et opptatt domene hindrer ikke registrering av varemerket, men kan være et praktisk problem.",
+      { size: 9, color: C.muted },
+    );
   }
 
   // Neste steg
   if (data.analysis?.nextSteps.length) {
-    w.heading("Neste steg");
+    w.heading(en ? "Next steps" : "Neste steg");
     data.analysis.nextSteps.forEach((s, i) => w.text(`${i + 1}. ${s}`, { indent: 0 }));
   }
 
   // Registre som ikke er sjekket
-  w.heading("Ikke sjekket: Sverige, Danmark, Finland og EU");
+  w.heading(en ? "Not checked: Sweden, Denmark, Finland and the EU" : "Ikke sjekket: Sverige, Danmark, Finland og EU");
   w.text(
-    "Søket gjelder bare norske registre. Skal navnet brukes i Sverige, Danmark eller Finland, må varemerkene der og EU-varemerker (som gjelder i disse landene, men ikke i Norge) sjekkes i registrene under.",
+    en
+      ? "The search covers Norwegian registers only. If the name will be used in Sweden, Denmark or Finland, the trademarks there and EU trademarks (which apply in those countries but not in Norway) must be checked in the registers below."
+      : "Søket gjelder bare norske registre. Skal navnet brukes i Sverige, Danmark eller Finland, må varemerkene der og EU-varemerker (som gjelder i disse landene, men ikke i Norge) sjekkes i registrene under.",
   );
   for (const r of NORDIC_REGISTERS) {
     w.y -= 2;
-    w.text(`${r.region}: ${r.name}`, { bold: true, gap: 0 });
+    w.text(`${en ? r.regionEn : r.region}: ${r.name}`, { bold: true, gap: 0 });
     w.text(r.url, { size: 9, color: C.moss, gap: 0 });
-    w.text(r.note, { size: 9, color: C.muted });
+    w.text(en ? r.noteEn : r.note, { size: 9, color: C.muted });
   }
 
   // Klar til å søke
-  w.heading("Klar til å søke?");
-  if (data.overallRisk === "high") w.text("Søket fant høy risiko. Vurder navnet på nytt eller få råd før du betaler søknadsgebyret.", { color: C.high });
-  else if (data.overallRisk === "medium") w.text("Søket fant middels risiko. Se gjennom treffene før du søker.", { color: C.medium });
-  w.field("Merketekst (ordmerke)", data.query);
-  if (!data.classes.length) w.field("Klasser", "ingen valgt");
+  w.heading(en ? "Ready to apply?" : "Klar til å søke?");
+  if (data.overallRisk === "high") {
+    w.text(
+      en
+        ? "The search found a high risk. Reconsider the name or get advice before you pay the application fee."
+        : "Søket fant høy risiko. Vurder navnet på nytt eller få råd før du betaler søknadsgebyret.",
+      { color: C.high },
+    );
+  } else if (data.overallRisk === "medium") {
+    w.text(en ? "The search found a medium risk. Review the results before you apply." : "Søket fant middels risiko. Se gjennom treffene før du søker.", { color: C.medium });
+  }
+  w.field(en ? "Mark text (word mark)" : "Merketekst (ordmerke)", data.query);
+  if (!data.classes.length) w.field(en ? "Classes" : "Klasser", en ? "none chosen" : "ingen valgt");
   for (const c of data.classes) {
     const t = data.terms?.[String(c)] ?? [];
-    w.field(`Klasse ${c}`, t.length ? `${t.join("; ")}.` : "velg varer og tjenester i søknaden");
+    w.field(`${en ? "Class" : "Klasse"} ${c}`, t.length ? `${t.join("; ")}.` : en ? "choose goods and services in the application" : "velg varer og tjenester i søknaden");
   }
   const cost = filingCost(data.classes.length || 1);
   w.field(
-    "Søknadsgebyr",
-    `${formatNok(cost.total)}${cost.classes > 1 ? ` (${formatNok(cost.base)} med én klasse + ${cost.classes - 1} × ${formatNok(FILING_PRICES.perExtraClass)})` : " med én klasse"}, priser hentet ${dateNo(FILING_PRICES.checked)}.`,
+    en ? "Application fee" : "Søknadsgebyr",
+    en
+      ? `${formatNok(cost.total, lang)}${cost.classes > 1 ? ` (${formatNok(cost.base, lang)} with one class + ${cost.classes - 1} × ${formatNok(FILING_PRICES.perExtraClass, lang)})` : " with one class"}, prices retrieved ${dateNo(FILING_PRICES.checked, lang)}.`
+      : `${formatNok(cost.total)}${cost.classes > 1 ? ` (${formatNok(cost.base)} med én klasse + ${cost.classes - 1} × ${formatNok(FILING_PRICES.perExtraClass)})` : " med én klasse"}, priser hentet ${dateNo(FILING_PRICES.checked)}.`,
   );
   for (const [label, url] of [
-    ["Søknadsskjema (Altinn)", FILING_LINKS.altinnForm],
-    ["Forbered søknaden", FILING_LINKS.prepare],
-    ["Priser", FILING_LINKS.prices],
+    [en ? "Application form (Altinn, in Norwegian)" : "Søknadsskjema (Altinn)", FILING_LINKS.altinnForm],
+    [en ? "Prepare the application" : "Forbered søknaden", FILING_LINKS.prepare],
+    [en ? "Prices" : "Priser", FILING_LINKS.prices],
   ] as const) {
     w.y -= 4;
     w.text(label, { bold: true, gap: 0 });
@@ -560,13 +622,17 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
   }
 
   // Om rapporten
-  w.heading("Om rapporten");
+  w.heading(en ? "About this report" : "Om rapporten");
   w.text(
-    `${disclaimerText(!!data.analysis)} Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket.`,
+    en
+      ? `${disclaimerText(!!data.analysis, lang)} Trademark rights can also arise through use without registration. EU trademarks do not apply in Norway, but international registrations designating Norway do, and they are included in the search.`
+      : `${disclaimerText(!!data.analysis)} Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket.`,
     { size: 9, color: C.muted },
   );
   w.text(
-    "Kilder: Patentstyrets varemerkeregister, Enhetsregisteret (Brønnøysundregistrene), Norid og RDAP for andre toppdomener. Registrene kan endre seg etter at søket ble gjort.",
+    en
+      ? "Sources: Patentstyret's trademark register, Enhetsregisteret (Brønnøysund Register Centre), Norid and RDAP for other top-level domains. The registers may change after the search was run."
+      : "Kilder: Patentstyrets varemerkeregister, Enhetsregisteret (Brønnøysundregistrene), Norid og RDAP for andre toppdomener. Registrene kan endre seg etter at søket ble gjort.",
     { size: 9, color: C.muted },
   );
 
