@@ -14,8 +14,8 @@ tests/                   Vitest: matching, ST.97 parsing, mocked registers, agen
 
 ## How a search runs
 
-1. **Distinctiveness check, no AI.** A rule-based check of the absolute grounds for refusal (`check_distinctiveness`, see "Legal assessment"). It runs first because the weak words it finds are used when names are compared.
-2. **First pass, no AI.** The exact name goes to the register MCP servers in parallel. Results stream to the browser within about a second. Each hit is scored for similarity and risk with the rule-based legal model.
+1. **Distinctiveness check, no AI.** A rule-based check of the absolute grounds for refusal (`check_distinctiveness`, see "How names are assessed"). It runs first because the weak words it finds are used when names are compared.
+2. **First pass, no AI.** The exact name goes to the register MCP servers in parallel. Results stream to the browser within about a second. Each hit is scored for similarity and risk with the rule-based model.
 3. **AI pass.** Claude (`claude-opus-5-5`, effort `medium`) receives the first-pass results, the distinctiveness check and the MCP tools. It then:
    - searches 3–6 variants: other spellings, sound-alike forms, parts of compound words, translations, and the core of the name without descriptive words
    - assesses the absolute grounds (distinctiveness) for the chosen classes
@@ -181,7 +181,7 @@ npm run nice:build
 
 The script needs `pdftotext` (poppler-utils). It writes `packages/core/src/nice/classes.json` (headings, small enough for the browser) and `packages/mcp-servers/src/nice/ncl.json` (notes and all terms). Source: *Nice-klassifikasjonen, 13. utgave, versjon 2026.01.01, norsk utgave*, published by Patentstyret (translation) and WIPO (classification).
 
-## Legal assessment
+## How names are assessed
 
 The assessment follows the two questions Patentstyret asks. The rule-based model is in `packages/core/src/legal.ts` and `packages/mcp-servers/src/servers/distinctiveness.ts`; the AI's instructions are in `packages/engine/src/agent.ts`.
 
@@ -431,7 +431,7 @@ Possible next steps: a daily import of PRV's open data into a name index (Sweden
 - `docs/screenshots/forside.png`: the front page
 - `docs/screenshots/resultat-uten-ai.png`: a live search for «Fjellbris» without an AI key (real data from Brønnøysund, Norid and Verisign)
 - `docs/screenshots/resultat-med-ai-eksempeldata.png`: the layout with the AI pass. The AI analysis and the FJELBRIZ trademark are **sample data** (marked EKSEMPEL/SAMPLE), used only to show the layout.
-- `docs/screenshots/juridisk-vurdering.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
+- `docs/screenshots/vurdering-av-navnet.png`: rule-based result for «Bergen Kaffe» in class 30: lacks distinctiveness (place name + the product), and company names that only share «kaffe» are not counted as conflicts
 - `docs/screenshots/norden.png`: links to the Swedish, Danish, Finnish and EU registers after a search for «Fjellbris»
 - `docs/screenshots/rapport-pdf.png`: page 1 of the PDF report for «Bergen Kaffe», rule-based, from a test run where Patentstyret didn't answer (the report says so)
 - `docs/screenshots/klar-til-soknad.png`: «Klar til å søke?» for «Bergen Kaffe» in class 30, rule-based

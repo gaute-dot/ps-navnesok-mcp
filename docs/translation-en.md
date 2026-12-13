@@ -74,8 +74,8 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 | Step 1 text | Navnet slås opp i Patentstyrets varemerkeregister, Enhetsregisteret, Norid og andre domeneregistre samtidig. | The name is looked up in Patentstyret's trademark register, Enhetsregisteret, Norid and other domain registries at once. |
 | Step 2 heading | 2. Vi finner det tekstsøk overser | 2. We find what a text search misses |
 | Step 2 text | Stavevarianter, lydlike navn og deler av sammensatte ord søkes opp automatisk, slik at «Fjelbriz» også fanger «Fjellbris». | Spelling variants, names that sound alike and parts of compound words are searched automatically, so "Fjelbriz" also finds "Fjellbris". |
-| Step 3 heading | 3. Juridisk vurdering | 3. Legal assessment |
-| Step 3 text | Du får vite om navnet har nok særpreg til å registreres, og om det kan forveksles med eldre varemerker og foretaksnavn, vurdert faktor for faktor. | You find out whether the name is distinctive enough to be registered, and whether it could be confused with earlier trademarks and company names, assessed factor by factor. |
+| Step 3 heading | 3. Vurdering av navnet | 3. Assessment of the name |
+| Step 3 text | Du får en veiledende vurdering av om navnet har nok særpreg til å registreres, og om det kan forveksles med eldre varemerker og foretaksnavn, faktor for faktor. | You get guidance on whether the name is distinctive enough to be registered, and whether it could be confused with earlier trademarks and company names, factor by factor. |
 
 ## 4. Class suggestions
 

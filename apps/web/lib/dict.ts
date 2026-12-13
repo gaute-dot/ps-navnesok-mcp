@@ -42,8 +42,8 @@ const nb = {
       "Stavevarianter, lydlike navn og deler av sammensatte ord søkes opp automatisk, slik at «Fjelbriz» også fanger «Fjellbris».",
     ],
     [
-      "3. Juridisk vurdering",
-      "Du får vite om navnet har nok særpreg til å registreres, og om det kan forveksles med eldre varemerker og foretaksnavn, vurdert faktor for faktor.",
+      "3. Vurdering av navnet",
+      "Du får en veiledende vurdering av om navnet har nok særpreg til å registreres, og om det kan forveksles med eldre varemerker og foretaksnavn, faktor for faktor.",
     ],
   ] as [string, string][],
 
@@ -268,8 +268,8 @@ const en: Dict = {
       "Spelling variants, names that sound alike and parts of compound words are searched automatically, so “Fjelbriz” also finds “Fjellbris”.",
     ],
     [
-      "3. Legal assessment",
-      "You find out whether the name is distinctive enough to be registered, and whether it could be confused with earlier trademarks and company names, assessed factor by factor.",
+      "3. Assessment of the name",
+      "You get guidance on whether the name is distinctive enough to be registered, and whether it could be confused with earlier trademarks and company names, factor by factor.",
     ],
   ],
 
