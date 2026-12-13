@@ -98,10 +98,196 @@ export function AdminPanel() {
           Upstash Redis for å lagre dem varig.
         </p>
       )}
+      <Usage />
       <Colors loaded={loaded} onSaved={save} />
       <Font loaded={loaded} onSaved={save} />
       {loaded.ai && <Models loaded={loaded} ai={loaded.ai} onSaved={save} />}
     </>
+  );
+}
+
+type DayStats = {
+  date: string;
+  searches: number;
+  cached: number;
+  extended: number;
+  extendedFailed: number;
+  quotaDenied: number;
+  rateLimited: number;
+  invalid: number;
+  errors: number;
+  classes: number;
+  classesExtended: number;
+  reports: number;
+  costUsd: number;
+};
+type ModelStats = { model: string; runs: number; input: number; output: number; cacheRead: number; cacheWrite: number; costUsd?: number };
+type StatsResponse = { days: DayStats[]; models: ModelStats[]; store: "redis" | "memory"; maxDays: number };
+
+const nb = (n: number) => n.toLocaleString("nb-NO");
+const usd = (n: number) => `${n.toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
+
+/** Bruk og anslått kostnad. Bare tellere, aldri søkeord eller IP-adresser. */
+function Usage() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState<StatsResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    setError(null);
+    void api<StatsResponse>(`/api/admin/stats?days=${days}`).then((r) => {
+      if (!current) return;
+      if (r.ok) setData(r.body);
+      else setError(r.body.error ?? "Fikk ikke hentet statistikken.");
+    });
+    return () => {
+      current = false;
+    };
+  }, [days]);
+
+  const total = useMemo(() => {
+    const t = { searches: 0, cached: 0, extended: 0, extendedFailed: 0, quotaDenied: 0, rateLimited: 0, invalid: 0, errors: 0, classes: 0, classesExtended: 0, reports: 0, costUsd: 0 };
+    for (const d of data?.days ?? []) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += d[k];
+    return t;
+  }, [data]);
+  const active = (data?.days ?? []).filter((d) => d.searches || d.classes || d.reports || d.rateLimited || d.errors).reverse();
+  const unpriced = (data?.models ?? []).some((m) => m.costUsd === undefined);
+
+  return (
+    <section className="section admin-section" aria-labelledby="usage-title">
+      <h2 id="usage-title">Bruk</h2>
+      <p className="hint">
+        Tellere per dag (norsk tid), lagret i {data?.maxDays ?? 90} dager. Søkeord, beskrivelser og IP-adresser lagres ikke.
+        Kostnaden er et anslag ut fra tokens og listeprisene for Claude-modellene.
+      </p>
+      <div className="field admin-usage-period">
+        <label htmlFor="usage-days">Periode</label>
+        <select id="usage-days" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={7}>Siste 7 dager</option>
+          <option value={30}>Siste 30 dager</option>
+          <option value={90}>Siste 90 dager</option>
+        </select>
+      </div>
+      {error && <p className="notice notice--error">{error}</p>}
+      {data && (
+        <>
+          <table className="admin-table">
+            <caption className="visually-hidden">Sammendrag for perioden</caption>
+            <tbody>
+              <tr>
+                <th scope="row">Søk</th>
+                <td>
+                  {nb(total.searches)}
+                  {total.searches > 0 && ` (${Math.round((total.cached / total.searches) * 100)} % fra hurtigbufferen)`}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Utvidede vurderinger</th>
+                <td>
+                  {nb(total.extended)}
+                  {total.extendedFailed > 0 && `, ${nb(total.extendedFailed)} feilet`}
+                  {total.quotaDenied > 0 && `, ${nb(total.quotaDenied)} stoppet av kvoten`}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Klasseforslag</th>
+                <td>
+                  {nb(total.classes)} ({nb(total.classesExtended)} utvidede)
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">PDF-rapporter</th>
+                <td>{nb(total.reports)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Avvist</th>
+                <td>
+                  {nb(total.rateLimited)} for mange forespørsler, {nb(total.invalid)} ugyldige, {nb(total.errors)} feil
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Anslått kostnad</th>
+                <td>
+                  {usd(total.costUsd)}
+                  {unpriced && " (uten modeller fra andre leverandører)"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {data.models.length > 0 && (
+            <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Tokens per modell">
+            <table className="admin-table">
+              <caption>Tokens per modell</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Modell</th>
+                  <th scope="col">Kjøringer</th>
+                  <th scope="col">Inn</th>
+                  <th scope="col">Ut</th>
+                  <th scope="col">Fra cache</th>
+                  <th scope="col">Kostnad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.models.map((m) => (
+                  <tr key={m.model}>
+                    <th scope="row">{m.model}</th>
+                    <td>{nb(m.runs)}</td>
+                    <td>{nb(m.input + m.cacheWrite)}</td>
+                    <td>{nb(m.output)}</td>
+                    <td>{nb(m.cacheRead)}</td>
+                    <td>{m.costUsd === undefined ? "ukjent pris" : usd(m.costUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+          )}
+
+          <details className="admin-usage-days">
+            <summary>Per dag ({active.length} {active.length === 1 ? "dag" : "dager"} med bruk)</summary>
+            {active.length === 0 ? (
+              <p className="hint">Ingen bruk i perioden.</p>
+            ) : (
+              <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Bruk per dag">
+                <table className="admin-table">
+                  <caption className="visually-hidden">Bruk per dag, nyeste først</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Dag</th>
+                      <th scope="col">Søk</th>
+                      <th scope="col">Fra cache</th>
+                      <th scope="col">Utvidet</th>
+                      <th scope="col">Klasser</th>
+                      <th scope="col">PDF</th>
+                      <th scope="col">Avvist</th>
+                      <th scope="col">Kostnad</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {active.map((d) => (
+                      <tr key={d.date}>
+                        <th scope="row">{dayLabel(d.date)}</th>
+                        <td>{nb(d.searches)}</td>
+                        <td>{nb(d.cached)}</td>
+                        <td>{nb(d.extended)}</td>
+                        <td>{nb(d.classes)}</td>
+                        <td>{nb(d.reports)}</td>
+                        <td>{nb(d.rateLimited + d.invalid)}</td>
+                        <td>{usd(d.costUsd)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </details>
+        </>
+      )}
+    </section>
   );
 }
 

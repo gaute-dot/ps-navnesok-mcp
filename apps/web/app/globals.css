@@ -99,6 +99,14 @@ a:hover { color: var(--ps-dark-green); }
 /* ---------- Topptekst ---------- */
 .site-header { background: var(--ps-moss-green); color: var(--ps-bg); }
 .site-header .container { display: flex; align-items: center; justify-content: space-between; min-height: 72px; }
+.skip-link { position: absolute; left: 16px; top: -100px; z-index: 10; background: var(--ps-sprout-green); color: var(--ps-moss-green); padding: 12px 20px; font-weight: 500; }
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
+.domain-grid { list-style: none; padding: 0; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
 .wordmark { color: var(--ps-bg); text-decoration: none; font-size: 22px; font-weight: 500; letter-spacing: 0.2px; }
 .wordmark span { color: var(--ps-sprout-green); }
 .site-header nav { display: flex; gap: 24px; font-size: 15px; }
@@ -210,11 +218,12 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .section-head p { margin: 4px 0 0; color: var(--ps-grey-700); }
 
 .progress { display: flex; gap: 0; list-style: none; padding: 0; margin: 0 0 24px; flex-wrap: wrap; }
-.progress li { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 0; color: var(--ps-grey-500); }
+.progress li { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 0; color: var(--ps-grey-700); }
 .progress li::after { content: ""; width: 32px; height: 2px; background: var(--ps-grey-300); margin-left: 8px; }
 .progress li:last-child::after { display: none; }
 .progress li.active { color: var(--ps-moss-green); font-weight: 500; }
-.progress li.done { color: var(--ps-green); }
+.progress li.done { color: var(--ps-dark-green); }
+.progress li.done .dot { background: var(--ps-green); }
 .progress .dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .progress li.active .dot { animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
@@ -275,9 +284,9 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .domain--available { border-bottom-color: var(--ps-green); }
 .domain--taken { border-bottom-color: var(--ps-rust); }
 .domain .state { font-size: 13px; font-weight: 500; white-space: nowrap; }
-.domain--available .state { color: var(--ps-green); }
-.domain--taken .state { color: var(--ps-rust); }
-.domain--unknown .state { color: var(--ps-grey-500); }
+.domain--available .state { color: var(--ps-dark-green); }
+.domain--taken .state { color: var(--ps-dark-rust); }
+.domain--unknown .state { color: var(--ps-grey-700); }
 
 /* Faner */
 .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--ps-moss-green); margin-bottom: 16px; flex-wrap: wrap; }
@@ -379,6 +388,18 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .admin-model-row select { min-width: 0; flex: 0 1 420px; }
 .admin-error { color: var(--ps-dark-rust); }
 
+/* Bruk (admin) */
+.admin-usage-period { display: flex; align-items: center; gap: 12px; margin: 12px 0 16px; }
+.admin-usage-period label { margin: 0; }
+.admin-usage-period select { font: inherit; padding: 8px 10px; border: 2px solid var(--ps-moss-green); border-radius: 0; background: var(--ps-white); }
+.admin-table { border-collapse: collapse; margin: 16px 0; font-variant-numeric: tabular-nums; }
+.admin-table caption { text-align: left; font-weight: 500; color: var(--ps-moss-green); padding-bottom: 8px; }
+.admin-table th, .admin-table td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--ps-grey-300); vertical-align: top; }
+.admin-table thead th { font-weight: 500; color: var(--ps-grey-700); font-size: 14px; }
+.admin-table tbody th { font-weight: 500; }
+.admin-table-scroll { overflow-x: auto; max-width: 100%; }
+.admin-usage-days summary { cursor: pointer; font-weight: 500; color: var(--ps-moss-green); margin-top: 8px; }
+
 /* ---------- Mobil ---------- */
 @media (max-width: 767px) {
   h1 { font-size: 30px; }
@@ -406,4 +427,6 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
   .btn:not(.btn--small) { padding-left: 24px; padding-right: 24px; }
   .admin-model-row > label { flex-basis: 100%; }
   .admin-color { grid-template-columns: 48px 110px minmax(0, 1fr); gap: 8px; }
+  .admin-usage-period select { font-size: 16px; }
+  .admin-table th, .admin-table td { padding-right: 10px; }
 }

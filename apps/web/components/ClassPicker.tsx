@@ -93,9 +93,18 @@ export function ClassPicker({
 
       {error && <p className="notice notice--error">{error}</p>}
       {result?.notice && <p className="notice">{result.notice}</p>}
+      <p className="visually-hidden" role="status">
+        {loading
+          ? "Finner klasser …"
+          : result
+            ? result.suggestions.length
+              ? `Fant forslag til ${result.suggestions.length} klasser. Klassene er listet under.`
+              : "Fant ingen klasser for beskrivelsen."
+            : ""}
+      </p>
 
       {result && (
-        <div className="class-suggestions" aria-live="polite">
+        <div className="class-suggestions">
           {result.suggestions.length === 0 ? (
             <p className="hint">Fant ingen klasser for beskrivelsen. Prøv å nevne konkrete varer eller tjenester.</p>
           ) : (
@@ -129,7 +138,8 @@ export function ClassPicker({
                   aria-pressed={classes.includes(c.class)}
                   onClick={() => toggle(c.class, !classes.includes(c.class))}
                 >
-                  {classes.includes(c.class) ? "✓" : "+"} Klasse {c.class} · {c.label}
+                  <span aria-hidden="true">{classes.includes(c.class) ? "✓" : "+"}</span> Klasse {c.class} · {c.label}
+                  <span className="visually-hidden">. {c.reason}</span>
                 </button>
               ))}
             </div>
@@ -145,7 +155,7 @@ export function ClassPicker({
         <span className="label">Valgte klasser:</span>
         {classes.length === 0 && <span className="hint">ingen (alle varemerker vurderes likt)</span>}
         {classes.map((c) => (
-          <button key={c} type="button" className="chip chip--on" onClick={() => toggle(c, false)} title="Fjern klassen">
+          <button key={c} type="button" className="chip chip--on" onClick={() => toggle(c, false)} title="Fjern klassen" aria-label={`Fjern klasse ${c}, ${niceClass(c)?.label ?? ""}`}>
             {c} · {niceClass(c)?.label}{"\u00a0×"}
           </button>
         ))}

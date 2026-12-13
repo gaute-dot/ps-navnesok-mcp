@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
+import { RISK_LABEL, SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
 import { ALL_SOURCES, fromSearchParams, toSearchParams } from "@navnesok/core/share";
 import type { SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
@@ -12,6 +12,8 @@ import { useSearch } from "./useSearch";
 
 /** Samme grense som mobilreglene i globals.css. */
 const isNarrow = () => window.matchMedia("(max-width: 767px)").matches;
+/** Myk rulling bare når brukeren ikke har bedt om mindre bevegelse. */
+const scrollBehavior = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 const DEFAULT_TLDS = ["com", "net", "org", "eu", "se", "dk", "fi", "de", "io", "ai", "app", "co"];
 
@@ -124,7 +126,7 @@ export function SearchApp() {
     // Kommaer er lov i adressen og gjør lenken lettere å lese.
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString().replace(/%2C/g, ",")}`);
     // På mobil fyller skjemaet hele skjermen: vis resultatet når søket starter.
-    if (isNarrow()) document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (isNarrow()) document.getElementById("results")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   }, [state.request]);
 
   /** Samme søk med andre klasser, startet fra listen «Alle treff». */
@@ -134,7 +136,7 @@ export function SearchApp() {
     setAutoClasses(null);
     void search({ ...state.request, niceClasses: cls });
     // På mobil viser effekten over resultatet; på større skjermer går siden opp til søket.
-    if (!isNarrow()) document.getElementById("hero-title")?.scrollIntoView({ behavior: "smooth" });
+    if (!isNarrow()) document.getElementById("hero-title")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -220,9 +222,25 @@ export function SearchApp() {
         </div>
       </section>
 
-      <main id="results" className="results container" aria-live="polite">
+      {/* Kort melding til skjermlesere når søket bytter fase. Hele resultatet leses ikke opp mens det kommer inn. */}
+      <p className="visually-hidden" role="status">
+        {announce(state)}
+      </p>
+      <main id="results" className="results container" tabIndex={-1}>
         {state.phase === "idle" ? <Intro /> : <Results state={state} terms={terms} autoClasses={autoClasses} onSearchWithClasses={searchWithClasses} />}
       </main>
     </>
   );
+}
+
+/** Det skjermlesere får høre: fase og til slutt samlet vurdering og antall treff. */
+function announce(state: ReturnType<typeof useSearch>["state"]): string {
+  if (state.phase === "baseline") return "Søker i registrene …";
+  if (state.phase === "ai") return "Vurderer treffene …";
+  if (state.phase === "error") return state.errors.at(-1) ?? "Søket feilet.";
+  if (state.phase === "done") {
+    const hits = [...state.hits.values()].filter((h) => h.source === "patentstyret" || h.source === "brreg").length;
+    return `Søket er ferdig. Samlet vurdering: ${RISK_LABEL[state.overallRisk ?? "none"]}. ${hits} treff i varemerker og foretak.`;
+  }
+  return "";
 }

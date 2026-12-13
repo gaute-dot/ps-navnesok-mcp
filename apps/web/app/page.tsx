@@ -3,6 +3,9 @@ import { SearchApp } from "@/components/SearchApp";
 export default function Page() {
   return (
     <>
+      <a className="skip-link" href="#results">
+        Hopp til hovedinnholdet
+      </a>
       <header className="site-header">
         <div className="container">
           <a href="/" className="wordmark">
