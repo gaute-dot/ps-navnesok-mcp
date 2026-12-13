@@ -5,6 +5,7 @@ import { RISK_LABEL, SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels"
 import { ALL_SOURCES, fromSearchParams, toSearchParams } from "@navnesok/core/share";
 import type { SearchRequest } from "@navnesok/engine";
 import { ClassPicker } from "./ClassPicker";
+import { Disclaimer } from "./Disclaimer";
 import { Intro } from "./Intro";
 import { Results, type AutoClasses } from "./Results";
 import { likelyClasses, MIN_DESCRIPTION, termsOf, useClassSuggestions } from "./useClassSuggestions";
@@ -219,6 +220,7 @@ export function SearchApp() {
               </div>
             </details>
           </form>
+          {state.phase === "idle" && <Disclaimer ai={ai} before className="ai-disclaimer ai-disclaimer--hero" />}
         </div>
       </section>
 

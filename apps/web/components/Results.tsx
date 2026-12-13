@@ -6,6 +6,7 @@ import { RISK_LABEL, RISK_ORDER } from "@navnesok/core/labels";
 import { niceClass } from "@navnesok/core/nice";
 import type { ConflictFactors } from "@navnesok/engine";
 import { AllHits } from "./AllHits";
+import { Disclaimer } from "./Disclaimer";
 import { ApplyPanel } from "./ApplyPanel";
 import { DomainGrid } from "./DomainGrid";
 import { HitCard } from "./HitCard";
@@ -56,6 +57,9 @@ export function Results({
       .map((h) => ({ hit: h, risk: h.risk, reason: h.similarity.reason, factors: undefined }));
   }, [state.analysis, hits, byId]);
 
+  // KI er brukt når den utvidede vurderingen har svart, eller fortsatt arbeider.
+  const aiUsed = !!state.analysis || state.aiUsed === true || state.phase === "ai";
+
   const risk: RiskLevel =
     state.overallRisk ??
     (hits.reduce<RiskLevel>((m, h) => (RISK_ORDER[h.risk] > RISK_ORDER[m] ? h.risk : m), "none"));
@@ -102,6 +106,7 @@ export function Results({
             ) : (
               <p>Søker i registrene …</p>
             )}
+            <Disclaimer ai={aiUsed} />
             <LegalParts state={state} />
             <SourceStatus state={state} />
             <ReportButton state={state} terms={terms} />
@@ -172,9 +177,9 @@ export function Results({
         />
       )}
 
-      <p className="disclaimer">
-        Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også
-        oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som
+      <Disclaimer ai={aiUsed} className="disclaimer" />
+      <p className="disclaimer disclaimer--facts">
+        Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som
         utpeker Norge, gjør det og er med i søket.
         {state.durationMs ? ` Søket tok ${(state.durationMs / 1000).toFixed(1)} s.` : ""}
         {state.cached ? " Resultatet er hentet fra et nylig identisk søk." : ""}

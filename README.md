@@ -247,7 +247,9 @@ The UI lists results from verdict down to detail. `apps/web/components/SearchApp
 
    **Sound marks.** The registers can't be searched by sound, so a sound mark is only found through its name or description. Its card gets a purple «Lydmerke» tag, the link reads «Hør lydmerket hos Patentstyret», and a note says that protection covers the sound, which can clash with the name if the name is spoken or sung in it. The assessment is told to weigh sound and figurative marks the same way.
 
-5. **Next steps**, plus a disclaimer that the result is guidance, not legal advice.
+5. **Next steps**, then the disclaimer and the legal notes on unregistered rights and EU marks.
+
+**Disclaimer.** One shared text (`disclaimerParts()` in `@navnesok/core/labels`, shown by `components/Disclaimer.tsx`) says that the assessment is automatic, for guidance only and not binding, and that a valid assessment needs a professional adviser or an application to Patentstyret (linked to the Altinn form). It names KI when the extended assessment ran, and «faste regler» when only the rule-based assessment ran, so it is always true. It appears under the search form before a search (following the extended-assessment option), next to the overall assessment, at the bottom of the results, and in the PDF under the conclusion, in «Om rapporten» and in the page footer.
 
 ## Design language
 

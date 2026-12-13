@@ -321,6 +321,9 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .suggestion p { margin: 0; font-size: 15px; line-height: 1.5; flex: 1; }
 
 .steps { margin: 0; padding-left: 20px; line-height: 1.7; }
+.ai-disclaimer { font-size: 14px; line-height: 1.5; color: var(--ps-black); background: var(--ps-white); border-left: 4px solid var(--ps-moss-green); padding: 10px 14px; margin: 12px 0; max-width: 760px; }
+.ai-disclaimer--hero { margin-top: 20px; }
+.disclaimer--facts { margin-top: 8px; }
 .disclaimer { margin-top: 48px; font-size: 14px; color: var(--ps-grey-700); max-width: 760px; line-height: 1.6; }
 
 .site-footer { background: var(--ps-moss-green); color: var(--ps-bg); padding: 40px 0; font-size: 14px; }

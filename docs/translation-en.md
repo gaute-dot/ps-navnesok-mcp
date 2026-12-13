@@ -15,13 +15,14 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 | 0.1 | Name of the service in English | **Keep «Navnesøk» as the brand name, with the subtitle "name search"** · translate to "Name Search" |
 | 0.2 | Language switch label | **«English» on Norwegian pages, «Norsk» on English pages**, top right in the header · a globe icon with both |
 | 0.3 | Register names | **English name at first mention, then the short form**: "the Norwegian Industrial Property Office (Patentstyret)", "the Central Coordinating Register for Legal Entities (Enhetsregisteret)", "Brønnøysund Register Centre". After that: "Patentstyret", "Enhetsregisteret". · Use only the Norwegian names |
-| 0.4 | Draft list of goods and services («Utkast til vare- og tjenestefortegnelse») and the terms from the official class list | **Stay in Norwegian.** The terms come from Patentstyret's Norwegian edition of the Nice list, and the application in Altinn is filed in Norwegian. The English page explains this in one line. · Fetch WIPO's English Nice list as well (more work, and the terms would then not match the Norwegian application) |
+| 0.4 | Draft list of goods and services («Utkast til vare- og tjenestefortegnelse») and the terms from the official class list (the class headings themselves use WIPO's English text, see section 5) | **Stay in Norwegian.** The terms come from Patentstyret's Norwegian edition of the Nice list, and the application in Altinn is filed in Norwegian. The English page explains this in one line. · Fetch WIPO's English Nice list as well (more work, and the terms would then not match the Norwegian application) |
 | 0.5 | Class suggestions from an English description | Without the extended assessment, suggestions are found by matching words in the description against the Norwegian class list, so an English description finds few or no classes. **Proposal: on English pages, always use the extended assessment for class suggestions (it understands English), and tell the visitor to choose classes manually when it is unavailable.** · Add an English keyword list (more work) |
 | 0.6 | Check for descriptive words (distinctiveness) | The rule-based check knows Norwegian words only. **Proposal: keep it as is, and add a line on English pages that English descriptive words are only assessed in the extended assessment.** Patentstyret also refuses English descriptive words, so the extended assessment is told to check both languages. |
-| 0.7 | Data from the registers | **Shown as the register gives it** (owner, company type, industry, municipality, Nice class headings). Only labels around it are translated. |
+| 0.7 | Data from the registers | **Shown as the register gives it** (owner, company type, industry, municipality). Only labels around it are translated. |
 | 0.8 | Assessment text and next steps written by the extended assessment | **Written in English on English pages** (an instruction to the assessment). |
 | 0.9 | Links to Patentstyret and Brreg | **Point to their English pages where these exist** (to be checked during implementation); otherwise the Norwegian page. |
 | 0.10 | Example name «Fjellbris» | **Keep it** (a Norwegian example fits a Norwegian register) · change to an English example |
+| 0.11 | How to show WIPO's class headings in chips, menus and the class list, where the Norwegian pages use short labels | **The official heading cut after its first part (up to the first semicolon), with the full heading on hover and in the class suggestions**, e.g. "25 · Clothing, footwear, headwear" and "35 · Advertising" · always the full heading · class number only |
 
 ---
 
@@ -85,7 +86,7 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 | Heading before extra classes | Vurder også: | Also consider: |
 | Source line | Vurdert forslag ut fra {Nice list}. Patentstyret avgjør klassifiseringen. | Assessed suggestion based on {Nice list}. Patentstyret decides the classification. |
 | Source line (rule-based) | Regelbasert forslag ut fra {Nice list}. Patentstyret avgjør klassifiseringen. | Rule-based suggestion based on {Nice list}. Patentstyret decides the classification. |
-| Name of the Nice list | Nice-klassifikasjonen, trettende utgave (versjon 2026.01.01), norsk utgave | the Nice Classification, 13th edition (version 2026.01.01), Norwegian edition |
+| Name of the Nice list | Nice-klassifikasjonen, trettende utgave (versjon 2026.01.01), norsk utgave | the Nice Classification, 13th edition (version 2026.01.01), Norwegian edition by Patentstyret; English class headings from WIPO |
 | None found | Fant ingen klasser for beskrivelsen. Prøv å nevne konkrete varer eller tjenester. | No classes found for the description. Try naming specific goods or services. |
 | Screen reader status | Fant forslag til {n} klasser. Klassene er listet under. | Found suggestions for {n} classes. They are listed below. |
 | Screen reader status | Fant ingen klasser for beskrivelsen. | No classes found for the description. |
@@ -106,57 +107,59 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 | Error | Klasseforslaget feilet. / Klasseforslaget feilet. Prøv igjen. | The class suggestion failed. / The class suggestion failed. Try again. |
 | Quota notice | Dagens kvote for utvidede klasseforslag er brukt opp. Forslagene er regelbaserte. | Today's quota for extended class suggestions is used up. The suggestions are rule-based. |
 
-## 5. Short class names (used in lists and chips)
+## 5. Class names (official WIPO headings, not translated)
 
-| Class | Norwegian | English |
+The English column is the official class heading from WIPO, copied word for word from the Nice Classification, 13th edition, version 2026 (in force 1 January 2026). Source: WIPO's download area, file `ncl-20260101-en-classification_texts-20250610.xml`, checked against WIPO's published MD5 checksums. These lines are not for proofreading; they are WIPO's text.
+
+The Norwegian column is the short label used on the Norwegian pages today. WIPO has no short labels, so the English pages need a decision (0.11).
+
+| Class | Norwegian short label (today) | Official WIPO heading (English) |
 |---|---|---|
-| 1 | Kjemikalier | Chemicals |
-| 2 | Maling og fargestoffer | Paints and dyes |
-| 3 | Kosmetikk og rengjøringsmidler | Cosmetics and cleaning products |
-| 4 | Oljer, smøremidler og brensel | Oils, lubricants and fuels |
-| 5 | Legemidler og kosttilskudd | Pharmaceuticals and dietary supplements |
-| 6 | Metaller og metallvarer | Metals and metal goods |
-| 7 | Maskiner og motorer | Machines and engines |
-| 8 | Håndverktøy og bestikk | Hand tools and cutlery |
-| 9 | Elektronikk og programvare | Electronics and software |
-| 10 | Medisinsk utstyr | Medical equipment |
-| 11 | Belysning, oppvarming og ventilasjon | Lighting, heating and ventilation |
-| 12 | Kjøretøyer | Vehicles |
-| 13 | Skytevåpen og fyrverkeri | Firearms and fireworks |
-| 14 | Smykker og ur | Jewellery and watches |
-| 15 | Musikkinstrumenter | Musical instruments |
-| 16 | Papir og trykksaker | Paper and printed matter |
-| 17 | Gummi, plast og isolasjon | Rubber, plastics and insulation |
-| 18 | Lær, vesker og bagasje | Leather, bags and luggage |
-| 19 | Byggematerialer, ikke av metall | Building materials, not of metal |
-| 20 | Møbler og interiør | Furniture and furnishings |
-| 21 | Kjøkken- og husholdningsartikler | Kitchen and household articles |
-| 22 | Tau, telt og seil | Ropes, tents and sails |
-| 23 | Garn og tråd | Yarns and threads |
-| 24 | Tekstiler og lintøy | Textiles and linen |
-| 25 | Klær og fottøy | Clothing and footwear |
-| 26 | Sytilbehør og pynt | Haberdashery and decorations |
-| 27 | Gulvbelegg og tapet | Floor coverings and wallpaper |
-| 28 | Leker, spill og sportsutstyr | Toys, games and sporting goods |
-| 29 | Kjøtt, fisk, meieri og ferdigmat | Meat, fish, dairy and prepared foods |
-| 30 | Kaffe, bakevarer og søtsaker | Coffee, baked goods and confectionery |
-| 31 | Landbruksprodukter, planter og dyrefôr | Agricultural products, plants and animal feed |
-| 32 | Øl og alkoholfrie drikker | Beer and non-alcoholic drinks |
-| 33 | Alkoholholdige drikker | Alcoholic drinks |
-| 34 | Tobakk og e-sigaretter | Tobacco and e-cigarettes |
-| 35 | Reklame, forretningstjenester og handel | Advertising, business services and retail |
-| 36 | Finans, forsikring og eiendom | Finance, insurance and real estate |
-| 37 | Bygg, reparasjon og installasjon | Construction, repair and installation |
-| 38 | Telekommunikasjon | Telecommunications |
-| 39 | Transport, lagring og reiser | Transport, storage and travel |
-| 40 | Bearbeiding av materialer og trykk | Treatment of materials and printing |
-| 41 | Utdanning, underholdning og sport | Education, entertainment and sport |
-| 42 | IT, programvare og forskning | IT, software and research |
-| 43 | Servering og overnatting | Food, drink and accommodation services |
-| 44 | Helse, skjønnhetspleie og landbrukstjenester | Health, beauty care and agricultural services |
-| 45 | Juridiske, sikkerhets- og personlige tjenester | Legal, security and personal services |
-
-The full official class headings stay in Norwegian (see 0.4).
+| 1 | Kjemikalier | Chemicals for use in industry, science and photography, as well as in agriculture, horticulture and forestry; unprocessed artificial resins, unprocessed plastics; fire extinguishing and fire prevention compositions; tempering and soldering preparations; substances for tanning animal skins and hides; adhesives for use in industry; compost, manures, fertilizers; biological preparations for use in industry and science. |
+| 2 | Maling og fargestoffer | Paints, varnishes, lacquers; preservatives against rust and against deterioration of wood; colorants, dyes; inks for printing, marking and engraving; raw natural resins; metals in foil and powder form for use in painting, decorating, printing and art. |
+| 3 | Kosmetikk og rengjøringsmidler | Non-medicated cosmetics and toiletry preparations; non-medicated dentifrices; perfumes; bleaching preparations and other substances for laundry use; cleaning, polishing and abrasive preparations. |
+| 4 | Oljer, smøremidler og brensel | Industrial oils and greases, wax; lubricants; dust absorbing, wetting and binding compositions; fuels and illuminants; candles and wicks for lighting. |
+| 5 | Legemidler og kosttilskudd | Pharmaceuticals, medical and veterinary preparations; sanitary preparations for medical purposes; dietetic food and substances adapted for medical or veterinary purposes, food for babies; dietary supplements for human beings and animals; adhesive plasters, materials for dressings; material for filling teeth, dental wax; disinfectants; preparations for destroying vermin; fungicides, herbicides. |
+| 6 | Metaller og metallvarer | Common metals and their alloys, ores; metal materials for building and construction; transportable buildings of metal; non-electric cables and wires of common metal; small items of metal hardware; metal containers for storage or transport; safes. |
+| 7 | Maskiner og motorer | Machines, machine tools, power-operated tools; motors and engines, except for land vehicles; machine coupling and transmission components, except for land vehicles; agricultural implements, other than hand-operated hand tools; incubators for eggs; automatic vending machines. |
+| 8 | Håndverktøy og bestikk | Hand-operated hand tools and implements; cutlery; side arms, except firearms; razors. |
+| 9 | Elektronikk og programvare | Scientific, research, navigation, surveying, photographic, cinematographic, audiovisual, optical, weighing, measuring, signalling, detecting, testing, inspecting, life-saving and teaching apparatus and instruments; apparatus and instruments for conducting, switching, transforming, accumulating, regulating or controlling the distribution or use of electricity; apparatus and instruments for recording, transmitting, reproducing or processing sound, images or data; recorded and downloadable multimedia files, computer software, blank digital or analogue recording and storage media; mechanisms for coin-operated apparatus; cash registers, calculating devices; computers and computer peripheral devices; diving suits, divers' masks, ear plugs for divers, nose clips for divers, gloves for divers, breathing apparatus for underwater swimming; fire-extinguishing apparatus. |
+| 10 | Medisinsk utstyr | Surgical, medical, dental and veterinary apparatus and instruments; artificial limbs, eyes and teeth; spectacles, contact lenses and sunglasses; orthopaedic articles; suture materials; therapeutic and assistive devices adapted for persons with disabilities; massage apparatus; apparatus, devices and articles for nursing infants; sexual activity apparatus, devices and articles. |
+| 11 | Belysning, oppvarming og ventilasjon | Apparatus and installations for lighting, heating, cooling, steam generating, cooking, drying, ventilating, water supply and sanitary purposes. |
+| 12 | Kjøretøyer | Vehicles; apparatus for locomotion by land, air or water. |
+| 13 | Skytevåpen og fyrverkeri | Firearms; ammunition and projectiles; explosives; fireworks. |
+| 14 | Smykker og ur | Precious metals and their alloys; jewellery, precious and semi-precious stones; horological and chronometric instruments. |
+| 15 | Musikkinstrumenter | Musical instruments; music stands and stands for musical instruments; conductors' batons. |
+| 16 | Papir og trykksaker | Paper and cardboard; printed matter; bookbinding material; photographs; stationery and office requisites, except furniture; adhesives for stationery or household purposes; drawing materials and materials for artists; paintbrushes; instructional and teaching materials; plastic sheets, films and bags for wrapping and packaging; printers' type, printing blocks. |
+| 17 | Gummi, plast og isolasjon | Unprocessed and semi-processed rubber, gutta-percha, gum, asbestos, mica and substitutes for all these materials; plastics and resins in extruded form for use in manufacture; packing, stopping and insulating materials; flexible pipes, tubes and hoses, not of metal. |
+| 18 | Lær, vesker og bagasje | Leather and imitations of leather; animal skins and hides; luggage and carrying bags; umbrellas and parasols; walking sticks; whips, harness and saddlery; collars, leashes and clothing for animals. |
+| 19 | Byggematerialer, ikke av metall | Materials, not of metal, for building and construction; rigid pipes, not of metal, for building; asphalt, pitch, tar and bitumen; transportable buildings, not of metal; monuments, not of metal. |
+| 20 | Møbler og interiør | Furniture, mirrors, picture frames; containers, not of metal, for storage or transport; unworked or semi-worked bone, horn, whalebone or mother-of-pearl; shells; meerschaum; yellow amber. |
+| 21 | Kjøkken- og husholdningsartikler | Household or kitchen utensils and containers; cookware and tableware, except forks, knives and spoons; combs and sponges; brushes, except paintbrushes; brush-making materials; articles for cleaning purposes; unworked or semi-worked glass, except building glass; glassware, porcelain and earthenware. |
+| 22 | Tau, telt og seil | Ropes and string; nets; tents and tarpaulins; awnings of textile or synthetic materials; sails; sacks for the transport and storage of materials in bulk; padding, cushioning and stuffing materials, except of paper, cardboard, rubber or plastics; raw fibrous textile materials and substitutes therefor. |
+| 23 | Garn og tråd | Yarns and threads for textile use. |
+| 24 | Tekstiler og lintøy | Textiles and substitutes for textiles; household linen; curtains of textile or plastic. |
+| 25 | Klær og fottøy | Clothing, footwear, headwear. |
+| 26 | Sytilbehør og pynt | Lace and embroidery, and haberdashery ribbons and bows; buttons, hooks and eyes, pins and needles; artificial flowers; hair decorations; false hair. |
+| 27 | Gulvbelegg og tapet | Carpets, rugs, mats and matting, linoleum and other materials for covering existing floors; wall hangings, not of textile. |
+| 28 | Leker, spill og sportsutstyr | Games, toys and playthings; video game apparatus; gymnastic and sporting articles; decorations for Christmas trees. |
+| 29 | Kjøtt, fisk, meieri og ferdigmat | Meat, fish, poultry and game; meat extracts for culinary purposes; preserved, frozen, dried and cooked fruits, vegetables and seaweeds; jellies, jams, compotes; eggs; milk, cheese, butter, yogurt and other milk products; oils and fats for food. |
+| 30 | Kaffe, bakevarer og søtsaker | Coffee, tea, cocoa and substitutes therefor; rice, pasta and noodles; tapioca and sago; flour and preparations made from cereals; bread, pastries and confectionery; chocolate; ice cream, sorbets and other edible ices; sugar, honey, treacle; yeast, baking-powder; salt, seasonings, spices, preserved herbs; vinegar, sauces and other condiments; ice (frozen water). |
+| 31 | Landbruksprodukter, planter og dyrefôr | Raw and unprocessed agricultural, aquacultural, horticultural and forestry products; raw and unprocessed grains and seeds; fresh fruits and vegetables, fresh herbs; natural plants and flowers; bulbs, seedlings and seeds for planting; live animals; foodstuffs and beverages for animals; malt. |
+| 32 | Øl og alkoholfrie drikker | Beers; non-alcoholic beverages; mineral and aerated waters; fruit beverages and fruit juices; syrups and other preparations for making non-alcoholic beverages. |
+| 33 | Alkoholholdige drikker | Alcoholic beverages, except beers; alcoholic preparations for making beverages. |
+| 34 | Tobakk og e-sigaretter | Tobacco and tobacco substitutes; cigarettes and cigars; electronic cigarettes and oral vaporizers for smokers; smokers' articles; matches. |
+| 35 | Reklame, forretningstjenester og handel | Advertising; business management, organization and administration; office functions. |
+| 36 | Finans, forsikring og eiendom | Financial, monetary and banking services; insurance services; real estate services. |
+| 37 | Bygg, reparasjon og installasjon | Construction services; installation and repair services; mining extraction, oil and gas drilling. |
+| 38 | Telekommunikasjon | Telecommunications services. |
+| 39 | Transport, lagring og reiser | Transport; packaging and storage of goods; travel arrangement. |
+| 40 | Bearbeiding av materialer og trykk | Treatment of materials; recycling of waste and trash; air purification and treatment of water; printing services; food and drink preservation. |
+| 41 | Utdanning, underholdning og sport | Education; providing of training; entertainment; sporting and cultural activities. |
+| 42 | IT, programvare og forskning | Scientific and technological services and research and design relating thereto; industrial analysis, industrial research and industrial design services; quality control and authentication services; design and development of computer hardware and software. |
+| 43 | Servering og overnatting | Services for providing food and drink; temporary accommodation. |
+| 44 | Helse, skjønnhetspleie og landbrukstjenester | Medical services; veterinary services; hygienic and beauty care for human beings or animals; agriculture, aquaculture, horticulture and forestry services. |
+| 45 | Juridiske, sikkerhets- og personlige tjenester | Legal services; security services for the physical protection of tangible property and individuals; dating services, online social networking services; funerary services; babysitting. |
 
 ## 6. Related classes (reasons shown in class suggestions)
 
@@ -515,11 +518,18 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 | Button | Slik forbereder du søknaden | How to prepare your application |
 | Copied text | Merketekst (ordmerke): {name} / Klasser: {list} / Varer og tjenester: / Klasse {n}: … / (velg varer og tjenester i søknaden) | **Stays in Norwegian**: it is pasted into the Norwegian form (see 0.4). |
 
-## 14. Disclaimer at the bottom of the results
+## 14. Disclaimer
 
-| Norwegian | English |
-|---|---|
-| Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket. | This search is for guidance only and does not replace a full clearance search or legal advice. Trademark rights can also arise through use without registration. EU trademarks do not apply in Norway, but international registrations designating Norway do, and they are included in the search. |
+Shown under the search form (before a search), next to the overall assessment, at the bottom of the results and in the PDF. The link goes to the application form in Altinn.
+
+| Where | Norwegian | English |
+|---|---|---|
+| With the extended assessment | **Vurderingen er laget automatisk med kunstig intelligens (KI).** Den er bare veiledende og ikke bindende. For en gyldig vurdering, ta kontakt med en profesjonell rådgiver, for eksempel en varemerkefullmektig, eller send en søknad om registrering til Patentstyret. | **This assessment was made automatically using artificial intelligence (AI).** It is for guidance only and is not binding. For a valid assessment, contact a professional adviser, such as a trademark attorney, or file an application for registration with Patentstyret. |
+| Rule-based only | **Vurderingen er laget automatisk ut fra faste regler.** (rest as above) | **This assessment was made automatically using fixed rules.** (rest as above) |
+| Front page, extended assessment chosen | **Vurderingen lages automatisk med kunstig intelligens (KI).** (rest as above) | **The assessment is made automatically using artificial intelligence (AI).** (rest as above) |
+| Front page, extended assessment off | **Vurderingen lages automatisk ut fra faste regler.** (rest as above) | **The assessment is made automatically using fixed rules.** (rest as above) |
+| Link text | send en søknad om registrering til Patentstyret | file an application for registration with Patentstyret |
+| Bottom of the results, after the disclaimer | Varemerkerett kan også oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som utpeker Norge, gjør det og er med i søket. | Trademark rights can also arise through use without registration. EU trademarks do not apply in Norway, but international registrations designating Norway do, and they are included in the search. |
 | Søket tok {s} s. | The search took {s} s. |
 | Resultatet er hentet fra et nylig identisk søk. | The result comes from a recent identical search. |
 
@@ -529,7 +539,8 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 |---|---|---|
 | File title | Navnesøk: {name} | Navnesøk: {name} |
 | File subject | Rapport fra navnesøk mot varemerker, foretaksnavn og domener | Name search report on trademarks, company names and domains |
-| Page footer | Navnesøk for «{name}», laget {date}. Veiledende, ikke juridisk rådgivning. / Side {n} | Name search for "{name}", created {date}. For guidance only, not legal advice. / Page {n} |
+| Page footer | Navnesøk for «{name}», laget {date}. Automatisk vurdering, bare veiledende og ikke bindende. / Side {n} | Name search for "{name}", created {date}. Automated assessment, for guidance only and not binding. / Page {n} |
+| Under the conclusion | (the disclaimer from section 14) / Søknadsskjema: {url} | (the disclaimer from section 14) / Application form: {url} |
 | Top line | Navnesøk – rapport | Navnesøk – report |
 | Field | Laget | Created |
 | Field | Søket gjort | Search run |
@@ -569,7 +580,7 @@ Company status comes from Enhetsregisteret (aktiv, konkurs, under avvikling, sle
 | Field | Søknadsgebyr / priser hentet {date} | Application fee / prices retrieved {date} |
 | Links | Søknadsskjema (Altinn) / Forbered søknaden | Application form (Altinn) / Prepare the application |
 | Heading | Om rapporten | About this report |
-| Text | (same as the disclaimer in section 14) | (same as section 14) |
+| Text | (the disclaimer and the bottom text from section 14) | (section 14) |
 | Text | Kilder: Patentstyrets varemerkeregister, Enhetsregisteret (Brønnøysundregistrene), Norid og RDAP for andre toppdomener. Registrene kan endre seg etter at søket ble gjort. | Sources: Patentstyret's trademark register, Enhetsregisteret (Brønnøysund Register Centre), Norid and RDAP for other top-level domains. The registers may change after the search was run. |
 | File name | navnesok-{name}.pdf | navnesok-{name}-en.pdf |
 | Dates | 13.12.2026 | 13 December 2026 |
