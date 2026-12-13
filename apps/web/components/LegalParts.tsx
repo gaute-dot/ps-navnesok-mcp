@@ -41,7 +41,7 @@ export function LegalParts({ state }: { state: SearchState }) {
           {relRisk && <span className={`tag tag--${relRisk}`}>{RISK_LABEL[relRisk]}</span>}
         </h3>
         <p>
-          {state.request?.niceClasses?.length ? t.clashWithClasses(state.request.niceClasses.join(", ")) : t.clashNoClasses}{" "}
+          {state.request?.niceClasses?.length ? t.clashWithClasses(state.request.niceClasses) : t.clashNoClasses}{" "}
           {t.seeBelow}
         </p>
       </div>

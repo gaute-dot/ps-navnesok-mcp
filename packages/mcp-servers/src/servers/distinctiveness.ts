@@ -161,7 +161,7 @@ const TEXT = {
     partDescriptive: (w: string, term: string) => `Part of \u201c${w}\u201d that describes the goods or services, cf. \u201c${term}\u201d.`,
     partWeak: (w: string, issue: DistinctivenessIssue) =>
       `Part of \u201c${w}\u201d that is not distinctive (a ${issue === "laudatory" ? "laudatory" : issue === "geographic" ? "geographical" : "generic"} word).`,
-    forClasses: (c: number[]) => `for class ${c.join(", ")}`,
+    forClasses: (c: number[]) => `for ${c.length === 1 ? "class" : "classes"} ${c.join(", ")}`,
     noClasses: "without chosen classes",
     high: (ct: string) =>
       `The name appears to lack distinctiveness ${ct}: it consists only of words that describe, praise or are generic. Such names are normally refused registration.`,

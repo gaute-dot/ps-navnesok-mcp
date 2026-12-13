@@ -6,7 +6,7 @@ import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/le
 import { classLabel, classRelationLabel } from "@navnesok/core/nice";
 import type { Lang } from "@navnesok/core/i18n";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
-import { companyStatusLabel, disclaimerText, labelsFor, RISK_ORDER, ruleText, SOURCE_NAMES as SOURCE_NAME, statusLabel } from "@navnesok/core/labels";
+import { classesText, companyStatusLabel, disclaimerText, labelsFor, RISK_ORDER, ruleText, SOURCE_NAMES as SOURCE_NAME, statusLabel } from "@navnesok/core/labels";
 import type { Analysis, ConflictFactors } from "./types";
 
 /**
@@ -489,7 +489,7 @@ export async function buildReport(data: ReportData, now = new Date(), lang: Lang
         statusLabel(h.status, lang),
         ids,
         h.owner && `${en ? "owner" : "eier"}: ${h.owner}`,
-        h.classes.length && `${en ? "class" : "klasse"} ${h.classes.join(", ")}`,
+        h.classes.length && classesText(h.classes, lang),
         h.international && (en ? "international registration" : "internasjonal registrering"),
       ]
         .filter(Boolean)

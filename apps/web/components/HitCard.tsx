@@ -52,7 +52,7 @@ export function HitCard({
           <ul className="facts">
             <li>{MATCH_LABEL[tm.similarity.kind]}</li>
             {tm.status && <li>{t.status}: {statusLabel(tm.status, lang)}</li>}
-            {tm.classes.length > 0 && <li>{t.classes(tm.classes.join(", "))}</li>}
+            {tm.classes.length > 0 && <li>{t.classes(tm.classes)}</li>}
             {tm.owner && <li>{t.owner}: {tm.owner}</li>}
             {tm.applicationNumber && <li>{t.applicationNo} {tm.applicationNumber}</li>}
           </ul>
