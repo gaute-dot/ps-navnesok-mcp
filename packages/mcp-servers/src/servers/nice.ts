@@ -39,13 +39,44 @@ const STOPWORDS = new Set(
   ).split(" "),
 );
 
-/** Små bokstaver, bare bokstaver og tall, æøå beholdes. */
+/**
+ * Små bokstaver, bare bokstaver og tall. Aksenter fjernes (kafé → kafe, crème → creme),
+ * men æ, ø og å beholdes, siden de er egne bokstaver på norsk.
+ */
 function tokens(s: string): string[] {
   return s
     .toLowerCase()
+    .normalize("NFD")
+    .replace(/(?!\u030a)[\u0300-\u036f]/g, "")
     .normalize("NFC")
-    .split(/[^a-z0-9æøåäöüé]+/)
+    .split(/[^a-z0-9æøå]+/)
     .filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+}
+
+/** Endelser som gjør et ord til en virksomhet eller tjeneste: «kafétjenester», «kafédrift». */
+const SERVICE_SUFFIXES = ["tjenester", "tjeneste", "virksomheter", "virksomhet", "drift"];
+
+/**
+ * Formene ett søkeord kan treffe listen med: ordet selv, «café» stavet norsk (kafé),
+ * og første del når ordet slutter på en tjenesteendelse.
+ */
+function variants(word: string): string[] {
+  const out = new Set([word]);
+  if (word.startsWith("cafe")) out.add(`kafe${word.slice(4)}`);
+  for (const w of [...out]) {
+    const suffix = SERVICE_SUFFIXES.find((x) => w.endsWith(x) && w.length - x.length >= 3);
+    if (suffix) out.add(w.slice(0, -suffix.length));
+  }
+  return [...out];
+}
+
+/**
+ * Om et søkeord treffer et ord i en betegnelse. Som `wordsMatch`, og i tillegg når søkeordet
+ * er første del av et sammensatt ord i listen («restaurant» i «restauranttjenester»).
+ * Bare for søk i listen: særpregssjekken bruker den strengere `wordsMatch`.
+ */
+function termMatch(q: string, w: string): boolean {
+  return wordsMatch(q, w) || (q.length >= 5 && w.length > q.length && w.startsWith(q));
 }
 
 const INDEX = TERMS.map((t) => ({ t, words: tokens(t.term) }));
@@ -60,19 +91,21 @@ export function wordsMatch(q: string, w: string): boolean {
   const [short, long] = q.length <= w.length ? [q, w] : [w, q];
   if (short.length < 4) return false;
   if (long.startsWith(short) && long.length - short.length <= 3) return true;
-  return short.length >= 5 && long.endsWith(short);
+  // Siste del av et sammensatt ord. Første del må være et ord på minst tre bokstaver,
+  // så «servering» ikke treffer «reservering».
+  return short.length >= 5 && long.length - short.length >= 3 && long.endsWith(short);
 }
 
 /** Søker i varene og tjenestene. Treff der flere av søkeordene finnes, rangeres først. */
 export function searchTerms(query: string, opts: { classes?: number[]; limit?: number } = {}): NiceTerm[] {
-  const q = [...new Set(tokens(query))];
+  const q = [...new Set(tokens(query))].map(variants);
   if (!q.length) return [];
   const only = opts.classes?.length ? new Set(opts.classes) : undefined;
   const scored: { t: NiceTerm; score: number }[] = [];
   for (const { t, words } of INDEX) {
     if (only && !only.has(t.class)) continue;
     let hits = 0;
-    for (const qw of q) if (words.some((w) => wordsMatch(qw, w))) hits += 1;
+    for (const forms of q) if (words.some((w) => forms.some((f) => termMatch(f, w)))) hits += 1;
     if (!hits) continue;
     // Andel av søkeordene som traff, litt foretrukket korte, presise betegnelser.
     const score = hits / q.length + hits / Math.max(words.length, 1) / 4;

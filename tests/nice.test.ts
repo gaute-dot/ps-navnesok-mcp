@@ -83,10 +83,19 @@ describe("søk i varer og tjenester", () => {
     expect(wordsMatch("veganiskrem", "iskrem")).toBe(true);
     expect(wordsMatch("is", "iskrem")).toBe(false);
     expect(wordsMatch("kaffe", "fremskaffelse")).toBe(false);
+    // Første del av et sammensatt ord må være et ord: «servering» er ikke en del av «reservering».
+    expect(wordsMatch("servering", "reservering")).toBe(false);
+    expect(wordsMatch("servering", "matservering")).toBe(true);
   });
   it("finner offisielle betegnelser", () => {
     expect(searchTerms("iskrem", { limit: 3 })[0]).toMatchObject({ class: 30, term: "iskrem" });
     expect(searchTerms("iskrem", { classes: [21] }).every((t) => t.class === 21)).toBe(true);
+  });
+
+  it("finner kafé og restaurant i klasse 43, med aksent, engelsk stavemåte og sammensatte ord", () => {
+    for (const q of ["kafé", "café", "kafe", "kafétjenester", "kafédrift", "drift av kafé"])
+      expect(searchTerms(q, { classes: [43], limit: 3 }).map((t) => t.term), q).toContain("kafeer");
+    expect(searchTerms("restaurant", { classes: [43], limit: 5 }).map((t) => t.term)).toContain("restauranttjenester");
     expect(findTerm(25, "T-SKJORTER")?.term).toBe("t-skjorter");
     expect(findTerm(25, "magiske sokker")).toBeUndefined();
   });

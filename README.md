@@ -171,6 +171,8 @@ The chosen classes are used in the search:
 
 The selected classes' terms form a **draft list of goods and services** that can be copied.
 
+**How terms are matched.** Words are compared without accents (kafé and café find «kafeer»), with inflected forms, and with parts of compound words: «kafétjenester» and «kafédrift» are read as «kafé», and «restaurant» finds «restauranttjenester». The end of a compound only counts when the first part is a word of at least three letters, so «servering» doesn't match «reservering». The distinctiveness check uses the same comparison without the compound-head rule, to stay strict.
+
 Class suggestions have their own daily AI quota per IP (the same size as for searches, `AI_SEARCHES_PER_IP_PER_DAY`), share the per-minute limit, and are cached like searches.
 
 **Updating the class data.** Patentstyret publishes a new edition every January. Update `NICE_PDF_URL` in `scripts/build-nice-data.ts`, then run:
@@ -241,6 +243,8 @@ The UI lists results from verdict down to detail. `apps/web/components/SearchApp
    - within a group: highest risk first, then most similar, then by name
 
    Hits in other classes are kept (collapsed) because a well-known mark can be protected outside its own classes, and because classes are only a rough grouping. Filters: "Bare aktive" (active only, on by default; off shows the "Ikke aktive" group) and "Skjul navn som er helt ulike" (hide completely different names).
+
+   **Risk in the list.** A hit that the extended assessment rated (and that appears under «Most important hits») shows the same risk, reason and factors in the list, so one hit never shows two risk levels. The other hits show their rule-based risk, and the line under the heading says which is which. Once the list's classes are changed, every hit is re-scored by the rules.
 
    **Working with the list:** classes can be added to or removed from the list without a new search, also when the search had none. The hits are then regrouped and their rule-based risk recalculated in the browser (`@navnesok/core/results`). A notice says that the overall verdict still applies to the classes in the search, with a button to search again with the new classes. The first search fetches trademarks in all classes (up to the hit limit), so adding classes afterwards doesn't leave out hits from those classes.
    **Mark type.** Each trademark card starts with the mark type next to «Varemerke»: Ordmerke, Figurmerke, Kombinert merke, Formmerke, Fargemerke, Lydmerke, Posisjonsmerke, Mønstermerke, Bevegelsesmerke, Multimediemerke, Hologrammerke or Annen merketype. The type is read from `markFeatureCategory` in Patentstyret's data (with `markFeatureDescription` as a fallback) in `markType()` in `packages/mcp-servers/src/servers/patentstyret.ts`. The status is shown in Norwegian (`statusLabel()` in `@navnesok/core/labels`), and the PDF uses the same words.

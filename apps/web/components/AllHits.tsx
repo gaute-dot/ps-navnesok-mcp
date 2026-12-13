@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { CompanyHit, TrademarkHit } from "@navnesok/core";
+import type { CompanyHit, RiskLevel, TrademarkHit } from "@navnesok/core";
+import type { ConflictFactors } from "@navnesok/engine";
 import { classLabel, NICE_CLASSES } from "@navnesok/core/nice";
 import { useLang, useT, type Dict } from "@/lib/i18n";
 import { groupHits, reassess, type HitGroup } from "@navnesok/core/results";
@@ -10,6 +11,9 @@ import { SourceNotice } from "./SourceStatus";
 import type { Hit, SearchState } from "./useSearch";
 
 type ListHit = Hit & (TrademarkHit | CompanyHit);
+
+/** Vurderingen av et treff fra den utvidede vurderingen, som under «Viktigste treff». */
+type Assessed = { risk: RiskLevel; reason: string; factors?: ConflictFactors };
 
 const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((c) => b.includes(c));
 const TABS = [
@@ -51,12 +55,24 @@ export function AllHits({
   const [classes, setClasses] = useState<number[]>(searchClasses);
   const changed = !sameSet(classes, searchClasses);
 
+  // Treffene den utvidede vurderingen har vurdert. De vises med samme risiko og begrunnelse som
+  // under «Viktigste treff», så samme treff ikke får to ulike risikonivåer på siden.
+  const assessed = useMemo(
+    () => new Map<string, Assessed>((state.analysis?.conflicts ?? []).map((c) => [c.hitId, { risk: c.risk as RiskLevel, reason: c.reason, factors: c.factors }])),
+    [state.analysis],
+  );
+
   const groups: HitGroup<ListHit>[] = useMemo(() => {
     const source: ListHit[] = tab === "patentstyret" ? trademarks : companies;
-    // Med klassene fra søket brukes vurderingen fra søket; med andre klasser vurderes treffene på nytt.
-    const list = changed ? source.map((h) => reassess(h, classes)) : source;
+    // Med klassene fra søket brukes vurderingen fra søket; med andre klasser vurderes alle treffene på nytt etter reglene.
+    const list = changed
+      ? source.map((h) => reassess(h, classes))
+      : source.map((h) => {
+          const a = assessed.get(h.id);
+          return a ? { ...h, risk: a.risk } : h;
+        });
     return groupHits(list, { classes, onlyActive, onlyRelevant, lang });
-  }, [tab, trademarks, companies, classes, changed, onlyActive, onlyRelevant, lang]);
+  }, [tab, trademarks, companies, classes, changed, onlyActive, onlyRelevant, lang, assessed]);
 
   const shown = groups.reduce((n, g) => n + g.hits.length, 0);
   const add = (c: number) => setClasses((cs) => (cs.includes(c) ? cs : [...cs, c].sort((a, b) => a - b)));
@@ -67,7 +83,9 @@ export function AllHits({
       <div className="section-head">
         <div>
           <h2 id="all-title">{t.allTitle}</h2>
-          <p>{t.allSub}</p>
+          <p>
+            {t.allSub} {state.analysis?.conflicts.length && !changed ? t.allRiskMixed : t.allRiskRules}
+          </p>
         </div>
       </div>
 
@@ -141,7 +159,7 @@ export function AllHits({
       <SourceNotice state={state} source={tab} />
       <div id="hits-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
         {shown ? (
-          groups.map((g) => <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} />)
+          groups.map((g) => <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} assessed={changed ? undefined : assessed} />)
         ) : (
           <p className="empty">{t.noneWithFilters}</p>
         )}
@@ -150,12 +168,30 @@ export function AllHits({
   );
 }
 
-function HitGroupView({ group, query, tab }: { group: HitGroup<ListHit>; query?: string; tab: "patentstyret" | "brreg" }) {
+function HitGroupView({
+  group,
+  query,
+  tab,
+  assessed,
+}: {
+  group: HitGroup<ListHit>;
+  query?: string;
+  tab: "patentstyret" | "brreg";
+  /** Vurderingene fra den utvidede vurderingen. Mangler når listen er vurdert på nytt med andre klasser. */
+  assessed?: Map<string, Assessed>;
+}) {
   const t = useT();
   const cards = (
     <div className="cards">
       {group.hits.map((h) => (
-        <HitCard key={h.id} hit={h} risk={h.risk} reason={h.similarity.reason} query={query} />
+        <HitCard
+          key={h.id}
+          hit={h}
+          risk={h.risk}
+          reason={assessed?.get(h.id)?.reason ?? h.similarity.reason}
+          factors={assessed?.get(h.id)?.factors}
+          query={query}
+        />
       ))}
     </div>
   );
