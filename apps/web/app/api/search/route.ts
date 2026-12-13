@@ -88,8 +88,8 @@ export async function POST(request: Request): Promise<Response> {
         recoverable: true,
         message:
           aiDenied === "global_quota"
-            ? "Dagens kvote for AI-vurderinger er brukt opp. Viser regelbasert vurdering."
-            : "Du har brukt opp dagens AI-vurderinger. Viser regelbasert vurdering.",
+            ? "Dagens kvote for utvidede vurderinger er brukt opp. Viser regelbasert vurdering."
+            : "Du har brukt opp dagens utvidede vurderinger. Viser regelbasert vurdering.",
       });
       req = { ...req, ai: false };
       // Et regelbasert svar på samme søk kan ligge i cachen.

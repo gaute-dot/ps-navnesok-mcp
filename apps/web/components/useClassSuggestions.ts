@@ -22,6 +22,8 @@ export const termsOf = (r: ClassResult): Record<number, string[]> =>
  */
 export function useClassSuggestions() {
   const [result, setResult] = useState<ClassResult | null>(null);
+  /** Beskrivelsen forslagene gjelder. Forslag til en eldre beskrivelse er utdaterte. */
+  const [resultFor, setResultFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +40,7 @@ export function useClassSuggestions() {
       const body = (await res.json()) as ClassResult & { error?: string };
       if (!res.ok) throw new Error(body.error ?? `Klasseforslaget feilet (${res.status})`);
       setResult(body);
+      setResultFor(description);
       return body;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Klasseforslaget feilet.");
@@ -49,10 +52,11 @@ export function useClassSuggestions() {
 
   const clear = useCallback(() => {
     setResult(null);
+    setResultFor(null);
     setError(null);
   }, []);
 
-  return { result, loading, error, suggest, clear };
+  return { result, resultFor, loading, error, suggest, clear };
 }
 
 export type ClassSuggestions = ReturnType<typeof useClassSuggestions>;

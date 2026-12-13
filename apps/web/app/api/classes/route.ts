@@ -75,7 +75,7 @@ export async function POST(request: Request): Promise<Response> {
     const quota = await takeAiQuota(store, cfg, ip, "cls:").catch(() => ({ ai: true as const }));
     if (!quota.ai) {
       ai = false;
-      notice = "Dagens kvote for AI-forslag er brukt opp. Forslagene er regelbaserte.";
+      notice = "Dagens kvote for utvidede klasseforslag er brukt opp. Forslagene er regelbaserte.";
       const ruleCached = await cached(false, notice);
       if (ruleCached) return ruleCached;
     }
@@ -101,7 +101,7 @@ export async function POST(request: Request): Promise<Response> {
       await store.set(key, JSON.stringify(publicResult), cfg.cacheTtlSeconds).catch(() => undefined);
     }
     return Response.json(
-      { ...publicResult, notice: notice ?? (result.aiError ? "AI-forslag var ikke tilgjengelig. Forslagene er regelbaserte." : undefined) },
+      { ...publicResult, notice: notice ?? (result.aiError ? "Utvidede klasseforslag var ikke tilgjengelige. Forslagene er regelbaserte." : undefined) },
       { headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "miss" } },
     );
   } catch (e) {

@@ -135,7 +135,7 @@ export function ClassPicker({
             </div>
           )}
           <p className="class-source">
-            {result.method === "ai" ? "Foreslått av AI" : "Regelbasert forslag (uten AI)"} ut fra {NICE_SOURCE.name}.
+            {result.method === "ai" ? "Vurdert forslag" : "Regelbasert forslag"} ut fra {NICE_SOURCE.name}.
             Patentstyret avgjør klassifiseringen.
           </p>
         </div>

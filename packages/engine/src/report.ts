@@ -390,7 +390,7 @@ export async function buildReport(data: ReportData, now = new Date()): Promise<U
     data.classes.length ? data.classes.map((c) => `${c}${niceClass(c) ? ` (${niceClass(c)!.label})` : ""}`).join(", ") : "ingen valgt",
   );
   if (data.description) w.field("Bruk", data.description);
-  w.field("Vurdering", data.analysis ? `AI-vurdering${data.model ? ` (${data.model})` : ""} og regelbasert analyse` : "Regelbasert analyse (uten AI)");
+  w.field("Vurdering", data.analysis ? "Utvidet vurdering og regelbasert analyse" : "Regelbasert analyse");
 
   // Konklusjon
   w.heading("Konklusjon");

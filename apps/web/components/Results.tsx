@@ -88,7 +88,7 @@ export function Results({
                 <p>{state.analysis.summary}</p>
                 {state.analysis.variantsSearched.length > 0 && (
                   <p className="meta">
-                    <strong>Varianter AI-en søkte på:</strong> {state.analysis.variantsSearched.join(", ")}
+                    <strong>Varianter vi søkte på:</strong> {state.analysis.variantsSearched.join(", ")}
                   </p>
                 )}
               </>
@@ -96,7 +96,7 @@ export function Results({
               <p>Søker etter stavevarianter og lydlike navn og vurderer treffene. Treffene fra første søk vises nedenfor.</p>
             ) : state.phase === "done" ? (
               <p>
-                Vurderingen er regelbasert (uten AI): den bygger på hvor likt navnet er registrerte varemerker og foretaksnavn,
+                Vurderingen er regelbasert: den bygger på hvor likt navnet er registrerte varemerker og foretaksnavn,
                 klassene og bransjene, og om rettighetene fortsatt er aktive.
               </p>
             ) : (
@@ -113,7 +113,7 @@ export function Results({
         <div className="section-head">
           <div>
             <h2 id="top-title">Viktigste treff</h2>
-            <p>{state.analysis ? "Valgt og begrunnet av AI-en, sortert etter risiko." : "Sortert etter risiko og likhet."}</p>
+            <p>{state.analysis ? "Valgt og begrunnet i vurderingen, sortert etter risiko." : "Sortert etter risiko og likhet."}</p>
           </div>
         </div>
         {top.length ? (
@@ -176,7 +176,6 @@ export function Results({
         Navnesøket er veiledende og erstatter ikke en full forundersøkelse eller juridisk rådgivning. Varemerkerett kan også
         oppstå ved innarbeidelse uten registrering. EU-varemerker gjelder ikke i Norge, men internasjonale registreringer som
         utpeker Norge, gjør det og er med i søket.
-        {state.model ? ` AI-vurderingen er laget med ${state.model}.` : ""}
         {state.durationMs ? ` Søket tok ${(state.durationMs / 1000).toFixed(1)} s.` : ""}
         {state.cached ? " Resultatet er hentet fra et nylig identisk søk." : ""}
       </p>

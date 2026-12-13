@@ -186,8 +186,10 @@ describe("F8: rå AI-feiltekst vises ikke", () => {
     });
     await hub.close();
     setDnsAvailableForTests(undefined);
-    const err = events.find((e) => e.type === "error" && e.message.includes("AI")) as { message: string };
-    expect(err.message).toBe("AI-analysen kunne ikke fullføres. Viser treff uten AI-vurdering.");
+    const err = events.find((e) => e.type === "error" && e.message.includes("utvidede")) as { message: string };
+    expect(err.message).toBe("Den utvidede vurderingen kunne ikke fullføres. Viser regelbasert vurdering.");
+    // Teksten brukeren ser, nevner ikke AI.
+    expect(events.filter((e) => e.type === "error" || e.type === "status").map((e) => JSON.stringify(e)).join(" ")).not.toMatch(/\bAI\b/);
     expect(JSON.stringify(events)).not.toMatch(/req_123|secret/);
     expect(summary.aiError).toBe("Error");
   });
