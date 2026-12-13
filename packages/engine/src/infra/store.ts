@@ -12,6 +12,10 @@ export interface KvStore {
   incr(key: string, ttlSeconds: number): Promise<number>;
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds: number): Promise<void>;
+  /** Øker flere tellere i samme hash (bruksstatistikk). Utløpstiden fornyes ved hver økning. */
+  hincr(key: string, fields: Record<string, number>, ttlSeconds: number): Promise<void>;
+  /** Leser flere hasher i én forespørsel. En hash som ikke finnes, gir et tomt objekt. */
+  hgetall(keys: string[]): Promise<Record<string, number>[]>;
 }
 
 export class MemoryStore implements KvStore {
@@ -64,6 +68,20 @@ export class MemoryStore implements KvStore {
     }
     this.data.set(key, { value, expires: Date.now() + ttlSeconds * 1000 });
   }
+
+  /** Statistikk holdes for seg, som tellerne. Én hash per dag, så den blir aldri stor. */
+  private hashes = new Map<string, { value: Record<string, number>; expires: number }>();
+
+  async hincr(key: string, fields: Record<string, number>, ttlSeconds: number): Promise<void> {
+    const e = this.live(this.hashes, key) ?? { value: {}, expires: 0 };
+    for (const [f, n] of Object.entries(fields)) e.value[f] = (e.value[f] ?? 0) + n;
+    e.expires = Date.now() + ttlSeconds * 1000;
+    this.hashes.set(key, e);
+  }
+
+  async hgetall(keys: string[]): Promise<Record<string, number>[]> {
+    return keys.map((k) => ({ ...(this.live(this.hashes, k)?.value ?? {}) }));
+  }
 }
 
 /** Upstash Redis over REST (ingen ekstra avhengigheter, fungerer i serverløse funksjoner). */
@@ -106,6 +124,23 @@ export class UpstashStore implements KvStore {
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
     await this.pipeline([["SET", key, value, "EX", ttlSeconds]]);
   }
+
+  async hincr(key: string, fields: Record<string, number>, ttlSeconds: number): Promise<void> {
+    const entries = Object.entries(fields).filter(([, n]) => n !== 0);
+    if (!entries.length) return;
+    await this.pipeline([...entries.map(([f, n]) => ["HINCRBY", key, f, n]), ["EXPIRE", key, ttlSeconds]]);
+  }
+
+  async hgetall(keys: string[]): Promise<Record<string, number>[]> {
+    if (!keys.length) return [];
+    const results = await this.pipeline(keys.map((k) => ["HGETALL", k]));
+    // Upstash svarer med en flat liste: [felt, verdi, felt, verdi, …].
+    return results.map((r) => {
+      const out: Record<string, number> = {};
+      if (Array.isArray(r)) for (let i = 0; i + 1 < r.length; i += 2) out[String(r[i])] = Number(r[i + 1]) || 0;
+      return out;
+    });
+  }
 }
 
 /**
@@ -139,6 +174,12 @@ export class FallbackStore implements KvStore {
   }
   set(key: string, value: string, ttl: number) {
     return this.run((s) => s.set(key, value, ttl));
+  }
+  hincr(key: string, fields: Record<string, number>, ttl: number) {
+    return this.run((s) => s.hincr(key, fields, ttl));
+  }
+  hgetall(keys: string[]) {
+    return this.run((s) => s.hgetall(keys));
   }
 }
 

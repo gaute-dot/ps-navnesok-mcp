@@ -32,7 +32,7 @@ export {
 } from "./classes";
 export { runToolLoop, DEFAULT_TOOL_CALLS_PER_TURN, DEFAULT_TOOL_CALLS_PER_RUN, type AgentOptions, type Effort } from "./toolLoop";
 export { buildReport, validateReport, reportSchema, makeSanitizer, ReportValidationError, type ReportData } from "./report";
-export { CLAUDE_MODELS, claudeModel, isClaudeModel, supportsServerFallback, type ClaudeModel } from "./models";
+export { CLAUDE_MODELS, claudeModel, estimateCostUsd, isClaudeModel, supportsServerFallback, type ClaudeModel, type TokenCounts } from "./models";
 export {
   PROVIDERS,
   providerConfig,

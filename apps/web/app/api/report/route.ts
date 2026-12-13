@@ -1,6 +1,7 @@
-import { ReportValidationError, buildReport, checkLimits, clientIp, guardConfigFromEnv, logSearch, validateReport } from "@navnesok/engine";
+import { ReportValidationError, buildReport, checkLimits, clientIp, guardConfigFromEnv, validateReport } from "@navnesok/engine";
 import { BodyTooLargeError, readTextLimited } from "@/lib/body";
 import { getStore } from "@/lib/store";
+import { track } from "@/lib/stats";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     data = validateReport(JSON.parse(raw));
   } catch (e) {
     const field = e instanceof ReportValidationError ? e.path : "json";
-    logSearch({ event: "report", outcome: "invalid", error: field });
+    track(store, { event: "report", outcome: "invalid", error: field });
     return Response.json({ error: `Rapporten kunne ikke lages: ugyldige data${field ? ` i «${field}»` : ""}.` }, { status: 400 });
   }
 
@@ -42,7 +43,7 @@ export async function POST(request: Request): Promise<Response> {
     decision = { allowed: true as const, ai: false };
   }
   if (!decision.allowed) {
-    logSearch({ event: "report", outcome: "rate_limited", store: store.kind });
+    track(store, { event: "report", outcome: "rate_limited", store: store.kind });
     return Response.json(
       { error: "For mange forespørsler på kort tid. Vent litt og prøv igjen." },
       { status: 429, headers: { "Retry-After": String(decision.retryAfterSeconds) } },
@@ -51,7 +52,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const pdf = await buildReport(data);
-    logSearch({ event: "report", outcome: "ok", durationMs: Date.now() - started, store: store.kind });
+    track(store, { event: "report", outcome: "ok", durationMs: Date.now() - started, store: store.kind });
     const file = `navnesok-${data.query.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rapport"}.pdf`;
     return new Response(Buffer.from(pdf), {
       headers: {
@@ -61,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       },
     });
   } catch (e) {
-    logSearch({ event: "report", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
+    track(store, { event: "report", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
     return Response.json({ error: "Rapporten kunne ikke lages. Prøv igjen." }, { status: 500 });
   }
 }

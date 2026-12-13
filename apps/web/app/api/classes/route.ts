@@ -3,7 +3,6 @@ import {
   classCacheKey,
   clientIp,
   guardConfigFromEnv,
-  logSearch,
   suggestClasses,
   takeAiQuota,
   validateClassRequest,
@@ -13,6 +12,7 @@ import {
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
+import { track } from "@/lib/stats";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,10 +36,10 @@ export async function POST(request: Request): Promise<Response> {
     req = validateClassRequest(await readJsonLimited(request, MAX_BODY));
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
-      logSearch({ event: "classes", outcome: "invalid", error: "too_large" });
+      track(store, { event: "classes", outcome: "invalid", error: "too_large" });
       return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
     }
-    logSearch({ event: "classes", outcome: "invalid" });
+    track(store, { event: "classes", outcome: "invalid" });
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }
 
@@ -48,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
   const model = run.label;
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
   if (!rate.allowed) {
-    logSearch({ event: "classes", outcome: "rate_limited", store: store.kind });
+    track(store, { event: "classes", outcome: "rate_limited", store: store.kind });
     return Response.json(
       { error: "For mange forespørsler på kort tid. Vent litt og prøv igjen." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
@@ -59,7 +59,7 @@ export async function POST(request: Request): Promise<Response> {
     if (cfg.cacheTtlSeconds <= 0) return null;
     const hit = await store.get(classCacheKey(req.description, ai, model)).catch(() => null);
     if (!hit) return null;
-    logSearch({ event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
+    track(store, { event: "classes", outcome: "cached", store: store.kind, durationMs: Date.now() - started });
     return Response.json({ ...(JSON.parse(hit) as ClassSuggestionResult), notice, cached: true }, {
       headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
     });
@@ -71,11 +71,13 @@ export async function POST(request: Request): Promise<Response> {
   if (fromCache) return fromCache;
 
   let notice: string | undefined;
+  let quotaDenied = false;
   if (ai && run.aiAvailable) {
     const quota = await takeAiQuota(store, cfg, ip, "cls:").catch(() => ({ ai: true as const }));
     if (!quota.ai) {
       ai = false;
       notice = "Dagens kvote for utvidede klasseforslag er brukt opp. Forslagene er regelbaserte.";
+      quotaDenied = true;
       const ruleCached = await cached(false, notice);
       if (ruleCached) return ruleCached;
     }
@@ -84,18 +86,19 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const result = await suggestClasses({ ...req, ai }, { signal: request.signal, model: run.model, provider: run.provider, aiAvailable: run.aiAvailable });
-    logSearch({
+    track(store, {
       event: "classes",
       outcome: "ok",
       durationMs: Date.now() - started,
       aiRequested: req.ai !== false,
       aiUsed: result.method === "ai",
       aiError: result.aiError,
+      aiDenied: quotaDenied ? "quota" : undefined,
       method: result.method,
       classCount: result.suggestions.length,
       usage: result.usage,
       store: store.kind,
-    });
+    }, model);
     const { usage: _usage, ...publicResult } = result;
     if (!result.aiError && cfg.cacheTtlSeconds > 0) {
       await store.set(key, JSON.stringify(publicResult), cfg.cacheTtlSeconds).catch(() => undefined);
@@ -105,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
       { headers: { "Cache-Control": "no-store", "X-Navnesok-Cache": "miss" } },
     );
   } catch (e) {
-    logSearch({ event: "classes", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
+    track(store, { event: "classes", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
     return Response.json({ error: "Klasseforslaget feilet. Prøv igjen." }, { status: 500 });
   }
 }

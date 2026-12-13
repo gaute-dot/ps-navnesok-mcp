@@ -13,6 +13,11 @@ type ListHit = Hit & (TrademarkHit | CompanyHit);
 const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((c) => b.includes(c));
 const classList = (cs: number[]) => (cs.length ? `klasse ${cs.join(", ")}` : "ingen klasser");
 
+const TABS = [
+  { id: "patentstyret", label: "Varemerker" },
+  { id: "brreg", label: "Foretaksnavn" },
+] as const;
+
 export function AllHits({
   state,
   trademarks,
@@ -27,6 +32,16 @@ export function AllHits({
 }) {
   const searchClasses = state.request?.niceClasses ?? [];
   const [tab, setTab] = useState<"patentstyret" | "brreg">("patentstyret");
+  /** Piltastene flytter mellom fanene (Home/End til første/siste), som i ARIA-mønsteret for faner. */
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next =
+      e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(TABS[next]!.id);
+    document.getElementById(`tab-${TABS[next]!.id}`)?.focus();
+  };
   const [onlyActive, setOnlyActive] = useState(true);
   const [onlyRelevant, setOnlyRelevant] = useState(true);
   // Klassene listen sorteres etter. Starter med klassene i søket og kan endres uten nytt søk.
@@ -57,7 +72,7 @@ export function AllHits({
         <span className="label">{tab === "brreg" ? "Bransjer vurdert mot klasse:" : "Klasser i listen:"}</span>
         {classes.length === 0 && <span className="hint">ingen (legg til klasser for å skille ut de relevante treffene)</span>}
         {classes.map((c) => (
-          <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title="Fjern klassen fra listen">
+          <button key={c} type="button" className="chip chip--on" onClick={() => remove(c)} title="Fjern klassen fra listen" aria-label={`Fjern klasse ${c}, ${niceClass(c)?.label ?? ""}, fra listen`}>
             {c} · {niceClass(c)?.label}{"\u00a0×"}
           </button>
         ))}
@@ -98,13 +113,21 @@ export function AllHits({
         </div>
       )}
 
-      <div className="tabs" role="tablist">
-        <button role="tab" type="button" aria-selected={tab === "patentstyret"} onClick={() => setTab("patentstyret")}>
-          Varemerker ({trademarks.length})
-        </button>
-        <button role="tab" type="button" aria-selected={tab === "brreg"} onClick={() => setTab("brreg")}>
-          Foretaksnavn ({companies.length})
-        </button>
+      <div className="tabs" role="tablist" aria-label="Treff per register" onKeyDown={onTabKey}>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            id={`tab-${t.id}`}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            aria-controls="hits-panel"
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label} ({t.id === "patentstyret" ? trademarks.length : companies.length})
+          </button>
+        ))}
       </div>
       <div className="toolbar">
         <label className="check">
@@ -117,15 +140,13 @@ export function AllHits({
         </label>
       </div>
       <SourceNotice state={state} source={tab} />
-      {shown ? (
-        <div role="tabpanel">
-          {groups.map((g) => (
-            <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} />
-          ))}
-        </div>
-      ) : (
-        <p className="empty">Ingen treff med disse filtrene.</p>
-      )}
+      <div id="hits-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
+        {shown ? (
+          groups.map((g) => <HitGroupView key={g.key} group={g} query={state.request?.query} tab={tab} />)
+        ) : (
+          <p className="empty">Ingen treff med disse filtrene.</p>
+        )}
+      </div>
     </section>
   );
 }

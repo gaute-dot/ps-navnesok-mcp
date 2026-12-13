@@ -76,7 +76,11 @@ npm run smoke -- "Fjellbris"   # real search from the command line
 BASE_URL=http://localhost:3000 ADMIN_PASSWORD=… npm run check:layout   # mobile layout check against a running app
 ```
 
-The layout check opens the front page, a results page and the admin page at 320 and 360 px wide. It fails if a page is wider than the screen, or if a form field has text under 16 px (iPhone zooms in on those). CI runs it after the build. It needs Chromium (`npx playwright install chromium`) and makes a real search without AI.
+```bash
+BASE_URL=http://localhost:3000 ADMIN_PASSWORD=… npm run check:a11y     # accessibility check (axe-core, WCAG 2.1 AA)
+```
+
+The layout check opens the front page, a results page and the admin page at 320 and 360 px wide. It fails if a page is wider than the screen, or if a form field has text under 16 px (iPhone zooms in on those). CI runs both checks after the build. It needs Chromium (`npx playwright install chromium`) and makes a real search without AI.
 
 Docker: `docker compose up --build`.
 
@@ -296,6 +300,49 @@ Besides Claude, any service that speaks the OpenAI-compatible format (`/chat/com
 - A chosen provider without a key or address gives the rule-based assessment, the same as Claude without a key.
 - **Local models only work when the app can reach the address.** A deployment on Vercel can't reach `localhost` on your own machine. Run the app locally (`npm run dev`), or expose the model server on an address the deployment can reach, and protect it.
 - Navnesøk is built and tested for Claude. Open models may follow the instructions and use the tools less well. The rule-based assessment still applies as a floor, so a known conflicting registration can't be talked down to low risk.
+
+### Usage
+
+The admin page's **Bruk** section shows the last 7, 30 or 90 days:
+- searches, and how many came from the cache
+- extended assessments, including how many failed or were stopped by the quota
+- class suggestions and PDF reports
+- refused requests
+- tokens per model, with an estimated cost
+
+| | |
+|---|---|
+| What is stored | Counters only, one Redis hash per day (Norwegian time). Search text, descriptions and IP addresses are never stored. |
+| Retention | Deleted automatically after 91 days |
+| Cost | An estimate from list prices: Claude Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50, Fable 5.2 $8/$40 per million tokens in/out. Cache reads cost $0.20, $0.10 and $0.20 per million for Opus, Sonnet and Fable. For Haiku it is set to $0.01, which is an assumption (10 % of the input price), not a published price. Cache writes cost 1.25 × the input price. The prices are in `packages/engine/src/models.ts` and need updating when Anthropic changes them. |
+| Other providers | Models from other providers are counted in tokens, without a cost |
+
+- The counter is written after the response is sent, so it doesn't slow down searches. A failed write is ignored.
+- Without Redis, the counters are kept in memory per server instance and are lost on restart.
+
+## Accessibility
+
+Target: WCAG 2.1 AA, which universell utforming requires for public services in Norway.
+
+**Automated:** `npm run check:a11y` runs axe-core against these pages, on mobile (360 px) and a large screen:
+- the front page, with class suggestions and «Kilder og vurdering» open
+- the results page, both tabs
+- the admin page
+
+CI runs it after every build.
+
+**By hand (December 2026):**
+- **Keyboard:** the first Tab gives «Hopp til hovedinnholdet». A search can be run from the keyboard alone. The result tabs follow the ARIA tab pattern: arrow keys, Home and End.
+- **Screen readers:** a status message announces «Søker i registrene …», then «Søket er ferdig. Samlet vurdering: … N treff …». The result itself isn't read aloud while it streams in.
+  - Class suggestions are announced as a count.
+  - Class chips are named «Fjern klasse 30, Kaffe …».
+  - Domains are a list, with the registrar as text.
+- **Contrast:**
+  - Status texts (progress, domains) use the dark shades. The brand greens and rust are used only for borders and dots.
+  - The admin page warns when chosen colours give too little contrast, including the domain status colours.
+- **Motion:** `prefers-reduced-motion` turns off animation and smooth scrolling.
+
+**Not tested:** real screen readers (VoiceOver, NVDA, TalkBack) and 400 % zoom in a desktop browser. Both should be done before an accessibility statement is published.
 
 ## Known limitations
 

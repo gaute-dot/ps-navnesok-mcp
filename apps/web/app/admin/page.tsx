@@ -9,6 +9,9 @@ export const metadata: Metadata = {
 export default function AdminPage() {
   return (
     <>
+      <a className="skip-link" href="#admin-main">
+        Hopp til hovedinnholdet
+      </a>
       <header className="site-header">
         <div className="container">
           <a href="/" className="wordmark">
@@ -19,7 +22,7 @@ export default function AdminPage() {
           </nav>
         </div>
       </header>
-      <main className="container admin">
+      <main id="admin-main" className="container admin" tabIndex={-1}>
         <h1>Admin</h1>
         <AdminPanel />
       </main>

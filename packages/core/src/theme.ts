@@ -78,6 +78,9 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; where: string; min: numbe
   { fg: "ps-dark-green", bg: "ps-light-green", where: "Lav risiko", min: 4.5 },
   { fg: "ps-black", bg: "ps-light-purple", where: "Merknader", min: 4.5 },
   { fg: "ps-grey-700", bg: "ps-bg", where: "Hjelpetekst", min: 4.5 },
+  { fg: "ps-dark-green", bg: "ps-white", where: "Ledig domene", min: 4.5 },
+  { fg: "ps-dark-rust", bg: "ps-white", where: "Opptatt domene", min: 4.5 },
+  { fg: "ps-grey-700", bg: "ps-white", where: "Ukjent domenestatus og hjelpetekst i kort", min: 4.5 },
 ];
 
 /** Fargene som gjelder: standard, overstyrt av det admin har lagret. */

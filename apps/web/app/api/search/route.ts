@@ -4,7 +4,6 @@ import {
   checkRate,
   clientIp,
   guardConfigFromEnv,
-  logSearch,
   runSearch,
   summaryToLog,
   takeAiQuota,
@@ -15,6 +14,7 @@ import {
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
 import { getStore } from "@/lib/store";
+import { track } from "@/lib/stats";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,10 +40,10 @@ export async function POST(request: Request): Promise<Response> {
     req = validateRequest(await readJsonLimited(request, MAX_BODY));
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
-      logSearch({ event: "search", outcome: "invalid", error: "too_large" });
+      track(store, { event: "search", outcome: "invalid", error: "too_large" });
       return Response.json({ error: "Forespørselen er for stor." }, { status: 413 });
     }
-    logSearch({ event: "search", outcome: "invalid" });
+    track(store, { event: "search", outcome: "invalid" });
     return Response.json({ error: e instanceof Error ? e.message : "Ugyldig forespørsel" }, { status: 400 });
   }
 
@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
   // 1. Minuttgrense (gjelder også svar fra cachen)
   const rate = await checkRate(store, cfg, ip).catch(() => ({ allowed: true as const }));
   if (!rate.allowed) {
-    logSearch({ event: "search", outcome: "rate_limited", store: store.kind });
+    track(store, { event: "search", outcome: "rate_limited", store: store.kind });
     return Response.json(
       { error: "For mange søk på kort tid. Vent litt og prøv igjen." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
@@ -66,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
     const hit = await store.get(cacheKey(r, r.ai !== false, model)).catch(() => null);
     if (!hit) return null;
     const events = (JSON.parse(hit) as SearchEvent[]).map((e) => (e.type === "done" ? { ...e, cached: true } : e));
-    logSearch({ event: "search", outcome: "cached", queryLength: r.query.length, aiRequested: r.ai !== false, store: store.kind });
+    track(store, { event: "search", outcome: "cached", queryLength: r.query.length, aiRequested: r.ai !== false, store: store.kind });
     return new Response(ndjson([...notices, ...events]), {
       headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Navnesok-Cache": "hit" },
     });
@@ -119,19 +119,19 @@ export async function POST(request: Request): Promise<Response> {
       notices.forEach(emit);
       try {
         const summary = await runSearch(req, emit, { signal: abort.signal, model: run.model, provider: run.provider, aiAvailable: run.aiAvailable });
-        logSearch({
+        await track(store, {
           event: "search",
           outcome: "ok",
           queryLength: req.query.length,
           aiDenied,
           store: store.kind,
           ...summaryToLog(summary),
-        });
+        }, model);
         if (summary.cacheable && cfg.cacheTtlSeconds > 0 && !abort.signal.aborted) {
           await store.set(key, JSON.stringify(cacheableEvents(recorded)), cfg.cacheTtlSeconds).catch(() => undefined);
         }
       } catch (e) {
-        logSearch({ event: "search", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
+        await track(store, { event: "search", outcome: "error", error: e instanceof Error ? e.name : "unknown", store: store.kind });
         emit({ type: "error", message: "Søket feilet uventet. Prøv igjen.", recoverable: false });
       } finally {
         try {

@@ -9,6 +9,8 @@ export interface ClaudeModel {
   note: string;
   priceIn: number;
   priceOut: number;
+  /** Lesing fra prompt-cachen, per million tokens. */
+  priceCacheRead: number;
   /** Støtter fallbacks: "default" (ny modell overtar hvis forespørselen avslås). */
   serverFallback: boolean;
 }
@@ -20,6 +22,7 @@ export const CLAUDE_MODELS: ClaudeModel[] = [
     note: "Standard. God juridisk vurdering til moderat pris.",
     priceIn: 4,
     priceOut: 20,
+    priceCacheRead: 0.2,
     serverFallback: true,
   },
   {
@@ -28,6 +31,7 @@ export const CLAUDE_MODELS: ClaudeModel[] = [
     note: "Raskere og halv pris. Litt mindre grundig i vanskelige vurderinger.",
     priceIn: 2,
     priceOut: 10,
+    priceCacheRead: 0.1,
     serverFallback: true,
   },
   {
@@ -36,6 +40,8 @@ export const CLAUDE_MODELS: ClaudeModel[] = [
     note: "Svært billig og rask. Egnet for klasseforslag, svakere på forvekslingsvurdering.",
     priceIn: 0.1,
     priceOut: 0.5,
+    // Antatt 10 % av inn-prisen; ikke en publisert pris.
+    priceCacheRead: 0.01,
     serverFallback: false,
   },
   {
@@ -44,6 +50,7 @@ export const CLAUDE_MODELS: ClaudeModel[] = [
     note: "Mest kapabel, men dobbel pris av Opus og lengre svartid.",
     priceIn: 8,
     priceOut: 40,
+    priceCacheRead: 0.2,
     serverFallback: true,
   },
 ];
@@ -66,4 +73,21 @@ export function supportsServerFallback(id: string): boolean {
   const known = claudeModel(id);
   if (known) return known.serverFallback;
   return !/haiku/.test(id);
+}
+
+export interface TokenCounts {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+/**
+ * Anslått kostnad i USD for en Claude-modell. Skriving til cachen regnes som 1,25 × inn-prisen.
+ * Gir undefined for modeller uten kjent pris (andre leverandører).
+ */
+export function estimateCostUsd(model: string, t: TokenCounts): number | undefined {
+  const m = claudeModel(model);
+  if (!m) return undefined;
+  return (t.input * m.priceIn + t.output * m.priceOut + t.cacheRead * m.priceCacheRead + t.cacheWrite * m.priceIn * 1.25) / 1_000_000;
 }
