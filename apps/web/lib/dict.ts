@@ -168,6 +168,8 @@ const nb = {
 
   allTitle: "Alle treff",
   allSub: "Treff fra både første søk og variantsøkene, gruppert etter klasse og status.",
+  allRiskMixed: "Treff som er med under «Viktigste treff», har samme vurdering her. De andre har risiko etter faste regler.",
+  allRiskRules: "Risikoen i listen er satt etter faste regler.",
   tabTrademarks: "Varemerker",
   tabCompanies: "Foretaksnavn",
   tabsLabel: "Treff per register",
@@ -389,6 +391,8 @@ const en: Dict = {
 
   allTitle: "All results",
   allSub: "Results from both the first search and the variant searches, grouped by class and status.",
+  allRiskMixed: "Results that are among “Most important results” have the same assessment here. The others have a risk set by fixed rules.",
+  allRiskRules: "The risk in the list is set by fixed rules.",
   tabTrademarks: "Trademarks",
   tabCompanies: "Company names",
   tabsLabel: "Results by register",
