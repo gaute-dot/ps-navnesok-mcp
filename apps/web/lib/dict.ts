@@ -122,6 +122,15 @@ const nb = {
   clashNoClasses:
     "Ingen klasser valgt: alle varemerker er vurdert som om de gjaldt de samme varene. Velg klasser for en sikrere vurdering.",
   seeBelow: "Se de viktigste treffene nedenfor.",
+  meaningsTitle: "Betyr navnet noe uheldig på andre språk?",
+  meaningsChecking: "Sjekker betydninger på 15 språk …",
+  meaningsFailed: "Språksjekken kunne ikke fullføres. Resten av vurderingen gjelder som vanlig.",
+  meaningsNeedsAi: "Språksjekken krever den utvidede vurderingen og er ikke gjort.",
+  meaningsNotRun: "Språksjekken ble ikke kjørt for dette søket. Søk på nytt for å få den med.",
+  meaningsChecked: (langs: string) =>
+    `Sjekket på ${langs}: banning og støtende ord, slang og uttrykk, negative assosiasjoner og uheldige tall eller tabuer.`,
+  meaningsCaveat:
+    "Sjekken bygger på KI-ens kunnskap om språkene, ikke på en ordbok, og kan både overse og feiltolke betydninger. Sjekk viktige markeder med noen som har språket som morsmål.",
   sourceStatus: "Kildestatus",
   sourceResponded: "svarte",
   sourceMore: "svarte, flere treff finnes",
@@ -346,6 +355,15 @@ const en: Dict = {
   clashWithClasses: (cs) => `Trademarks were assessed against ${classesText(cs, "en")}, companies against their industry.`,
   clashNoClasses: "No classes chosen: all trademarks were assessed as if they covered the same goods. Choose classes for a more reliable assessment.",
   seeBelow: "See the most important results below.",
+  meaningsTitle: "Does the name have unwanted meanings in other languages?",
+  meaningsChecking: "Checking meanings in 15 languages …",
+  meaningsFailed: "The language check could not be completed. The rest of the assessment applies as usual.",
+  meaningsNeedsAi: "The language check needs the extended assessment and has not been done.",
+  meaningsNotRun: "The language check was not run for this search. Search again to include it.",
+  meaningsChecked: (langs) =>
+    `Checked in ${langs}: swear words and offensive terms, slang and idioms, negative associations, and unlucky numbers or taboos.`,
+  meaningsCaveat:
+    "The check is based on the AI's knowledge of the languages, not on a dictionary, and can both miss and misread meanings. Check important markets with a native speaker.",
   sourceStatus: "Source status",
   sourceResponded: "responded",
   sourceMore: "responded, more results exist",

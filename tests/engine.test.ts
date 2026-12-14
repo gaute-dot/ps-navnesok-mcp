@@ -1,10 +1,25 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { McpHub, runSearch, validateRequest, type SearchEvent } from "@navnesok/engine";
+import { McpHub, MEANING_SYSTEM_PROMPT, meaningRisk, runSearch, validateRequest, type SearchEvent } from "@navnesok/engine";
 import { setDnsAvailableForTests } from "@navnesok/mcp-servers";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+const NO_MEANINGS = { risk: "none", summary: "Ingen uheldige betydninger funnet.", findings: [] };
+
+/**
+ * En Claude-klient der språksjekken (eget kall med egen systemprompt, parallelt med hovedvurderingen)
+ * får sitt eget svar, så `create` bare ser hovedvurderingens kall.
+ */
+function clientWith(create: (req: { system: string }) => unknown, meanings: unknown = NO_MEANINGS): Anthropic {
+  const routed = vi.fn(async (req: { system: string }) => {
+    if (req.system !== MEANING_SYSTEM_PROMPT) return create(req);
+    if (meanings instanceof Error) throw meanings;
+    return { model: "claude-opus-5-5", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(meanings) }] };
+  });
+  return { beta: { messages: { create: routed } } } as unknown as Anthropic;
 }
 
 /** Falske registre: Brreg finner ett foretak, Norid sier ledig, IANA har ingen RDAP-servere. */
@@ -109,7 +124,7 @@ describe("runSearch med AI (Claude-klienten er en stub)", () => {
         stop_reason: "end_turn",
         content: [{ type: "text", text: JSON.stringify(analysis) }],
       });
-    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const client = clientWith(create);
 
     const events: SearchEvent[] = [];
     await runSearch(validateRequest({ query: "Agentbris" }), (e) => events.push(e), {
@@ -145,7 +160,7 @@ describe("runSearch med AI (Claude-klienten er en stub)", () => {
 
   it("faller tilbake til treff uten AI når modellen feiler", async () => {
     const create = vi.fn().mockRejectedValue(new Error("boom"));
-    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const client = clientWith(create);
     const events: SearchEvent[] = [];
     await runSearch(validateRequest({ query: "Feilbris" }), (e) => events.push(e), { hub, aiAvailable: true, client });
     expect(events.find((e) => e.type === "error")).toMatchObject({ recoverable: true });
@@ -204,9 +219,69 @@ describe("SearchSummary", () => {
         },
       ],
     });
-    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const client = clientWith(create);
     const summary = await runSearch(validateRequest({ query: "Tokenbris" }), () => undefined, { hub, aiAvailable: true, client });
-    expect(summary.usage).toMatchObject({ turns: 1, inputTokens: 1000, outputTokens: 200, cacheReadTokens: 800 });
+    // To runder: hovedvurderingen og språksjekken (uten tokenbruk i stubben).
+    expect(summary.usage).toMatchObject({ turns: 2, inputTokens: 1000, outputTokens: 200, cacheReadTokens: 800 });
     expect(summary).toMatchObject({ aiUsed: true, aiError: undefined });
+  });
+});
+
+describe("språksjekken", () => {
+  const analysis = {
+    summary: "s",
+    relativeRisk: "low",
+    absoluteGrounds: { risk: "low", assessment: "a", findings: [] },
+    conflicts: [],
+    variantsSearched: [],
+    nextSteps: [],
+  };
+  const main = vi.fn(async () => ({ model: "claude-opus-5-5", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(analysis) }] }));
+
+  it("sender et eget event og påvirker ikke samlet risiko", async () => {
+    const meanings = {
+      risk: "low",
+      summary: "Betyr noe grovt på ett språk.",
+      findings: [{ language: "sv", form: "Testbris", meaning: "et grovt ord", category: "vulgar", severity: "high", confidence: "high" }],
+    };
+    const events: SearchEvent[] = [];
+    const summary = await runSearch(validateRequest({ query: "Testbris" }), (e) => events.push(e), {
+      hub,
+      aiAvailable: true,
+      client: clientWith(main, meanings),
+    });
+    const m = events.find((e) => e.type === "meanings");
+    // Risikoen regnes ut av funnene, ikke tatt fra modellen.
+    expect(m).toMatchObject({ meanings: { risk: "high", findings: [{ language: "sv" }] } });
+    expect(events.findIndex((e) => e.type === "meanings")).toBeLessThan(events.findIndex((e) => e.type === "done"));
+    expect(events.at(-1)).toMatchObject({ type: "done", overallRisk: "low" });
+    expect(summary.cacheable).toBe(true);
+  });
+
+  it("viser resten når språksjekken feiler, og cacher ikke resultatet", async () => {
+    const events: SearchEvent[] = [];
+    const summary = await runSearch(validateRequest({ query: "Feilsjekk" }), (e) => events.push(e), {
+      hub,
+      aiAvailable: true,
+      client: clientWith(main, new Error("boom")),
+    });
+    expect(events.find((e) => e.type === "meanings")).toEqual({ type: "meanings" });
+    expect(events.find((e) => e.type === "analysis")).toBeTruthy();
+    expect(summary).toMatchObject({ aiUsed: true, cacheable: false });
+  });
+
+  it("kjøres ikke uten AI", async () => {
+    const events: SearchEvent[] = [];
+    await runSearch(validateRequest({ query: "Utenai" }), (e) => events.push(e), { hub, aiAvailable: false });
+    expect(events.some((e) => e.type === "meanings")).toBe(false);
+  });
+
+  it("setter usikre funn ett nivå ned", () => {
+    const f = (severity: "high" | "medium" | "low", confidence: "high" | "medium" | "low") =>
+      ({ language: "en", form: "x", meaning: "y", category: "slang", severity, confidence }) as const;
+    expect(meaningRisk({ findings: [] })).toBe("none");
+    expect(meaningRisk({ findings: [f("high", "high")] })).toBe("high");
+    expect(meaningRisk({ findings: [f("high", "low")] })).toBe("medium");
+    expect(meaningRisk({ findings: [f("medium", "low"), f("low", "high")] })).toBe("low");
   });
 });

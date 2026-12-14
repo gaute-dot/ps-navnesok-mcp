@@ -41,6 +41,7 @@ export function ReportButton({ state, terms }: { state: SearchState; terms: Reco
           absoluteRisk: state.absoluteRisk ?? "none",
           absolute: state.absolute,
           analysis: state.analysis,
+          meanings: state.meanings ?? undefined,
           model: state.model,
           hits,
           errors: state.errors.slice(0, 20),

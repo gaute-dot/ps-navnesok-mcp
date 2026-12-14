@@ -22,6 +22,7 @@ tests/                   Vitest: matching, ST.97 parsing, mocked registers, agen
    - assesses likelihood of confusion for each relevant hit, factor by factor
    
    Every tool result also streams to the UI, tagged "Funnet av AI" (found by AI). The final answer is structured JSON (`output_config.format`). Server-side refusal fallback (`fallbacks: "default"`) is switched on. The site doesn't suggest new names.
+   **Language check, in parallel.** A second AI call, without tools, checks whether the name has unwanted meanings in other languages (see "Unwanted meanings in other languages"). It is shown as soon as it is ready and does not affect the overall risk.
 4. **Safety floor.** The AI can't rate the relative risk below "high" when an identical, active trademark exists in the same or a related class (or when no classes are given).
 
 The overall risk is the higher of the two parts: whether the name can be registered (absolute) and whether it clashes with earlier rights (relative).
@@ -229,6 +230,16 @@ npm run eval
 
 It reports accuracy, missed risk (rated lower than expected, the dangerous error) and false alarms. The test suite fails if any risk is missed or accuracy drops below 90 %. The 26 starter cases are **constructed examples** written to cover the rules, so passing them shows the model is consistent, not that it is right. The next step is to add real decisions from Patentstyret and KFIR (Klagenemnda for industrielle rettigheter), with the case number in `source`. The set covers only the rule-based model; the AI's assessments are not evaluated automatically yet.
 
+## Unwanted meanings in other languages
+
+Each AI search also checks whether the name, a part of it, or a word it sounds like has a meaning that could harm the reputation of whoever uses it. The check is in `packages/engine/src/meanings.ts`.
+
+- **Languages:** Norwegian, Swedish, Danish, Finnish, English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Arabic, Chinese and Japanese. The list is the same for every search (`MEANING_LANGS` in `@navnesok/core/labels`).
+- **What it looks for:** vulgar words, offensive terms and slurs, slang and idioms with a negative or comic meaning, negative associations (illness, death, failure, extremist, criminal, religious or political), and unlucky numbers or taboos (such as 4 in Chinese and Japanese). Both spelling and pronunciation count.
+- **Each finding** has a language, the form in Latin letters, the meaning, a category, a severity and a confidence. The rating is worked out from the findings: the highest severity, one level lower for uncertain findings.
+- **Separate rating.** It is shown as a third part under the verdict («Betyr navnet noe uheldig på andre språk?») and in section C of the PDF. It does not count in the overall risk, which is about registration and earlier rights. Names that are vulgar or offensive in Norwegian can be refused registration as contrary to public morality, and the main assessment covers that under absolute grounds.
+- **Limits.** No open data source covers slang across languages, so the check relies on the AI's knowledge of the languages. It can miss meanings or report ones that are not there, and the page says so. It needs the AI; without it, the part says the check has not been done. It runs in the same search and uses no extra quota, but it adds one AI call per search. If it fails, the rest of the result is shown as usual, and the result is not cached.
+
 ## How results are listed
 
 The UI lists results from verdict down to detail. `apps/web/components/SearchApp.tsx` holds the search form, and `Results.tsx` the result page, with one file per part (`HitCard`, `LegalParts`, `DomainGrid`, `AllHits`, `SourceStatus`). Labels for risk, factors and sources come from `@navnesok/core/labels`, so the page and the PDF always use the same words.
@@ -404,6 +415,7 @@ When a search is done, «Last ned rapport (PDF)» under the overall assessment d
 - the name, classes, intended use, time and whether AI was used
 - the conclusion, with absolute grounds (can the name be registered) and relative grounds (conflicts with earlier rights)
 - trademarks and company names with risk, with the reasoning and the factors behind each
+- unwanted meanings in other languages (section C), when the language check ran
 - domains, next steps and the «Klar til å søke?» content (mark text, terms, fee, links)
 - sources that didn't answer, so a report with missing data says so
 

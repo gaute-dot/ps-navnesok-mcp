@@ -333,6 +333,25 @@ The Norwegian column is the short label used on the Norwegian pages today. WIPO 
 | Error | Rapporten kunne ikke lages: ugyldige data i «{field}». | The report could not be created: invalid data in "{field}". |
 | Error | Rapportdataene er for store. | The report data is too large. |
 
+### Unwanted meanings in other languages (language check)
+
+Added after the English version was built. The AI writes the summary and the meanings in the page's language.
+
+| Where | Norwegian | English |
+|---|---|---|
+| Heading | Betyr navnet noe uheldig på andre språk? | Does the name have unwanted meanings in other languages? |
+| Rating | Høy risiko / Middels risiko / Lav risiko / Ingen funn | High risk / Medium risk / Low risk / Nothing found |
+| Category | Vulgært / Støtende / Slang eller uttrykk / Negativ assosiasjon / Uheldig eller tabu | Vulgar / Offensive / Slang or idiom / Negative association / Unlucky or taboo |
+| Confidence | sikkert / trolig / usikkert | certain / likely / uncertain |
+| Checking | Sjekker betydninger på 15 språk … | Checking meanings in 15 languages … |
+| Failed | Språksjekken kunne ikke fullføres. Resten av vurderingen gjelder som vanlig. | The language check could not be completed. The rest of the assessment applies as usual. |
+| Without AI | Språksjekken krever den utvidede vurderingen og er ikke gjort. | The language check needs the extended assessment and has not been done. |
+| Not run | Språksjekken ble ikke kjørt for dette søket. Søk på nytt for å få den med. | The language check was not run for this search. Search again to include it. |
+| What was checked | Sjekket på {språk}: banning og støtende ord, slang og uttrykk, negative assosiasjoner og uheldige tall eller tabuer. | Checked in {languages}: swear words and offensive terms, slang and idioms, negative associations, and unlucky numbers or taboos. |
+| Caveat | Sjekken bygger på KI-ens kunnskap om språkene, ikke på en ordbok, og kan både overse og feiltolke betydninger. Sjekk viktige markeder med noen som har språket som morsmål. | The check is based on the AI's knowledge of the languages, not on a dictionary, and can both miss and misread meanings. Check important markets with a native speaker. |
+| PDF heading | C. Uheldige betydninger på andre språk | C. Unwanted meanings in other languages |
+| PDF conclusion | Uheldige betydninger på andre språk (omdømme, teller ikke i samlet risiko) | Unwanted meanings in other languages (reputation, not part of the overall risk) |
+
 ## 10. Most important results and result cards
 
 | Where | Norwegian | English |

@@ -6,7 +6,16 @@ import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/le
 import { classLabel, classRelationLabel } from "@navnesok/core/nice";
 import type { Lang } from "@navnesok/core/i18n";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
-import { classesText, companyStatusLabel, disclaimerText, labelsFor, RISK_ORDER, ruleText, SOURCE_NAMES as SOURCE_NAME, statusLabel } from "@navnesok/core/labels";
+import {
+  classesText,
+  companyStatusLabel,
+  disclaimerText,
+  labelsFor,
+  MEANING_LANGS,
+  meaningLabels,
+  meaningLangList,
+  meaningLangName,
+  RISK_ORDER, ruleText, SOURCE_NAMES as SOURCE_NAME, statusLabel } from "@navnesok/core/labels";
 import type { Analysis, ConflictFactors } from "./types";
 
 /**
@@ -129,6 +138,22 @@ const analysis = z.object({
   nextSteps: list(cut(800), 15),
 });
 
+const meanings = z.object({
+  risk: z.enum(["high", "medium", "low", "none"]).catch("none"),
+  summary: cut(2000),
+  findings: list(
+    z.object({
+      language: z.enum(MEANING_LANGS),
+      form: cut(200),
+      meaning: cut(600),
+      category: z.enum(["vulgar", "offensive", "slang", "negative", "unlucky"]),
+      severity: z.enum(["high", "medium", "low"]),
+      confidence: z.enum(["high", "medium", "low"]),
+    }),
+    40,
+  ),
+});
+
 export const reportSchema = z.object({
   query: z.string().trim().min(2).max(120),
   description: optCut(2000),
@@ -148,6 +173,8 @@ export const reportSchema = z.object({
     .transform((v) => v ?? undefined)
     .catch(undefined),
   analysis: analysis.nullish().transform((v) => v ?? undefined).catch(undefined),
+  /** Språksjekken: uheldige betydninger på andre språk. */
+  meanings: meanings.nullish().transform((v) => v ?? undefined).catch(undefined),
   model: optCut(100),
   hits: list(z.discriminatedUnion("source", [trademark, company, domain]), 200),
   errors: list(cut(400), 20).optional(),
@@ -364,6 +391,7 @@ type DHit = ScoredHit & DomainHit;
 export async function buildReport(data: ReportData, now = new Date(), lang: Lang = "nb"): Promise<Uint8Array> {
   const en = lang === "en";
   const L = labelsFor(lang);
+  const ML = meaningLabels(lang);
   const q = (s: string) => (en ? `\u201c${s}\u201d` : `«${s}»`);
   const tr = (s: string) => ruleText(s, lang);
   const doc = await PDFDocument.create();
@@ -414,6 +442,12 @@ export async function buildReport(data: ReportData, now = new Date(), lang: Lang
   w.text(`${en ? "Application form" : "Søknadsskjema"}: ${FILING_LINKS.altinnForm}`, { size: 9, color: C.moss });
   w.field(en ? "Can the name be registered (absolute grounds)" : "Kan navnet registreres (absolutte hindre)", L.RISK_LABEL[data.absoluteRisk].toLowerCase());
   w.field(en ? "Conflict with earlier rights (relative grounds)" : "Konflikt med eldre rettigheter (relative hindre)", L.RISK_LABEL[data.relativeRisk].toLowerCase());
+  if (data.meanings) {
+    w.field(
+      en ? "Unwanted meanings in other languages (reputation, not part of the overall risk)" : "Uheldige betydninger på andre språk (omdømme, teller ikke i samlet risiko)",
+      ML.risk[data.meanings.risk].toLowerCase(),
+    );
+  }
   const down = (Object.entries(data.sources ?? {}) as [keyof typeof SOURCE_NAME, { ok: boolean }][])
     .filter(([, v]) => !v.ok)
     .map(([k]) => SOURCE_NAME[k]);
@@ -546,6 +580,22 @@ export async function buildReport(data: ReportData, now = new Date(), lang: Lang
     w.text(c?.reason ?? tr(h.similarity.reason), { gap: 2 });
   }
   if (companies.length > 20) w.text(en ? `… and ${companies.length - 20} more.` : `… og ${companies.length - 20} til.`, { color: C.muted });
+
+  // C. Språksjekken
+  if (data.meanings) {
+    w.heading(en ? "C. Unwanted meanings in other languages" : "C. Uheldige betydninger på andre språk");
+    w.text(data.meanings.summary);
+    const order = { high: 0, medium: 1, low: 2 } as const;
+    for (const f of [...data.meanings.findings].sort((a, b) => order[a.severity] - order[b.severity])) {
+      w.bullet(`${meaningLangName(f.language, lang, true)} – ${q(f.form)}: ${f.meaning} (${ML.category[f.category]}, ${ML.confidence[f.confidence]})`);
+    }
+    w.text(
+      en
+        ? `Checked in ${meaningLangList(lang)}. The check is based on the AI's knowledge of the languages, not on a dictionary, and can both miss and misread meanings. Check important markets with a native speaker.`
+        : `Sjekket på ${meaningLangList(lang)}. Sjekken bygger på KI-ens kunnskap om språkene, ikke på en ordbok, og kan både overse og feiltolke betydninger. Sjekk viktige markeder med noen som har språket som morsmål.`,
+      { size: 9, color: C.muted },
+    );
+  }
 
   // Domener
   const domains = hits.filter((h): h is DHit => h.source === "norid" || h.source === "domains");
