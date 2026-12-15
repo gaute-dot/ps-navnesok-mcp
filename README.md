@@ -172,7 +172,7 @@ The chosen classes are used in the search:
 
 The selected classes' terms form a **draft list of goods and services** that can be copied.
 
-**How terms are matched.** Words are compared without accents (kafé and café find «kafeer»), with inflected forms, and with parts of compound words: «kafétjenester» and «kafédrift» are read as «kafé», and «restaurant» finds «restauranttjenester». The end of a compound only counts when the first part is a word of at least three letters, so «servering» doesn't match «reservering». The distinctiveness check uses the same comparison without the compound-head rule, to stay strict.
+**How terms are matched.** Words are compared without accents (kafé and café find «kafeer»), with inflected forms, and with parts of compound words: «kafétjenester» and «kafédrift» are read as «kafé», and «restaurant» finds «restauranttjenester». The end of a compound only counts when the first part has at least three letters and no longer word from the list ends the compound, so «servering» matches «matservering» but not «reservering» or «hotellreservering». The distinctiveness check uses the same comparison without the compound-head rule, to stay strict.
 
 Class suggestions have their own daily AI quota per IP (the same size as for searches, `AI_SEARCHES_PER_IP_PER_DAY`), share the per-minute limit, and are cached like searches.
 
