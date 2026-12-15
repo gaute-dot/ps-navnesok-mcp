@@ -49,6 +49,7 @@ export function mapEnhet(e: BrregEnhet, subunit: boolean): CompanyHit {
     name: e.navn,
     orgnr: e.organisasjonsnummer,
     orgForm: e.organisasjonsform?.beskrivelse ?? e.organisasjonsform?.kode,
+    orgFormCode: e.organisasjonsform?.kode,
     municipality: addr?.kommune ?? addr?.poststed,
     industry: e.naeringskode1?.beskrivelse,
     industryCode: e.naeringskode1?.kode,

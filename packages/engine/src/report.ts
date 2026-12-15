@@ -6,6 +6,7 @@ import { signFactors, trademarkNotes, type FactorLevel } from "@navnesok/core/le
 import { classLabel, classRelationLabel } from "@navnesok/core/nice";
 import type { Lang } from "@navnesok/core/i18n";
 import { NORDIC_REGISTERS } from "@navnesok/core/nordic";
+import { industryEn, orgFormEn } from "@navnesok/core/sn";
 import {
   classesText,
   companyStatusLabel,
@@ -89,6 +90,7 @@ const company = z.object({
   name: cut(300),
   orgnr: cut(20),
   orgForm: optCut(40),
+  orgFormCode: optCut(10),
   municipality: optCut(100),
   industry: optCut(300),
   industryCode: optCut(20),
@@ -569,7 +571,8 @@ export async function buildReport(data: ReportData, now = new Date(), lang: Lang
       [
         `${en ? "org. no." : "org.nr."} ${h.orgnr}`,
         companyStatusLabel(h.status, lang),
-        h.industry,
+        (en && orgFormEn(h.orgFormCode, h.orgForm)) || h.orgForm,
+        (en && industryEn(h.industryCode, h.industry)) || h.industry,
         h.municipality,
         h.classRelation && `${en ? "industry" : "bransje"}: ${classRelationLabel(h.classRelation, lang).toLowerCase()}`,
       ]

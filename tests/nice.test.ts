@@ -86,6 +86,9 @@ describe("søk i varer og tjenester", () => {
     // Første del av et sammensatt ord må være et ord: «servering» er ikke en del av «reservering».
     expect(wordsMatch("servering", "reservering")).toBe(false);
     expect(wordsMatch("servering", "matservering")).toBe(true);
+    // Siste del er det lengste ordet fra listen: «hotellreservering» slutter på «reservering».
+    expect(wordsMatch("servering", "hotellreservering")).toBe(false);
+    expect(wordsMatch("iskrem", "veganiskrem")).toBe(true);
   });
   it("finner offisielle betegnelser", () => {
     expect(searchTerms("iskrem", { limit: 3 })[0]).toMatchObject({ class: 30, term: "iskrem" });
@@ -96,6 +99,7 @@ describe("søk i varer og tjenester", () => {
     for (const q of ["kafé", "café", "kafe", "kafétjenester", "kafédrift", "drift av kafé"])
       expect(searchTerms(q, { classes: [43], limit: 3 }).map((t) => t.term), q).toContain("kafeer");
     expect(searchTerms("restaurant", { classes: [43], limit: 5 }).map((t) => t.term)).toContain("restauranttjenester");
+    expect(searchTerms("servering av mat og drikke", { classes: [43] }).map((t) => t.term).join(" ")).not.toMatch(/reservering/);
     expect(findTerm(25, "T-SKJORTER")?.term).toBe("t-skjorter");
     expect(findTerm(25, "magiske sokker")).toBeUndefined();
   });

@@ -81,10 +81,23 @@ function termMatch(q: string, w: string): boolean {
 
 const INDEX = TERMS.map((t) => ({ t, words: tokens(t.term) }));
 
+/** Alle ordene i den offisielle listen. Brukes til å finne siste del av sammensatte ord. */
+const VOCAB = new Set(INDEX.flatMap((i) => i.words));
+
+/**
+ * Om `short` er siste del av det sammensatte ordet `long`. Siste del er det lengste ordet fra
+ * listen som `long` slutter på: «hotellreservering» slutter på «reservering», så «servering»
+ * er ikke siste del, mens «matservering» slutter på «servering».
+ */
+function isCompoundTail(short: string, long: string): boolean {
+  for (let i = 1; i < long.length - short.length; i++) if (VOCAB.has(long.slice(i))) return false;
+  return true;
+}
+
 /**
  * Om et ord i beskrivelsen og et ord i en betegnelse er «samme ord»:
  * likt, bøyd form (kaffe/kaffen, bakevare/bakevarer) eller siste del av et
- * sammensatt ord (iskrem/veganiskrem, klær/sportsklær).
+ * sammensatt ord på minst fem bokstaver (iskrem/veganiskrem, servering/matservering).
  */
 export function wordsMatch(q: string, w: string): boolean {
   if (q === w) return true;
@@ -92,8 +105,9 @@ export function wordsMatch(q: string, w: string): boolean {
   if (short.length < 4) return false;
   if (long.startsWith(short) && long.length - short.length <= 3) return true;
   // Siste del av et sammensatt ord. Første del må være et ord på minst tre bokstaver,
-  // så «servering» ikke treffer «reservering».
-  return short.length >= 5 && long.length - short.length >= 3 && long.endsWith(short);
+  // så «servering» ikke treffer «reservering», og ingen lengre ord fra listen kan være siste del,
+  // så «servering» heller ikke treffer «hotellreservering».
+  return short.length >= 5 && long.length - short.length >= 3 && long.endsWith(short) && isCompoundTail(short, long);
 }
 
 /** Søker i varene og tjenestene. Treff der flere av søkeordene finnes, rangeres først. */
