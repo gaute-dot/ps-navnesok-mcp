@@ -228,7 +228,29 @@ Further rules:
 npm run eval
 ```
 
-It reports accuracy, missed risk (rated lower than expected, the dangerous error) and false alarms. The test suite fails if any risk is missed or accuracy drops below 90 %. The 26 starter cases are **constructed examples** written to cover the rules, so passing them shows the model is consistent, not that it is right. The next step is to add real decisions from Patentstyret and KFIR (Klagenemnda for industrielle rettigheter), with the case number in `source`. The set covers only the rule-based model; the AI's assessments are not evaluated automatically yet.
+It reports accuracy, missed risk (rated lower than expected, the dangerous error) and false alarms. The test suite fails if any risk is missed or accuracy drops below 90 %. The 26 cases in this file are **constructed examples** written to cover the rules, so passing them shows the model is consistent, not that it is right.
+
+**Real decisions.** `tests/cases/kfir-cases.json` holds 23 real decisions from KFIR (Klagenemnda for industrielle rettigheter), word marks only, each with its case number and link in `source`:
+
+- 11 on earlier rights (6 with likelihood of confusion, 5 without) and 12 on distinctiveness (7 refused, 5 accepted).
+- A decision is yes or no, so these cases are graded as risk (medium or high) or no risk (low or none). `"grading": "binary"` in the file sets this.
+- Classes and earlier marks are taken from the full decisions. Where an earlier mark covers more classes, only the disputed ones are included.
+- They measure the models and don't fail the build.
+
+```bash
+npm run eval -- tests/cases/kfir-cases.json
+```
+
+On 15.12.2026 the rule-based model got 15 of 23 right. It missed 6 risks: 4 descriptive names (Rørhåndboka, Røros Tweed, Careplus, Rein) and 2 confusions where the earlier mark is part of the new name (FWR vs FWRD RENEW, GETFLIP vs FLIP). It also gave 2 false alarms (NIKO PURE, Båstadgruppen).
+
+**Evaluating the AI.** `npm run eval:ai` runs the same cases through the AI assessment. It uses the search's system prompt and answer format, without tools: the model sees only the case's earlier mark, or the name alone for distinctiveness. It prints each answer, the score, the rule-based model's score on the same cases, the tokens used and an estimated cost.
+
+```bash
+npm run eval:ai
+```
+
+- Each case is one call to Claude, so a run costs money. Try `--limit 3` first and read the estimated cost it prints. It needs `ant auth login` or `ANTHROPIC_API_KEY`, and doesn't run in CI.
+- `--limit 5` runs only the first five cases. `--model claude-haiku-5-5` tries another model. A path runs another file, such as `tests/cases/legal-cases.json`.
 
 ## Unwanted meanings in other languages
 

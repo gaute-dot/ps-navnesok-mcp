@@ -1,7 +1,7 @@
 export * from "./types";
 export { McpHub, remoteServersFromEnv, type HubTool, type RemoteServerConfig } from "./hub";
 export { runBaseline, runAbsoluteCheck, asSourceResult } from "./baseline";
-export { runAgent, SYSTEM_PROMPT, DEFAULT_MODEL, compactForModel } from "./agent";
+export { runAgent, assessGivenHits, SYSTEM_PROMPT, DEFAULT_MODEL, compactForModel } from "./agent";
 export { runSearch, getHub, aiConfigured, validateRequest, type EngineOptions } from "./search";
 export { emptyUsage } from "./agent";
 export { runMeaningCheck, meaningRisk, MEANING_SYSTEM_PROMPT } from "./meanings";

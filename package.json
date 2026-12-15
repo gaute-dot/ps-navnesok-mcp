@@ -20,6 +20,7 @@
     "nice:build": "tsx scripts/build-nice-data.ts",
     "ssb:build": "tsx scripts/build-ssb-names.ts",
     "eval": "tsx scripts/eval-legal.ts",
+    "eval:ai": "tsx scripts/eval-ai.ts",
     "check:layout": "node scripts/check-layout.mjs",
     "check:a11y": "node scripts/check-a11y.mjs"
   },

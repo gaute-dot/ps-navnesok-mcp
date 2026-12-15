@@ -1,0 +1,403 @@
+{
+  "about": "Reelle avgjørelser fra Klagenemnda for industrielle rettigheter (KFIR), hentet fra kfir.no 15.12.2026. Bare ordmerker. expected er «high» når KFIR fant forvekslingsfare eller at merket ikke kunne registreres, og «low» når merket kunne registreres. Avgjørelsene er ja/nei, så de vurderes binært: «medium» og «high» regnes som risiko, «low» og «none» som ingen risiko. Klasser og eldre merker er fra avgjørelsene; der et eldre merke dekker flere klasser, er bare de omstridte tatt med. Id-ene for eldre merker er registreringsnummeret der avgjørelsen oppgir det.",
+  "grading": "binary",
+  "cases": [
+    {
+      "id": "kfir-r01",
+      "kind": "relative",
+      "source": "KFIR VM 25/00066, https://kfir.no/avgj%C3%B8relser/varemerke/amazon-aurora",
+      "note": "Forvekslingsfare: det eldre merket AURORA er tatt opp i det nye, identiske tjenester",
+      "query": "AMAZON AURORA",
+      "classes": [
+        9,
+        35,
+        38,
+        42
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:aurora",
+        "name": "AURORA",
+        "active": true,
+        "classes": [
+          35,
+          42
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r02",
+      "kind": "relative",
+      "source": "KFIR VM 25/00089, https://kfir.no/avgj%C3%B8relser/varemerke/amazon-spark",
+      "note": "Forvekslingsfare med det eldre merket SPARK",
+      "query": "AMAZON SPARK",
+      "classes": [
+        9,
+        38,
+        42
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:spark",
+        "name": "SPARK",
+        "active": true,
+        "classes": [
+          9,
+          42
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r03",
+      "kind": "relative",
+      "source": "KFIR VM 26/00014, https://kfir.no/avgj%C3%B8relser/varemerke/fwr",
+      "note": "Forvekslingsfare med FWRD RENEW, identiske varer",
+      "query": "FWR",
+      "classes": [
+        25
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:326292",
+        "name": "FWRD RENEW",
+        "active": true,
+        "classes": [
+          25
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r04",
+      "kind": "relative",
+      "source": "KFIR VM 24/00099, https://kfir.no/avgj%C3%B8relser/varemerke/getflip",
+      "note": "Forvekslingsfare: det eldre merket FLIP er tatt opp i GETFLIP",
+      "query": "GETFLIP",
+      "classes": [
+        9,
+        38,
+        42
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:flip",
+        "name": "FLIP",
+        "active": true,
+        "classes": [
+          9,
+          42
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r05",
+      "kind": "relative",
+      "source": "KFIR VM 24/00105, https://kfir.no/avgj%C3%B8relser/varemerke/ticla",
+      "note": "Forvekslingsfare: ett bokstavs forskjell, identiske varer i klasse 33",
+      "query": "TICLA",
+      "classes": [
+        33
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:tipla",
+        "name": "TIPLA",
+        "active": true,
+        "classes": [
+          33
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r06",
+      "kind": "relative",
+      "source": "KFIR VM 26/00044, https://kfir.no/avgj%C3%B8relser/varemerke/pop-mart",
+      "note": "Forvekslingsfare: POP er dominerende, MART tilfører lite",
+      "query": "POP MART",
+      "classes": [
+        9,
+        14,
+        28,
+        35
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:1417862",
+        "name": "POP",
+        "active": true,
+        "classes": [
+          9,
+          28
+        ]
+      },
+      "expected": "high"
+    },
+    {
+      "id": "kfir-r07",
+      "kind": "relative",
+      "source": "KFIR VM 24/00103, https://kfir.no/avgj%C3%B8relser/varemerke/adextin",
+      "note": "Ikke forvekslingsfare til tross for identiske varer: tilstrekkelige forskjeller",
+      "query": "ADEXTIN",
+      "classes": [
+        5
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:1053449",
+        "name": "Attentin",
+        "active": true,
+        "classes": [
+          5
+        ]
+      },
+      "expected": "low"
+    },
+    {
+      "id": "kfir-r08",
+      "kind": "relative",
+      "source": "KFIR VM 24/00058, https://kfir.no/avgj%C3%B8relser/varemerke/niko-pure",
+      "note": "Ikke forvekslingsfare (dissens): NIKO tilfører klare forskjeller, PURE er svakt",
+      "query": "NIKO PURE",
+      "classes": [
+        9,
+        11,
+        42
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:1423289",
+        "name": "PURE",
+        "active": true,
+        "classes": [
+          9,
+          11
+        ]
+      },
+      "expected": "low"
+    },
+    {
+      "id": "kfir-r09",
+      "kind": "relative",
+      "source": "KFIR VM 25/00002, https://kfir.no/avgj%C3%B8relser/varemerke/twoday",
+      "note": "Ikke forvekslingsfare mellom TWODAY og DAYTWO: ulikt konseptuelt inntrykk",
+      "query": "TWODAY",
+      "classes": [
+        9,
+        35,
+        42
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:310279",
+        "name": "DAYTWO",
+        "active": true,
+        "classes": [
+          9,
+          35,
+          42
+        ]
+      },
+      "expected": "low"
+    },
+    {
+      "id": "kfir-r10",
+      "kind": "relative",
+      "source": "KFIR VM 24/00094, https://kfir.no/avgj%C3%B8relser/varemerke/stax-capital",
+      "note": "Ikke forvekslingsfare mellom STAX CAPITAL og STOXX",
+      "query": "STAX CAPITAL",
+      "classes": [
+        36
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:696866",
+        "name": "STOXX",
+        "active": true,
+        "classes": [
+          36
+        ]
+      },
+      "expected": "low"
+    },
+    {
+      "id": "kfir-r11",
+      "kind": "relative",
+      "source": "KFIR VM 24/00091, https://kfir.no/avgj%C3%B8relser/varemerke/elywhere",
+      "note": "Ikke forvekslingsfare: felleselementet EL er beskrivende",
+      "query": "ELYWHERE",
+      "classes": [
+        4,
+        9,
+        37
+      ],
+      "hit": {
+        "source": "patentstyret",
+        "id": "tm:319700",
+        "name": "ELAWAY",
+        "active": true,
+        "classes": [
+          9,
+          37
+        ]
+      },
+      "expected": "low"
+    },
+    {
+      "id": "kfir-a01",
+      "kind": "absolute",
+      "source": "KFIR VM 24/00073, https://kfir.no/avgj%C3%B8relser/varemerke/lette-hytter",
+      "note": "Beskrivende og uten særpreg",
+      "query": "Lette hytter",
+      "classes": [
+        6,
+        19,
+        37,
+        43
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a02",
+      "kind": "absolute",
+      "source": "KFIR VM 24/00041, https://kfir.no/avgj%C3%B8relser/varemerke/rorhandboka",
+      "note": "Beskrivende for et tidsskrift i rørleggerfaget",
+      "query": "Rørhåndboka",
+      "classes": [
+        16,
+        41
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a03",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00024, https://kfir.no/avgj%C3%B8relser/varemerke/saperiet",
+      "note": "Beskrivende for såper og produksjon av såpe",
+      "query": "Såperiet",
+      "classes": [
+        3,
+        40
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a04",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00028, https://kfir.no/avgj%C3%B8relser/varemerke/dataland",
+      "note": "Beskrivende og uten særpreg",
+      "query": "Dataland",
+      "classes": [
+        9,
+        35,
+        38,
+        42
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a05",
+      "kind": "absolute",
+      "source": "KFIR VM 24/00067, https://kfir.no/avgj%C3%B8relser/varemerke/roros-tweed",
+      "note": "Beskrivende: geografisk opprinnelse og varens art",
+      "query": "Røros Tweed",
+      "classes": [
+        24
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a06",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00017, https://kfir.no/avgj%C3%B8relser/varemerke/careplus",
+      "note": "Beskrivende for formål og kvalitet",
+      "query": "Careplus",
+      "classes": [
+        36,
+        44
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a07",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00070, https://kfir.no/avgj%C3%B8relser/varemerke/rein",
+      "note": "Beskrivende: oppfattes som «ren» energi for tjenestene",
+      "query": "Rein",
+      "classes": [
+        35,
+        36,
+        37,
+        39
+      ],
+      "expected": "high"
+    },
+    {
+      "id": "kfir-a08",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00066, https://kfir.no/avgj%C3%B8relser/varemerke/bastadgruppen",
+      "note": "Tilstrekkelig særpreg: BÅSTAD har iboende særpreg for varene",
+      "query": "Båstadgruppen",
+      "classes": [
+        9,
+        10,
+        25,
+        35
+      ],
+      "expected": "low"
+    },
+    {
+      "id": "kfir-a09",
+      "kind": "absolute",
+      "source": "KFIR VM 25/00054, https://kfir.no/avgj%C3%B8relser/varemerke/varres-mate",
+      "note": "Har det nødvendige særpreg",
+      "query": "Vårres Måte",
+      "classes": [
+        16,
+        30,
+        32,
+        41
+      ],
+      "expected": "low"
+    },
+    {
+      "id": "kfir-a10",
+      "kind": "absolute",
+      "source": "KFIR VM 26/00043, https://kfir.no/avgj%C3%B8relser/varemerke/happy-seasons",
+      "note": "Ikke beskrivende, registreringen opprettholdes",
+      "query": "Happy Seasons",
+      "classes": [
+        25,
+        35
+      ],
+      "expected": "low"
+    },
+    {
+      "id": "kfir-a11",
+      "kind": "absolute",
+      "source": "KFIR VM 25/00097, https://kfir.no/avgj%C3%B8relser/varemerke/feel-the-flow",
+      "note": "Har det nødvendige særpreg",
+      "query": "Feel the Flow",
+      "classes": [
+        16,
+        25,
+        41
+      ],
+      "expected": "low"
+    },
+    {
+      "id": "kfir-a12",
+      "kind": "absolute",
+      "source": "KFIR VM 24/00111, https://kfir.no/avgj%C3%B8relser/varemerke/finspace",
+      "note": "Ikke direkte beskrivende, tilstrekkelig særpreg",
+      "query": "Finspace",
+      "classes": [
+        42
+      ],
+      "expected": "low"
+    }
+  ]
+}
