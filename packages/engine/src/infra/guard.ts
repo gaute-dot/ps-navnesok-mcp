@@ -147,5 +147,5 @@ export function classCacheKey(description: string, aiEnabled: boolean, model?: s
 
 /** Hendelser som lagres i cachen (status- og verktøyhendelser er ikke nødvendige ved avspilling). */
 export function cacheableEvents(events: SearchEvent[]): SearchEvent[] {
-  return events.filter((e) => e.type === "source" || e.type === "absolute" || e.type === "analysis" || e.type === "done");
+  return events.filter((e) => e.type === "source" || e.type === "absolute" || e.type === "analysis" || e.type === "meanings" || e.type === "done");
 }

@@ -180,7 +180,10 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .legal-part { background: var(--ps-bg); padding: 14px 16px; }
 .legal-part h3 { font-size: 17px; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .legal-part p { margin: 0; font-size: 15px; }
+.legal-part p + p { margin-top: 8px; }
+.legal-part--wide { grid-column: 1 / -1; }
 .findings { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.legal-part p.hint { margin-top: 10px; font-size: 13px; color: var(--ps-grey-700); }
 .factors { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 14px; }
 .factors div { display: flex; gap: 4px; }
 .factors dt { color: var(--ps-grey-700); }

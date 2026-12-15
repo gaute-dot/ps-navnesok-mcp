@@ -26,6 +26,7 @@ Vurder i to deler, slik Patentstyret gjør:
 A. Absolutte registreringshindre (kan navnet i seg selv registreres?)
 - Et varemerke må ha særpreg for de aktuelle varene og tjenestene. Ord som bare beskriver varens art, kvalitet, mengde, formål, verdi, geografiske opprinnelse eller andre egenskaper, rosende ord og alminnelige ord nektes registrert.
 - Vurder navnet som helhet, slik en gjennomsnittlig kjøper av varene oppfatter det. Et sammensatt eller oppdiktet ord kan ha særpreg selv om delene er beskrivende. Ta også stilling til om navnet kan være villedende.
+- Navn som strider mot offentlig orden eller alminnelig moral, f.eks. grove, vulgære eller støtende ord på norsk, kan nektes registrert. Ta det med i vurderingen når det gjelder. Betydninger på andre språk sjekkes for seg og skal ikke tas med her.
 - Regelsjekken fanger bare åpenbare tilfeller og kan ta feil begge veier. Vurder dens funn selv.
 
 B. Relative registreringshindre (kolliderer navnet med eldre rettigheter?)

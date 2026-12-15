@@ -3,6 +3,7 @@ import { overallRisk, RISK_ORDER, scoreHit, type RiskLevel, type ScoredHit } fro
 import { emptyUsage, runAgent, type AgentOptions } from "./agent";
 import { runAbsoluteCheck, runBaseline } from "./baseline";
 import { McpHub, remoteServersFromEnv } from "./hub";
+import { runMeaningCheck } from "./meanings";
 import { ProviderHttpError } from "./providers";
 import type { Emit, SearchRequest, SearchSummary } from "./types";
 
@@ -102,6 +103,8 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
   const absoluteLevel = (r: "high" | "medium" | "low" | undefined): RiskLevel => (r === "high" || r === "medium" ? r : "none");
   let absoluteRisk: RiskLevel = absoluteLevel(absoluteRules?.risk);
   const usage = emptyUsage();
+  let meaningsDone: Promise<void> = Promise.resolve();
+  let meaningsFailed = false;
 
   if (req.ai !== false && !useAi) {
     emit({
@@ -115,6 +118,15 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
 
   if (useAi) {
     emit({ type: "status", phase: "ai", message: en ? "Searching for variants and assessing the results …" : "Søker etter varianter og vurderer treffene …" });
+    // Språksjekken går parallelt med hovedvurderingen og vises så snart den er ferdig.
+    // Den har egen vurdering og påvirker ikke samlet risiko. Feiler den, vises resten som vanlig.
+    meaningsDone = runMeaningCheck(hub, req, opts, usage).then(
+      ({ meanings, model }) => emit({ type: "meanings", meanings, model }),
+      () => {
+        meaningsFailed = true;
+        emit({ type: "meanings" });
+      },
+    );
     try {
       const { analysis, model } = await runAgent(hub, req, baseline, tap, opts, usage, absoluteRules);
       aiUsed = true;
@@ -150,6 +162,7 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
     }
   }
 
+  await meaningsDone;
   const durationMs = Date.now() - started;
   emit({ type: "status", phase: "done", message: en ? "Done" : "Ferdig" });
   const risk: RiskLevel = RISK_ORDER[absoluteRisk] > RISK_ORDER[relativeRisk] ? absoluteRisk : relativeRisk;
@@ -164,7 +177,7 @@ export async function runSearch(req: SearchRequest, emit: Emit, opts: EngineOpti
     absoluteRisk,
     sources,
     usage: usage.turns > 0 ? usage : undefined,
-    cacheable: !transientFailure && !aiError,
+    cacheable: !transientFailure && !aiError && !meaningsFailed,
   };
 }
 

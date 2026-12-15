@@ -4,7 +4,7 @@ import type { Lang } from "@navnesok/core/i18n";
 import { apiPath, DICT, type Dict } from "@/lib/i18n";
 import { useCallback, useRef, useState } from "react";
 import type { RiskLevel, ScoredHit } from "@navnesok/core";
-import type { AbsoluteAssessment, Analysis, SearchEvent, SearchRequest } from "@navnesok/engine";
+import type { AbsoluteAssessment, Analysis, MeaningCheck, SearchEvent, SearchRequest } from "@navnesok/engine";
 
 /** Et treff slik siden viser det: med hvilket søk som fant det. */
 export type Hit = ScoredHit & { via: "baseline" | "ai" };
@@ -28,6 +28,8 @@ export interface SearchState {
   analysis?: Analysis;
   /** Regelbasert særpregssjekk (absolutte hindre). */
   absolute?: AbsoluteAssessment;
+  /** Språksjekken. null: den feilet. Mangler: ikke ferdig eller ikke kjørt. */
+  meanings?: MeaningCheck | null;
   model?: string;
   overallRisk?: RiskLevel;
   relativeRisk?: RiskLevel;
@@ -81,6 +83,8 @@ function reduce(state: SearchState, e: SearchEvent, t: Dict): SearchState {
       return { ...state, absolute: e.assessment };
     case "analysis":
       return { ...state, analysis: e.analysis, model: e.model };
+    case "meanings":
+      return { ...state, meanings: e.meanings ?? null };
     case "error":
       return { ...state, errors: [...state.errors, e.message], phase: e.recoverable ? state.phase : "error" };
     case "done":

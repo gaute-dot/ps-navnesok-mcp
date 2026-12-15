@@ -317,3 +317,64 @@ export function ruleText(text: string, lang: Lang = "nb"): string {
   }
   return text;
 }
+
+/* ---------- Språksjekken: uheldige betydninger på andre språk ---------- */
+
+/** Språkene navnet sjekkes på, som ISO 639-1-koder. Samme liste i hvert søk. */
+export const MEANING_LANGS = ["no", "sv", "da", "fi", "en", "de", "fr", "es", "it", "pt", "nl", "pl", "ar", "zh", "ja"] as const;
+export type MeaningLang = (typeof MEANING_LANGS)[number];
+export type MeaningCategory = "vulgar" | "offensive" | "slang" | "negative" | "unlucky";
+export type MeaningLevel = "high" | "medium" | "low";
+
+const MEANING_LANG_NAME: Record<Lang, Record<MeaningLang, string>> = {
+  nb: {
+    no: "norsk", sv: "svensk", da: "dansk", fi: "finsk", en: "engelsk", de: "tysk", fr: "fransk", es: "spansk",
+    it: "italiensk", pt: "portugisisk", nl: "nederlandsk", pl: "polsk", ar: "arabisk", zh: "kinesisk", ja: "japansk",
+  },
+  en: {
+    no: "Norwegian", sv: "Swedish", da: "Danish", fi: "Finnish", en: "English", de: "German", fr: "French", es: "Spanish",
+    it: "Italian", pt: "Portuguese", nl: "Dutch", pl: "Polish", ar: "Arabic", zh: "Chinese", ja: "Japanese",
+  },
+};
+
+const MEANING_TEXT = {
+  nb: {
+    category: {
+      vulgar: "Vulgært",
+      offensive: "Støtende",
+      slang: "Slang eller uttrykk",
+      negative: "Negativ assosiasjon",
+      unlucky: "Uheldig eller tabu",
+    } as Record<MeaningCategory, string>,
+    risk: { high: "Høy risiko", medium: "Middels risiko", low: "Lav risiko", none: "Ingen funn" } as Record<MeaningLevel | "none", string>,
+    confidence: { high: "sikkert", medium: "trolig", low: "usikkert" } as Record<MeaningLevel, string>,
+  },
+  en: {
+    category: {
+      vulgar: "Vulgar",
+      offensive: "Offensive",
+      slang: "Slang or idiom",
+      negative: "Negative association",
+      unlucky: "Unlucky or taboo",
+    } as Record<MeaningCategory, string>,
+    risk: { high: "High risk", medium: "Medium risk", low: "Low risk", none: "Nothing found" } as Record<MeaningLevel | "none", string>,
+    confidence: { high: "certain", medium: "likely", low: "uncertain" } as Record<MeaningLevel, string>,
+  },
+};
+
+/** Navnet på et språk i språksjekken, med stor forbokstav når det står først. */
+export function meaningLangName(code: MeaningLang, lang: Lang = "nb", capital = false): string {
+  const name = MEANING_LANG_NAME[lang][code] ?? code;
+  return capital ? name[0]!.toUpperCase() + name.slice(1) : name;
+}
+
+/** Etikettene i språksjekken: kategori, samlet risiko og sikkerhet. */
+export function meaningLabels(lang: Lang = "nb") {
+  return MEANING_TEXT[lang];
+}
+
+/** Alle språkene som en lesbar liste, til teksten om hva som er sjekket. */
+export function meaningLangList(lang: Lang = "nb"): string {
+  const names = MEANING_LANGS.map((c) => meaningLangName(c, lang));
+  return `${names.slice(0, -1).join(", ")} ${lang === "en" ? "and" : "og"} ${names.at(-1)}`;
+}

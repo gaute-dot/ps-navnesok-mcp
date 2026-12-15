@@ -1,4 +1,5 @@
 import type { FactorLevel, GoodsSimilarity, Lang, MarkStrength, RiskLevel, ScoredHit, SourceId } from "@navnesok/core";
+import type { MeaningCategory, MeaningLang, MeaningLevel } from "@navnesok/core/labels";
 import type { AbsoluteAssessment, DistinctivenessIssue } from "@navnesok/mcp-servers";
 
 export type { AbsoluteAssessment };
@@ -56,6 +57,22 @@ export interface Analysis {
   nextSteps: string[];
 }
 
+/** Språksjekken: uheldige betydninger av navnet på andre språk. Egen vurdering, teller ikke i samlet risiko. */
+export interface MeaningCheck {
+  /** Regnet ut av funnene (se meaningRisk). */
+  risk: MeaningLevel | "none";
+  summary: string;
+  findings: {
+    language: MeaningLang;
+    /** Ordet eller delen av navnet det gjelder. */
+    form: string;
+    meaning: string;
+    category: MeaningCategory;
+    severity: MeaningLevel;
+    confidence: MeaningLevel;
+  }[];
+}
+
 export type SearchEvent =
   | { type: "status"; phase: "baseline" | "ai" | "done"; message: string }
   | {
@@ -75,6 +92,8 @@ export type SearchEvent =
   | { type: "tool"; tool: string; input: Record<string, unknown> }
   | { type: "absolute"; assessment: AbsoluteAssessment; via: "rules" }
   | { type: "analysis"; analysis: Analysis; model: string }
+  /** Språksjekken. Uten meanings: den ble ikke fullført. */
+  | { type: "meanings"; meanings?: MeaningCheck; model?: string }
   | { type: "error"; message: string; recoverable: boolean }
   | {
       type: "done";
