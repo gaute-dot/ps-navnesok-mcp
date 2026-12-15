@@ -15,6 +15,7 @@
     "./results": "./src/results.ts",
     "./theme": "./src/theme.ts",
     "./share": "./src/share.ts",
-    "./i18n": "./src/i18n.ts"
+    "./i18n": "./src/i18n.ts",
+    "./sn": "./src/sn/index.ts"
   }
 }

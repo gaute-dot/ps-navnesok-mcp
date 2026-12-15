@@ -75,6 +75,8 @@ export interface CompanyHit {
   name: string;
   orgnr: string;
   orgForm?: string;
+  /** Kode for organisasjonsformen i Enhetsregisteret (AS, ENK …). */
+  orgFormCode?: string;
   municipality?: string;
   industry?: string;
   industryCode?: string;

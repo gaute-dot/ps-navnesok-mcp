@@ -8,6 +8,7 @@ import { useLang, useT } from "@/lib/i18n";
 import { BRREG_HOSTS, PATENTSTYRET_HOSTS, safeHttpsUrl } from "@navnesok/core/url";
 import type { ConflictFactors } from "@navnesok/engine";
 import type { Hit } from "./useSearch";
+import { useSnNames } from "./useSnNames";
 
 export function HitCard({
   hit,
@@ -24,6 +25,7 @@ export function HitCard({
 }) {
   const lang = useLang();
   const t = useT();
+  const sn = useSnNames(lang);
   const { MATCH_LABEL, RISK_LABEL, MARK_TYPE_LABEL } = labelsFor(lang);
   const why = reason && (reason === hit.similarity.reason ? ruleText(reason, lang) : reason);
   const tag = (
@@ -96,9 +98,9 @@ export function HitCard({
           <ul className="facts">
             <li>{MATCH_LABEL[c.similarity.kind]}</li>
             <li>{t.orgNo}{"\u00a0"}{c.orgnr.replace(/(\d{3})(\d{3})(\d{3})/, "$1\u00a0$2\u00a0$3")}</li>
-            {c.orgForm && <li>{c.orgForm}</li>}
+            {c.orgForm && <li>{sn?.orgFormEn(c.orgFormCode, c.orgForm) ?? c.orgForm}</li>}
             {c.municipality && <li>{c.municipality}</li>}
-            {c.industry && <li>{c.industry}</li>}
+            {c.industry && <li>{sn?.industryEn(c.industryCode, c.industry) ?? c.industry}</li>}
             {c.status !== "aktiv" && <li>{t.status}: {companyStatusLabel(c.status, lang)}</li>}
           </ul>
           {why && <p className="reason">{why}</p>}
