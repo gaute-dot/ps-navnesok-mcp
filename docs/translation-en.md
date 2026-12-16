@@ -49,12 +49,13 @@ Spelling is British English (colour, licence, organisation), as used by EUIPO an
 | Heading | Er navnet ledig? | Is the name available? |
 | Introduction | Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. Vi ser etter stavevarianter og lydlike navn og vurderer både om navnet kan registreres og om det kolliderer med andres rettigheter. | Search the trademark register, the register of companies and the domain registries at once. We look for spelling variants and names that sound alike, and assess both whether the name can be registered and whether it clashes with other people's rights. |
 | Search field (screen readers) | Navn du vil undersøke | Name to check |
-| Search field placeholder | Navn, f.eks. Fjellbris | Name, e.g. Fjellbris |
+| Search field placeholder | Navn, f.eks. {name} | Name, e.g. {name} |
 | Button | Søk | Search |
 | Button while busy | Søker … | Searching … |
 | Button while finding classes | Finner klasser … | Finding classes … |
 | Description label | Hva skal navnet brukes til? | What will the name be used for? |
-| Description placeholder | F.eks. vi selger vegansk iskrem fra en matbil og i nettbutikk | E.g. we sell vegan ice cream from a food truck and online |
+| Description placeholder | F.eks. {description} | E.g. {description} |
+| Example pairs | 25 navn med beskrivelse, ett tilfeldig par per besøk (`apps/web/lib/examples.ts`) | The same 25 names, with English descriptions |
 | Button | Foreslå klasser | Suggest classes |
 | Hint | Beskriv varene og tjenestene med vanlige ord. Klassene avgjør hvilke varemerker som faktisk er i konflikt. | Describe the goods and services in plain words. The classes decide which trademarks are actually in conflict. |
 | Options panel | Kilder og vurdering | Sources and assessment |
