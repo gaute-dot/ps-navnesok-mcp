@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { classLabel, NICE_CLASSES, NICE_SOURCE } from "@navnesok/core/nice";
+import { useExample } from "@/lib/examples";
 import { useLang, useT } from "@/lib/i18n";
 import { likelyClasses, MIN_DESCRIPTION, termsOf, type ClassSuggestions } from "./useClassSuggestions";
 
@@ -30,6 +31,7 @@ export function ClassPicker({
 }) {
   const lang = useLang();
   const t = useT();
+  const example = useExample(lang);
   const { result, loading, error } = suggestions;
   const label = (c: number) => classLabel(c, lang);
   const sourceName =
@@ -68,7 +70,7 @@ export function ClassPicker({
         <textarea
           id="desc"
           rows={2}
-          placeholder={t.descPlaceholder}
+          placeholder={t.descPlaceholder(example.description)}
           value={description}
           onChange={(e) => {
             onDescription(e.target.value);

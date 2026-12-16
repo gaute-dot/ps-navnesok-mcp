@@ -235,6 +235,10 @@ main.results { padding-top: 48px; padding-bottom: 96px; }
 .progress .dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .progress li.active .dot { animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+/* «Behandler søkeresultater» blinker rødt til søket er ferdig. Rødfargen er rust gjort mørkere
+   (5,7:1 mot bakgrunnen), siden rust selv er for lys for tekst. Uten animasjon: fast rød. */
+.progress li.active.flash { color: #b8372a; animation: flash 0.8s ease-in-out infinite alternate; }
+@keyframes flash { from { color: var(--ps-moss-green); } to { color: #b8372a; } }
 
 .activity { font-size: 14px; color: var(--ps-grey-700); min-height: 1.4em; }
 
