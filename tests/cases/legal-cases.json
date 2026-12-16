@@ -1,5 +1,5 @@
 {
-  "about": "Testsett for den juridiske modellen. Hvert tilfelle har forventet utfall. Tilfellene med source «Konstruert eksempel» er laget for å dekke regelverket og er ikke reelle avgjørelser. Reelle avgjørelser fra Patentstyret og KFIR legges til med source satt til saksnummer og lenke.",
+  "about": "Testsett for den juridiske modellen. Hvert tilfelle har forventet utfall. Tilfellene med source «Konstruert eksempel» er laget for å dekke regelverket og er ikke reelle avgjørelser. Reelle avgjørelser fra KFIR ligger i kfir-cases.json.",
   "cases": [
     { "id": "rel-01", "kind": "relative", "source": "Konstruert eksempel", "note": "Identisk, aktivt merke i samme klasse", "query": "Fjellbris", "classes": [25],
       "hit": { "source": "patentstyret", "id": "tm:1", "name": "FJELLBRIS", "active": true, "classes": [25] }, "expected": "high" },

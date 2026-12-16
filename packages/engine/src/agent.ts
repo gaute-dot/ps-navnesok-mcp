@@ -264,6 +264,38 @@ export async function runAgent(
   return { analysis: value, model, usage };
 }
 
+/**
+ * Samme vurdering som runAgent, men uten verktøy: modellen får bare treffene den blir gitt.
+ * Brukes av AI-evalueringen (`npm run eval:ai`), som måler vurderingen mot kjente avgjørelser
+ * uten at variantsøk endrer hva som vurderes.
+ */
+export async function assessGivenHits(
+  hub: McpHub,
+  req: SearchRequest,
+  baseline: SourceResult[],
+  opts: AgentOptions = {},
+  usage: AiUsage = emptyUsage(),
+  absolute?: AbsoluteAssessment,
+): Promise<{ analysis: Analysis; model: string; usage: AiUsage }> {
+  const { value, model } = await runToolLoop({
+    hub,
+    system: SYSTEM_PROMPT,
+    userMessage: buildUserMessage(req, baseline, absolute),
+    schema: ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown>,
+    parse: (v) => {
+      const parsed = AnalysisSchema.safeParse(v);
+      if (!parsed.success) throw new Error("AI-svaret hadde ikke forventet format.");
+      return parsed.data;
+    },
+    toolFilter: () => false,
+    defaultEffort: "medium",
+    // To runder, så løkken ikke ber om svar «fordi budsjettet er brukt opp» før første svar.
+    opts: { ...opts, maxTurns: 2 },
+    usage,
+  });
+  return { analysis: value, model, usage };
+}
+
 export function emptyUsage(): AiUsage {
   return { turns: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
 }
