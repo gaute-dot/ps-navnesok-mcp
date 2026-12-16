@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { labelsFor, SOURCE_NAMES, type SourceKey } from "@navnesok/core/labels";
 import type { Lang } from "@navnesok/core/i18n";
+import { useExample } from "@/lib/examples";
 import { useLang, useT, type Dict } from "@/lib/i18n";
 import { ALL_SOURCES, fromSearchParams, toSearchParams } from "@navnesok/core/share";
 import type { SearchRequest } from "@navnesok/engine";
@@ -23,6 +24,7 @@ const DEFAULT_TLDS = ["com", "net", "org", "eu", "se", "dk", "fi", "de", "io", "
 export function SearchApp() {
   const lang = useLang();
   const t = useT();
+  const example = useExample(lang);
   const { state, search } = useSearch(lang);
   const [query, setQuery] = useState("");
   const [description, setDescription] = useState("");
@@ -165,7 +167,7 @@ export function SearchApp() {
               <input
                 id="q"
                 type="search"
-                placeholder={t.queryPlaceholder}
+                placeholder={t.queryPlaceholder(example.name)}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 autoComplete="off"

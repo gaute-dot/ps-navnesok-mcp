@@ -20,7 +20,7 @@ const nb = {
   heroIngress:
     "Søk i varemerkeregisteret, Enhetsregisteret og domeneregistrene samtidig. Vi ser etter stavevarianter og lydlike navn og vurderer både om navnet kan registreres og om det kolliderer med andres rettigheter.",
   queryLabel: "Navn du vil undersøke",
-  queryPlaceholder: "Navn, f.eks. Fjellbris",
+  queryPlaceholder: (name: string) => `Navn, f.eks. ${name}`,
   search: "Søk",
   searching: "Søker …",
   findingClasses: "Finner klasser …",
@@ -50,7 +50,7 @@ const nb = {
   // Klasser
   confidence: { high: "Trengs", medium: "Trengs trolig", low: "Avhenger av planene" },
   descLabel: "Hva skal navnet brukes til?",
-  descPlaceholder: "F.eks. vi selger vegansk iskrem fra en matbil og i nettbutikk",
+  descPlaceholder: (desc: string) => `F.eks. ${desc}`,
   suggestClasses: "Foreslå klasser",
   descHint: "Beskriv varene og tjenestene med vanlige ord. Klassene avgjør hvilke varemerker som faktisk er i konflikt.",
   foundClasses: (n: number) => `Fant forslag til ${n} klasser. Klassene er listet under.`,
@@ -254,7 +254,7 @@ const en: Dict = {
   heroIngress:
     "Search the trademark register, the register of companies and the domain registries at once. We look for spelling variants and names that sound alike, and assess both whether the name can be registered and whether it clashes with other people's rights.",
   queryLabel: "Name to check",
-  queryPlaceholder: "Name, e.g. Fjellbris",
+  queryPlaceholder: (name) => `Name, e.g. ${name}`,
   search: "Search",
   searching: "Searching …",
   findingClasses: "Finding classes …",
@@ -286,7 +286,7 @@ const en: Dict = {
 
   confidence: { high: "Needed", medium: "Probably needed", low: "Depends on your plans" },
   descLabel: "What will the name be used for?",
-  descPlaceholder: "E.g. we sell vegan ice cream from a food truck and online",
+  descPlaceholder: (desc) => `E.g. ${desc}`,
   suggestClasses: "Suggest classes",
   descHint: "Describe the goods and services in plain words. The classes decide which trademarks are actually in conflict.",
   foundClasses: (n) => `Found suggestions for ${n} classes. They are listed below.`,

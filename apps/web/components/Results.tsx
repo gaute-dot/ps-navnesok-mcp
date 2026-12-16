@@ -208,7 +208,7 @@ export function Progress({ state }: { state: SearchState }) {
                 ? "active"
                 : "";
           return (
-            <li key={s.key} className={cls} aria-current={cls === "active" ? "step" : undefined}>
+            <li key={s.key} className={cls === "active" && s.key === "ai" ? "active flash" : cls} aria-current={cls === "active" ? "step" : undefined}>
               <span className="dot" aria-hidden />
               {s.label}
             </li>
