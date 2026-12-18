@@ -8,6 +8,8 @@ import type { SearchSummary } from "../types";
 export interface SearchLogEntry {
   event: "search" | "classes" | "report";
   outcome: "ok" | "cached" | "rate_limited" | "invalid" | "error";
+  /** Satt når søket kom fra MCP-endepunktet (/api/mcp) og ikke fra nettsiden. */
+  via?: "mcp";
   durationMs?: number;
   aiRequested?: boolean;
   aiUsed?: boolean;

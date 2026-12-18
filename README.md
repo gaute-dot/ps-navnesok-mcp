@@ -47,6 +47,22 @@ Use the servers in Claude Desktop or Claude Code (see `mcp.example.json`):
 npx tsx packages/mcp-servers/src/bin.ts all        # or: patentstyret | brreg | norid | domains | nice
 ```
 
+### The whole search as a remote MCP server
+
+The website also serves the whole search as one MCP server at **`/api/mcp`** (Streamable HTTP, no sessions), for example `https://ps-navnesok-mcp.vercel.app/api/mcp`. An AI assistant that supports remote MCP servers can add that address as a connector: Claude (Settings → Connectors → Add custom connector), ChatGPT (connectors in developer mode), Microsoft Copilot Studio and others. No key or login is needed.
+
+| Tool | What it does |
+|---|---|
+| `search_name(name, classes?, description?, lang?)` | Searches Patentstyret, Enhetsregisteret and the domains at once and scores the risk with the rule-based model. Returns the overall risk, up to 10 conflicts (highest risk first, with the reason, status, classes or industry and a link), the distinctiveness check, domains grouped as available, taken or unknown, any sources that didn't answer, and **`fullReview`**: a link to the same search on the website. |
+| `suggest_classes(description, lang?)` | Suggests Nice classes from a description, with the rule-based class matching. Works best in Norwegian. |
+
+- **The full review is one click away.** `fullReview` opens the same search on the website (`/?q=…&klasser=…&beskrivelse=…`, or `/en?…` with `lang: "en"`), where it runs with the AI assessment, spelling variants, class suggestions and the PDF report. The server's instructions tell the assistant to pass the link on and to say that the result is guidance, not legal advice.
+- **No AI inside the tool.** The assistant calling the tool is a language model already, so the tool runs the register searches and the rule-based scoring only. It costs nothing beyond the register calls, and it doesn't use the website's AI quota.
+- **Same limits and cache as the website.** Each `search_name` call counts against the per-IP limit (`RATE_LIMIT_PER_MINUTE`, 10 by default). When the limit is hit, the tool returns an error with `retryAfterSeconds`. Starting the connection and listing the tools don't count. Results share the cache with the website's searches without AI.
+- **Logged like other searches**, with `via: "mcp"` and without the name itself.
+- **The Patentstyret key stays on the server.** Users of the connector don't need their own.
+- **Code:** the tools and the summary are in `packages/engine/src/remoteMcp.ts`, and the route is `apps/web/app/api/mcp/route.ts`. Set `SITE_URL` if the `fullReview` links should point at another address than the one the request came to, such as a custom domain.
+
 ## Running it
 
 ```bash
