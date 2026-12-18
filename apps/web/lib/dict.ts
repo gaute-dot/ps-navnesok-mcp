@@ -13,6 +13,11 @@ const nb = {
   brreg: "Brønnøysundregistrene",
   footer:
     "Data fra Patentstyret (NLOD 2.0), Brønnøysundregistrene (NLOD 2.0), Norid og IANA RDAP. Søket bruker MCP-servere mot hvert register.",
+  aiNav: "Bruk i KI-assistent",
+  aiPath: "/ki-assistent",
+  footerAi: "Bruk Navnesøk i KI-assistenten din (Claude, ChatGPT og andre) med denne adressen:",
+  footerAiMore: "Slik gjør du det",
+  copyAddress: "Kopier adressen",
   switchTo: "English",
   switchToLabel: "Read this page in English",
 
@@ -247,6 +252,11 @@ const en: Dict = {
   brreg: "Brønnøysund Register Centre",
   footer:
     "Data from Patentstyret (NLOD 2.0), the Brønnøysund Register Centre (NLOD 2.0), Norid and IANA RDAP. The search uses an MCP server for each register.",
+  aiNav: "Use in an AI assistant",
+  aiPath: "/en/ai-assistant",
+  footerAi: "Use Navnesøk in your AI assistant (Claude, ChatGPT and others) with this address:",
+  footerAiMore: "How to set it up",
+  copyAddress: "Copy the address",
   switchTo: "Norsk",
   switchToLabel: "Les siden på norsk",
 
