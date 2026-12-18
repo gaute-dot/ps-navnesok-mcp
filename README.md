@@ -49,7 +49,11 @@ npx tsx packages/mcp-servers/src/bin.ts all        # or: patentstyret | brreg | 
 
 ### The whole search as a remote MCP server
 
-The website also serves the whole search as one MCP server at **`/api/mcp`** (Streamable HTTP, no sessions), for example `https://ps-navnesok-mcp.vercel.app/api/mcp`. An AI assistant that supports remote MCP servers can add that address as a connector: Claude (Settings → Connectors → Add custom connector), ChatGPT (connectors in developer mode), Microsoft Copilot Studio and others. No key or login is needed.
+The website also serves the whole search as one MCP server at **`/api/mcp`** (Streamable HTTP, no sessions), for example `https://ps-navnesok-mcp.vercel.app/api/mcp`. An AI assistant that supports remote MCP servers can add that address as a connector. No key or login is needed, and the connection must be set up **without authentication**: the server has no OAuth metadata, so a client set to OAuth stops at the sign-in step.
+
+- **Claude:** claude.ai/customize/connectors → «+ Add» → «Add custom connector», then choose «No sign-in». On Team and Enterprise, an owner adds it under Organization settings → Connectors. ([Anthropic's guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp))
+- **ChatGPT** (Business, Enterprise and Edu, on the web): Plugins → «+» → «Add custom MCP server», paste the address under «Server URL», choose «No authentication», tick «I understand and want to continue» and choose «Create as a plugin». ([OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt))
+- **Others**, such as Microsoft Copilot Studio: add it as a remote MCP server without authentication.
 
 | Tool | What it does |
 |---|---|

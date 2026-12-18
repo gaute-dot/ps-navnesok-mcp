@@ -37,24 +37,28 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
       {
         name: "Claude",
         steps: [
-          "Åpne claude.ai eller Claude-appen og gå til «Settings» → «Connectors».",
-          "Velg «Add custom connector», gi den navnet Navnesøk og lim inn adressen.",
+          "Åpne claude.ai eller Claude-appen og gå til tilkoblingene (claude.ai/customize/connectors).",
+          "Velg «+ Add» → «Add custom connector», gi den navnet Navnesøk og lim inn adressen.",
+          "Velg «No sign-in» som innloggingsmåte, og legg den til.",
           "Slå på Navnesøk under verktøyene i en samtale, og spør om et navn.",
         ],
+        note: "I Team og Enterprise legger en eier den til under «Organization settings» → «Connectors». Gratisbrukere kan ha én egen tilkobling.",
       },
       {
         name: "ChatGPT",
         steps: [
-          "Slå på utviklermodus under «Settings» → «Apps & Connectors» → «Advanced settings».",
-          "Velg «Create», gi tilkoblingen navnet Navnesøk og lim inn adressen.",
-          "Velg Navnesøk i en samtale, og spør om et navn.",
+          "Åpne ChatGPT i nettleseren og gå til «Plugins».",
+          "Velg plussknappen og «Add custom MCP server», gi den navnet Navnesøk og lim inn adressen under «Server URL».",
+          "Velg «No authentication» under autentisering. Velger du OAuth, stopper tilkoblingen, fordi Navnesøk ikke bruker innlogging.",
+          "Kryss av for «I understand and want to continue», velg «Create as a plugin», og spør om et navn i en samtale.",
         ],
-        note: "Egne tilkoblinger finnes bare i noen ChatGPT-abonnementer.",
+        note: "Egne MCP-servere finnes i ChatGPT Business, Enterprise og Edu. Administratoren kan måtte gi deg tilgang.",
       },
       {
         name: "Andre assistenter",
         steps: [
           "Se etter «MCP», «connector» eller «tilkobling» i innstillingene, og lim inn adressen. Adressen følger standarden Model Context Protocol (MCP).",
+          "Velg ingen innlogging eller autentisering der du får valget.",
         ],
       },
     ],
@@ -76,7 +80,7 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
     ],
     goodToKnowTitle: "Godt å vite",
     goodToKnow: [
-      "Det er gratis og krever ingen innlogging.",
+      "Det er gratis og krever ingen innlogging. Velg alltid «ingen innlogging» eller «no authentication» når du legger til tilkoblingen.",
       "Assistenten søker på navnet slik det er skrevet. Her på siden ser vi også etter stavevarianter og navn som høres like ut, og gir en grundigere vurdering. Bruk lenken assistenten gir deg.",
       "Du kan gjøre inntil 10 søk i minuttet.",
       "Det du skriver til assistenten, behandles av selskapet bak assistenten, etter deres vilkår.",
@@ -86,6 +90,7 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
     dev: [
       "Verktøy: search_name(name, classes?, description?, lang?) og suggest_classes(description, lang?).",
       "Protokoll: MCP over Streamable HTTP, uten sesjoner. Svarene er JSON.",
+      "Autentisering: ingen. Serveren har ikke OAuth-metadata (/.well-known/oauth-protected-resource), så klienter må settes opp uten autentisering.",
       "Grense: 10 søk i minuttet per IP-adresse. Over grensen gir verktøyet en feil med retryAfterSeconds.",
     ],
     backToSearch: "Til søket",
@@ -104,24 +109,28 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
       {
         name: "Claude",
         steps: [
-          "Open claude.ai or the Claude app and go to «Settings» → «Connectors».",
-          "Choose «Add custom connector», name it Navnesøk and paste the address.",
+          "Open claude.ai or the Claude app and go to the connectors (claude.ai/customize/connectors).",
+          "Choose «+ Add» → «Add custom connector», name it Navnesøk and paste the address.",
+          "Choose «No sign-in» as the sign-in method, and add it.",
           "Turn on Navnesøk in the tools of a chat, and ask about a name.",
         ],
+        note: "On Team and Enterprise, an owner adds it under «Organization settings» → «Connectors». Free users can have one custom connector.",
       },
       {
         name: "ChatGPT",
         steps: [
-          "Turn on developer mode under «Settings» → «Apps & Connectors» → «Advanced settings».",
-          "Choose «Create», name the connector Navnesøk and paste the address.",
-          "Select Navnesøk in a chat, and ask about a name.",
+          "Open ChatGPT in your browser and go to «Plugins».",
+          "Choose the plus button and «Add custom MCP server», name it Navnesøk and paste the address under «Server URL».",
+          "Choose «No authentication». If you choose OAuth, the connection stops, because Navnesøk doesn't use sign-in.",
+          "Tick «I understand and want to continue», choose «Create as a plugin», and ask about a name in a chat.",
         ],
-        note: "Custom connectors are only available on some ChatGPT plans.",
+        note: "Custom MCP servers are available on ChatGPT Business, Enterprise and Edu. Your admin may need to give you access.",
       },
       {
         name: "Other assistants",
         steps: [
           "Look for «MCP», «connector» or «connection» in the settings, and paste the address. It follows the Model Context Protocol (MCP) standard.",
+          "Choose no sign-in or no authentication where you are asked.",
         ],
       },
     ],
@@ -143,7 +152,7 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
     ],
     goodToKnowTitle: "Good to know",
     goodToKnow: [
-      "It's free and needs no login.",
+      "It's free and needs no login. Always choose «no sign-in» or «no authentication» when you add the connection.",
       "The assistant searches for the name as it is written. This site also looks for spelling variants and names that sound alike, and gives a fuller assessment. Use the link the assistant gives you.",
       "You can make up to 10 searches a minute.",
       "What you write to the assistant is handled by the company behind it, under its terms.",
@@ -153,6 +162,7 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
     dev: [
       "Tools: search_name(name, classes?, description?, lang?) and suggest_classes(description, lang?).",
       "Protocol: MCP over Streamable HTTP, without sessions. Responses are JSON.",
+      "Authentication: none. The server has no OAuth metadata (/.well-known/oauth-protected-resource), so clients must be set up without authentication.",
       "Limit: 10 searches a minute per IP address. Over the limit, the tool returns an error with retryAfterSeconds.",
     ],
     backToSearch: "Back to the search",
