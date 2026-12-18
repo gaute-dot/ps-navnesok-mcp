@@ -50,6 +50,11 @@ try {
     await page.getByText("Copy link to this search").waitFor({ timeout: 90_000 });
     await check("engelsk resultat");
 
+    await page.goto(`${base}/ki-assistent`);
+    await check("KI-assistent");
+    await page.goto(`${base}/en/ai-assistant`);
+    await check("engelsk KI-assistent");
+
     if (process.env.ADMIN_PASSWORD) {
       await page.goto(`${base}/admin`);
       await check("admin, innlogging");

@@ -1,6 +1,6 @@
 // Tilgjengelighet (WCAG 2.1 AA, og 2.2 AA der axe kan sjekke det) med axe-core i Chromium.
 // Sjekker forsiden (med klasseforslag og «Kilder og vurdering» åpne), resultatsiden (begge fanene
-// i «Alle treff») og adminsiden, på mobil og stor skjerm.
+// i «Alle treff»), siden om KI-assistenter og adminsiden, på mobil og stor skjerm.
 //
 // Bruk: start appen, så
 //   BASE_URL=http://localhost:3000 ADMIN_PASSWORD=… node scripts/check-a11y.mjs
@@ -62,6 +62,12 @@ try {
     await page.goto(`${base}/en?q=Fjellbris&klasser=9,30&kilder=brreg,norid,domains&ai=0`);
     await page.getByText("Copy link to this search").waitFor({ timeout: 90_000 });
     await audit(page, `${name}, engelsk resultat`);
+
+    // Siden om KI-assistenter (MCP), på begge språk.
+    await page.goto(`${base}/ki-assistent`);
+    await audit(page, `${name}, KI-assistent`);
+    await page.goto(`${base}/en/ai-assistant`);
+    await audit(page, `${name}, engelsk KI-assistent`);
 
     if (process.env.ADMIN_PASSWORD) {
       await page.goto(`${base}/admin`);

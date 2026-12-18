@@ -6,12 +6,13 @@ import { useLang, useT } from "@/lib/i18n";
 /**
  * Bytter språk. Valget lagres i en informasjonskapsel, så det går foran nettleserens språk
  * neste gang. Søket i adressen følger med, så det samme søket vises på det andre språket.
+ * `paths` er den samme siden på hvert språk.
  */
-export function LangSwitch() {
+export function LangSwitch({ paths = { nb: "/", en: "/en" } }: { paths?: { nb: string; en: string } }) {
   const lang = useLang();
   const t = useT();
   const other = lang === "en" ? "nb" : "en";
-  const path = other === "en" ? "/en" : "/";
+  const path = paths[other];
   return (
     <a
       href={path}

@@ -32,6 +32,11 @@ const config: NextConfig = {
   // Arbeidsområdepakkene publiseres som TypeScript-kilde og kompileres av Next.
   transpilePackages: ["@navnesok/core", "@navnesok/engine", "@navnesok/mcp-servers"],
   poweredByHeader: false,
+  // Adressen som vises i MCP-feltet før siden er lastet (siden er statisk). SITE_URL går foran Vercels produksjonsadresse.
+  env: {
+    NEXT_PUBLIC_SITE_URL:
+      process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : ""),
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "search.patentstyret.no" }],
   },
