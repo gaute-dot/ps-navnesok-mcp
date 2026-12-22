@@ -261,3 +261,19 @@ export function createRemoteMcpServer(opts: RemoteMcpOptions): McpServer {
 
   return server;
 }
+
+/** Accept-verdien MCP-standarden krever for POST i Streamable HTTP. */
+export const MCP_ACCEPT = "application/json, text/event-stream";
+
+/**
+ * Noen klienter og testkommandoer (blant annet eksempelet i Mistrals veiledning) sender ikke
+ * Accept-hodet MCP krever, og SDK-en svarer da 406. Serveren svarer uansett med JSON, så en
+ * manglende eller ufullstendig Accept byttes ut med standardverdien. Andre hoder beholdes.
+ */
+export function withMcpAccept(headers: Headers): Headers {
+  const accept = headers.get("accept") ?? "";
+  if (accept.includes("application/json") && accept.includes("text/event-stream")) return headers;
+  const fixed = new Headers(headers);
+  fixed.set("accept", MCP_ACCEPT);
+  return fixed;
+}
