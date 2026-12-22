@@ -10,6 +10,7 @@ import {
   summaryToLog,
   type SearchEvent,
   type SearchRunner,
+  withMcpAccept,
 } from "@navnesok/engine";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/body";
 import { aiRun, getSettingsCached, resolveModels } from "@/lib/settings";
@@ -69,7 +70,7 @@ function searchRunner(ip: string): SearchRunner {
 }
 
 /**
- * POST /api/mcp: MCP over Streamable HTTP, uten sesjoner. AI-assistenter (Claude, ChatGPT og andre)
+ * POST /api/mcp: MCP over Streamable HTTP, uten sesjoner. AI-assistenter (Claude, ChatGPT, Mistral og andre)
  * kan legge til adressen som en tilkobling. Verktøyene: search_name og suggest_classes.
  */
 async function handle(request: Request): Promise<Response> {
@@ -87,7 +88,10 @@ async function handle(request: Request): Promise<Response> {
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {
-    return await transport.handleRequest(request, { parsedBody: body });
+    // Kroppen er allerede lest (parsedBody), så forespørselen kan lages på nytt uten den.
+    const headers = withMcpAccept(request.headers);
+    const req = headers === request.headers ? request : new Request(request.url, { method: request.method, headers });
+    return await transport.handleRequest(req, { parsedBody: body });
   } finally {
     // Svaret er ferdig skrevet (JSON, ikke strøm), så serveren kan lukkes.
     void server.close();

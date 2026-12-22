@@ -49,4 +49,4 @@ export {
   type ModelRef,
 } from "./providers";
 export { extractJson } from "./openaiLoop";
-export { createRemoteMcpServer, summarizeSearch, fullReviewUrl, MAX_CONFLICTS, type NameSearchSummary, type SearchRunner, type RemoteMcpOptions } from "./remoteMcp";
+export { createRemoteMcpServer, summarizeSearch, fullReviewUrl, withMcpAccept, MCP_ACCEPT, MAX_CONFLICTS, type NameSearchSummary, type SearchRunner, type RemoteMcpOptions } from "./remoteMcp";

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { ScoredHit } from "@navnesok/core";
-import { createRemoteMcpServer, fullReviewUrl, MAX_CONFLICTS, summarizeSearch, type SearchEvent, type SearchRunner } from "@navnesok/engine";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { createRemoteMcpServer, fullReviewUrl, MAX_CONFLICTS, MCP_ACCEPT, summarizeSearch, withMcpAccept, type SearchEvent, type SearchRunner } from "@navnesok/engine";
 
 const sim = (kind: string, score: number, reason: string) => ({ kind, score, reason }) as ScoredHit["similarity"];
 
@@ -148,5 +149,38 @@ describe("MCP-serveren", () => {
     const client = await connect(async () => ({ ok: true, events }));
     const r = await client.callTool({ name: "search_name", arguments: { name: "X" } });
     expect(r.isError).toBe(true);
+  });
+});
+
+describe("withMcpAccept", () => {
+  it("fills in a missing or incomplete Accept header", () => {
+    expect(withMcpAccept(new Headers()).get("accept")).toBe(MCP_ACCEPT);
+    expect(withMcpAccept(new Headers({ accept: "*/*" })).get("accept")).toBe(MCP_ACCEPT);
+    expect(withMcpAccept(new Headers({ accept: "application/json" })).get("accept")).toBe(MCP_ACCEPT);
+  });
+
+  it("leaves a complete header and other headers alone", () => {
+    const ok = new Headers({ accept: "application/json, text/event-stream", "x-forwarded-for": "1.2.3.4" });
+    expect(withMcpAccept(ok)).toBe(ok);
+    const fixed = withMcpAccept(new Headers({ "content-type": "application/json" }));
+    expect(fixed.get("content-type")).toBe("application/json");
+  });
+
+  it("lets initialize through without an Accept header", async () => {
+    const body = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } };
+    const call = async (headers: Headers) => {
+      const server = createRemoteMcpServer({ search: vi.fn() as unknown as SearchRunner, siteUrl: "https://navnesok.example" });
+      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      await server.connect(transport);
+      const req = new Request("https://navnesok.example/api/mcp", { method: "POST", headers });
+      const res = await transport.handleRequest(req, { parsedBody: body });
+      await server.close();
+      return res;
+    };
+    const plain = new Headers({ "content-type": "application/json" });
+    expect((await call(plain)).status).toBe(406);
+    const res = await call(withMcpAccept(plain));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { result?: { serverInfo?: { name?: string } } }).result?.serverInfo?.name).toBe("navnesok");
   });
 });
