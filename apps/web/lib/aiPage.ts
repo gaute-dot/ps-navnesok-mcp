@@ -25,10 +25,10 @@ export interface AiPageText {
 export const AI_PAGE: Record<Lang, AiPageText> = {
   nb: {
     title: "Bruk Navnesøk i KI-assistenten din – Navnesøk",
-    description: "Sjekk navn mot varemerker, foretaksnavn og domener rett fra Claude, ChatGPT og andre KI-assistenter.",
+    description: "Sjekk navn mot varemerker, foretaksnavn og domener rett fra Claude, ChatGPT, Mistral og andre KI-assistenter.",
     heading: "Bruk Navnesøk i KI-assistenten din",
     ingress:
-      "Du kan sjekke navn rett fra Claude, ChatGPT og andre KI-assistenter. Assistenten søker i varemerkeregisteret, Enhetsregisteret og domeneregistrene, og gir deg en lenke hit for hele vurderingen.",
+      "Du kan sjekke navn rett fra Claude, ChatGPT, Mistral og andre KI-assistenter. Assistenten søker i varemerkeregisteret, Enhetsregisteret og domeneregistrene, og gir deg en lenke hit for hele vurderingen.",
     addressTitle: "Adressen",
     addressText:
       "Lim inn adressen der assistenten lar deg legge til en tilkobling (ofte kalt «connector» eller «MCP-server»). Du trenger ingen nøkkel eller innlogging.",
@@ -53,6 +53,16 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
           "Kryss av for «I understand and want to continue», velg «Create as a plugin», og spør om et navn i en samtale.",
         ],
         note: "Egne MCP-servere finnes i ChatGPT Business, Enterprise og Edu. Administratoren kan måtte gi deg tilgang.",
+      },
+      {
+        name: "Mistral Vibe (tidligere Le Chat)",
+        steps: [
+          "Åpne Mistral Vibe i nettleseren (chat.mistral.ai/work) og gå til «Connectors» i sidemenyen.",
+          "Velg «+ Add Connector» og fanen «Custom MCP Connector». Gi den navnet Navnesok (uten mellomrom eller spesialtegn) og lim inn adressen under «Server URL».",
+          "Velg «Connect». Vibe finner selv ut at Navnesøk ikke bruker innlogging.",
+          "I en samtale velger du + (eller skriver /) → «Tools», slår på Navnesok og spør om et navn.",
+        ],
+        note: "Bare en administrator kan legge til egne tilkoblinger. I gratisversjonen og Pro er det eieren av kontoen.",
       },
       {
         name: "Andre assistenter",
@@ -97,10 +107,10 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
   },
   en: {
     title: "Use Navnesøk in your AI assistant – Navnesøk",
-    description: "Check names against trademarks, company names and domains from Claude, ChatGPT and other AI assistants.",
+    description: "Check names against trademarks, company names and domains from Claude, ChatGPT, Mistral and other AI assistants.",
     heading: "Use Navnesøk in your AI assistant",
     ingress:
-      "You can check names from Claude, ChatGPT and other AI assistants. The assistant searches the trademark register, the register of companies and the domain registries, and gives you a link here for the full assessment.",
+      "You can check names from Claude, ChatGPT, Mistral and other AI assistants. The assistant searches the trademark register, the register of companies and the domain registries, and gives you a link here for the full assessment.",
     addressTitle: "The address",
     addressText:
       "Paste the address where your assistant lets you add a connection (often called a «connector» or an «MCP server»). No key or login is needed.",
@@ -125,6 +135,16 @@ export const AI_PAGE: Record<Lang, AiPageText> = {
           "Tick «I understand and want to continue», choose «Create as a plugin», and ask about a name in a chat.",
         ],
         note: "Custom MCP servers are available on ChatGPT Business, Enterprise and Edu. Your admin may need to give you access.",
+      },
+      {
+        name: "Mistral Vibe (formerly Le Chat)",
+        steps: [
+          "Open Mistral Vibe in your browser (chat.mistral.ai/work) and go to «Connectors» in the sidebar.",
+          "Choose «+ Add Connector» and the «Custom MCP Connector» tab. Name it Navnesok (no spaces or special characters) and paste the address under «Server URL».",
+          "Choose «Connect». Vibe detects on its own that Navnesøk doesn't use sign-in.",
+          "In a chat, choose + (or type /) → «Tools», turn on Navnesok and ask about a name.",
+        ],
+        note: "Only an administrator can add custom connectors. On the free plan and Pro, that is the account owner.",
       },
       {
         name: "Other assistants",

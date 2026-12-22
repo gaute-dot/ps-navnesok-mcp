@@ -53,6 +53,7 @@ The website also serves the whole search as one MCP server at **`/api/mcp`** (St
 
 - **Claude:** claude.ai/customize/connectors → «+ Add» → «Add custom connector», then choose «No sign-in». On Team and Enterprise, an owner adds it under Organization settings → Connectors. ([Anthropic's guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp))
 - **ChatGPT** (Business, Enterprise and Edu, on the web): Plugins → «+» → «Add custom MCP server», paste the address under «Server URL», choose «No authentication», tick «I understand and want to continue» and choose «Create as a plugin». ([OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt))
+- **Mistral Vibe** (formerly Le Chat; an administrator adds it, which on Free and Pro is the account owner): Connectors → «+ Add Connector» → «Custom MCP Connector», name it `Navnesok` (no spaces or special characters), paste the address under «Server URL» and choose «Connect». Vibe detects that no sign-in is needed. Turn it on in a chat under + → «Tools». ([Mistral's guide](https://docs.mistral.ai/vibe/work/web/connectors/mcp-connectors))
 - **Others**, such as Microsoft Copilot Studio: add it as a remote MCP server without authentication.
 
 | Tool | What it does |
